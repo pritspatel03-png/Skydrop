@@ -4,6 +4,7 @@ import { validateBody } from '../../middleware/validate.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { langFrom } from '../../lib/lang.js';
 import { createOrder } from '../../services/orders.js';
+import { getOrder, myOrders, orderTimeline, cancelOrder } from '../../services/orderOps.js';
 
 export const ordersRouter = Router();
 
@@ -21,6 +22,45 @@ ordersRouter.post('/orders', requireAuth, validateBody(schema), async (req, res,
     const body = req.body as z.infer<typeof schema>;
     const result = await createOrder(req.user!.id, req.header('idempotency-key'), body, langFrom(req));
     res.status(result.status).json(result.body);
+  } catch (err) {
+    next(err);
+  }
+});
+
+ordersRouter.get('/me/orders', requireAuth, async (req, res, next) => {
+  try {
+    let limit = Number(req.query.limit ?? 20);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) limit = 20;
+    const cursor = typeof req.query.cursor === 'string' ? req.query.cursor : undefined;
+    res.json(await myOrders(req.user!.id, limit, cursor));
+  } catch (err) {
+    next(err);
+  }
+});
+
+ordersRouter.get('/orders/:id', requireAuth, async (req, res, next) => {
+  try {
+    res.json(await getOrder(req.user!, req.params.id, langFrom(req)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+ordersRouter.get('/orders/:id/timeline', requireAuth, async (req, res, next) => {
+  try {
+    res.json(await orderTimeline(req.user!, req.params.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const cancelSchema = z.object({
+  reason: z.enum(['ordered_by_mistake', 'too_slow', 'changed_mind', 'other']),
+});
+
+ordersRouter.post('/orders/:id/cancel', requireAuth, validateBody(cancelSchema), async (req, res, next) => {
+  try {
+    res.json(await cancelOrder(req.user!, req.params.id, (req.body as z.infer<typeof cancelSchema>).reason));
   } catch (err) {
     next(err);
   }
