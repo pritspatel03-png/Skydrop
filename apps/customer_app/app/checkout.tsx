@@ -1,18 +1,59 @@
 import { useState } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView, Switch, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, H1, H2, Body, Caption, Card, Field, Button, BackButton, ModeBadge, theme } from '@skydrop/ui-native';
+import { formatPaise, ApiError } from '@skydrop/shared';
 import { useAppStore } from '../lib/store';
+import { quoteCart, createOrder } from '../lib/catalog';
+import { uuidv4 } from '../lib/uuid';
 
-// C09 Checkout. Stripe Payment Sheet replaces these raw fields in Sprint 5
-// (S5-FE-01); here it is a test-mode visual with a demo card prefilled.
+// C09 Checkout. payment_method 'demo' until Stripe (S5-FE-01). One Idempotency-
+// Key per checkout attempt, reused across retries.
 export default function Checkout() {
   const router = useRouter();
-  const dropPoint = useAppStore((s) => s.dropPoint) ?? 'Drop point, Swastik Cross Roads';
-  const [card, setCard] = useState('4242 4242 4242 4242');
-  const [exp, setExp] = useState('12 / 28');
-  const [cvc, setCvc] = useState('123');
+  const drop = useAppStore((s) => s.defaultDropPoint);
+  const cart = useAppStore((s) => s.cart);
+  const clearCart = useAppStore((s) => s.clearCart);
+
+  const [priority, setPriority] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [idempotencyKey] = useState(() => uuidv4());
+
+  const items = cart.map((c) => ({ product_id: c.product_id, qty: c.qty }));
+  const { data: quote, isFetching } = useQuery({
+    queryKey: ['quote', drop?.id, cart.map((c) => `${c.product_id}:${c.qty}`).join(','), priority],
+    enabled: !!drop && cart.length > 0,
+    queryFn: () => quoteCart({ drop_point_id: drop!.id, items, priority }),
+  });
+
+  const place = async () => {
+    if (!drop || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const order = await createOrder(
+        { drop_point_id: drop.id, items, priority, payment_method: 'demo', notes: notes || null },
+        idempotencyKey,
+      );
+      clearCart();
+      router.replace(`/orders/${order.id}/track`);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'STOCK_CHANGED') {
+        setError('Stock changed while placing the order. Check your cart.');
+        setTimeout(() => router.replace('/cart'), 1200);
+      } else if (e instanceof ApiError) {
+        setError(e.message);
+      } else {
+        setError('Could not place the order. Please try again.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Screen padded={false}>
@@ -25,7 +66,7 @@ export default function Checkout() {
         <Card style={styles.rowCard}>
           <View style={{ flex: 1 }}>
             <Caption style={styles.kicker}>Deliver to</Caption>
-            <Body style={{ fontWeight: '600' }}>{dropPoint}</Body>
+            <Body style={{ fontWeight: '600' }}>{drop?.name ?? 'No drop point'}</Body>
           </View>
           <Caption style={styles.link} onPress={() => router.push('/drop-point')}>Change</Caption>
         </Card>
@@ -33,50 +74,58 @@ export default function Checkout() {
         <Card style={styles.rowCard}>
           <View style={{ flex: 1 }}>
             <Caption style={styles.kicker}>Delivery</Caption>
-            <Body style={{ fontWeight: '600' }}>Arrives in 17–26 min</Body>
+            <Body style={{ fontWeight: '600' }}>
+              {quote ? `Arrives in about ${quote.estimate.drone_eta_min} min` : '—'}
+            </Body>
           </View>
           <ModeBadge mode="drone" />
         </Card>
 
-        <Card style={{ gap: 10 }}>
-          <View style={styles.spaceBetween}>
-            <H2 style={{ fontSize: 16 }}>Pay with card</H2>
-            <Caption style={styles.testBadge}>Test mode – no real money</Caption>
+        <Card style={styles.rowCard}>
+          <View style={{ flex: 1 }}>
+            <Caption style={styles.kicker}>Priority delivery</Caption>
+            <Caption>{quote?.priority_fee_paise ? `+ ${formatPaise(quote.priority_fee_paise)}` : 'Faster handling'}</Caption>
           </View>
-          <Field label="Card number" value={card} onChangeText={setCard} keyboardType="number-pad" />
-          <View style={styles.pair}>
-            <View style={{ flex: 1 }}>
-              <Field label="Expiry" value={exp} onChangeText={setExp} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field label="CVC" value={cvc} onChangeText={setCvc} keyboardType="number-pad" />
-            </View>
-          </View>
+          <Switch value={priority} onValueChange={setPriority} trackColor={{ true: theme.colors.accent }} />
         </Card>
+
+        <Field label="Notes for the rider (optional)" value={notes} onChangeText={setNotes} placeholder="Call when near the gate" maxLength={200} multiline />
 
         <Card style={{ gap: 6 }}>
-          <Row label="Items" value="₹412" />
-          <Row label="Delivery" value="₹25" />
-          <View style={[styles.spaceBetween, styles.totalRow]}>
-            <Body style={{ fontWeight: '700', fontSize: 17 }}>Total</Body>
-            <Body style={{ fontWeight: '700', fontSize: 17 }}>₹437</Body>
+          <View style={styles.spaceBetween}>
+            <H2 style={{ fontSize: 16 }}>Payment</H2>
+            <Caption style={styles.testBadge}>Demo — no real money</Caption>
           </View>
+          {quote ? (
+            <>
+              <Row label="Items" value={formatPaise(quote.subtotal_paise)} />
+              <Row label="Delivery" value={formatPaise(quote.delivery_fee_paise)} />
+              {quote.priority_fee_paise > 0 ? <Row label="Priority" value={formatPaise(quote.priority_fee_paise)} /> : null}
+              <View style={[styles.spaceBetween, styles.totalRow]}>
+                <Body style={{ fontWeight: '700', fontSize: 17 }}>Total</Body>
+                <Body style={{ fontWeight: '700', fontSize: 17 }}>{formatPaise(quote.total_paise)}</Body>
+              </View>
+            </>
+          ) : (
+            <ActivityIndicator color={theme.colors.primary} />
+          )}
         </Card>
 
-        <View style={styles.trust}>
-          <View style={styles.trustItem}>
-            <Ionicons name="lock-closed-outline" size={14} color={theme.colors.muted} />
-            <Caption style={{ fontWeight: '600' }}>Secure payment</Caption>
+        {error ? (
+          <View style={styles.errRow}>
+            <Ionicons name="alert-circle" size={18} color={theme.colors.error} />
+            <Caption style={{ color: theme.colors.error, flex: 1 }}>{error}</Caption>
           </View>
-          <View style={styles.trustItem}>
-            <Ionicons name="checkmark" size={14} color={theme.colors.success} />
-            <Caption style={{ fontWeight: '600' }}>Pharmacist checked</Caption>
-          </View>
-        </View>
+        ) : null}
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button label="Pay ₹437" onPress={() => router.replace('/order-placed')} />
+        <Button
+          label={quote ? `Place order · ${formatPaise(quote.total_paise)}` : 'Place order'}
+          disabled={!quote || busy || isFetching}
+          loading={busy}
+          onPress={place}
+        />
       </View>
     </Screen>
   );
@@ -99,9 +148,7 @@ const styles = StyleSheet.create({
   link: { color: theme.colors.primary, fontWeight: '600' },
   spaceBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   testBadge: { color: '#8A5300', backgroundColor: '#FFF1D6', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, fontWeight: '700', overflow: 'hidden' },
-  pair: { flexDirection: 'row', gap: 10 },
-  totalRow: { paddingTop: 6, borderTopWidth: 1, borderTopColor: '#E3DED4', borderStyle: 'dashed' },
-  trust: { flexDirection: 'row', justifyContent: 'center', gap: 18 },
-  trustItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  totalRow: { paddingTop: 6, borderTopWidth: 1, borderTopColor: '#E3DED4' },
+  errRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   footer: { padding: 20, paddingTop: 12 },
 });
