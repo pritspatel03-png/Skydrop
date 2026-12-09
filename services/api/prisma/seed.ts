@@ -1,0 +1,203 @@
+/**
+ * S1-BE-02: seed loader.
+ *   npm run seed            # --all (static + orders)
+ *   npm run seed -- --static
+ *   npm run seed -- --orders
+ *
+ * Idempotent: truncates the seeded tables and reloads. Reads the CSVs produced
+ * by the S1-DA-03/04/05 data scripts (data/seed/*.csv, data/processed/*.csv).
+ */
+import { config as loadEnv } from 'dotenv';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PrismaClient } from '@prisma/client';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(here, '../../..');
+loadEnv({ path: resolve(repoRoot, '.env') });
+
+const SEED = resolve(repoRoot, 'data/seed');
+const PROCESSED = resolve(repoRoot, 'data/processed');
+const prisma = new PrismaClient();
+
+// Minimal CSV parser: handles double-quoted fields containing commas/quotes.
+function parseCsv(text: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let field = '';
+  let row: string[] = [];
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (c !== '\r') field += c;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  const header = rows.shift();
+  if (!header) return [];
+  return rows
+    .filter((r) => r.length > 1 || (r.length === 1 && r[0] !== ''))
+    .map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])));
+}
+
+const readCsv = (dir: string, name: string) => parseCsv(readFileSync(resolve(dir, name), 'utf8'));
+const prd = (sku: string) => `prd_${sku}`;
+
+const TEST_USERS = [
+  { id: 'usr_customer', phone: '+919999900001', name: 'Demo Customer', role: 'customer' as const },
+  { id: 'usr_hubstaff', phone: '+919999900010', name: 'Navrangpura Staff', role: 'hub_staff' as const, hubId: 'hub_navrangpura', isPharmacist: true },
+  { id: 'usr_dispatcher', phone: '+919999900020', name: 'Demo Dispatcher', role: 'dispatcher' as const },
+  { id: 'usr_admin', phone: '+919999900030', name: 'Demo Admin', role: 'admin' as const },
+];
+
+async function chunked<T>(rows: T[], size: number, fn: (c: T[]) => Promise<unknown>) {
+  for (let i = 0; i < rows.length; i += size) await fn(rows.slice(i, i + size));
+}
+
+async function loadStatic() {
+  console.log('Static seed: truncating…');
+  await prisma.$executeRawUnsafe(
+    `TRUNCATE order_items, order_events, orders, inventory, inventory_movements,
+     drones, drop_points, products, categories, users RESTART IDENTITY CASCADE`,
+  );
+
+  const categories = readCsv(SEED, 'categories.csv');
+  await prisma.category.createMany({
+    data: categories.map((c) => ({
+      id: c.id, nameEn: c.name_en, nameGu: c.name_gu, nameHi: c.name_hi,
+      icon: c.icon, sort: Number(c.sort),
+    })),
+  });
+
+  const products = readCsv(SEED, 'products.csv');
+  await prisma.product.createMany({
+    data: products.map((p) => ({
+      id: prd(p.sku), sku: p.sku, nameEn: p.name_en, nameGu: p.name_gu, nameHi: p.name_hi,
+      categoryId: p.category_id, packSize: p.pack_size, weightG: Number(p.weight_g),
+      lengthMm: Number(p.length_mm), widthMm: Number(p.width_mm), heightMm: Number(p.height_mm),
+      pricePaise: Number(p.price_paise), mrpPaise: Number(p.mrp_paise),
+      needsPrescription: p.needs_prescription === 'true', maxQtyPerOrder: Number(p.max_qty_per_order),
+      imageUrl: p.image_url,
+    })),
+  });
+
+  const hubs = readCsv(SEED, 'hubs.csv');
+  for (const h of hubs) {
+    await prisma.$executeRaw`
+      INSERT INTO hubs (id, name, address, location, "openingTime", "closingTime", "autoAccept", "isActive", "updatedAt")
+      VALUES (${h.id}, ${h.name}, ${h.address},
+              ST_GeogFromText(${`SRID=4326;POINT(${h.lng} ${h.lat})`}),
+              ${h.opening_time}::time, ${h.closing_time}::time, ${h.auto_accept === 'true'}, true, now())`;
+  }
+
+  const drops = readCsv(SEED, 'drop_points.csv');
+  for (const d of drops) {
+    await prisma.$executeRaw`
+      INSERT INTO drop_points (id, name, type, location, "hubId", "hasLocker", "lockerSlots",
+                               serviceable, "openingHours", "isActive", "updatedAt")
+      VALUES (${d.id}, ${d.name}, ${d.type}::"DropPointType",
+              ST_GeogFromText(${`SRID=4326;POINT(${d.lng} ${d.lat})`}),
+              ${d.hub_id}, ${d.has_locker === 'true'}, ${Number(d.locker_slots)},
+              ${d.serviceable === 'true'}, ${d.opening_hours}, true, now())`;
+  }
+
+  const drones = readCsv(SEED, 'drones.csv');
+  await prisma.drone.createMany({
+    data: drones.map((d) => ({
+      id: d.id, name: d.name, hubId: d.hub_id, model: d.model,
+      maxPayloadG: Number(d.max_payload_g), rangeKm: d.range_km, cruiseSpeedMps: d.cruise_speed_mps,
+      batteryWh: d.battery_wh, batteryPct: d.battery_pct,
+    })),
+  });
+
+  // Every product stocked at every hub (deterministic quantity).
+  const inventory = hubs.flatMap((h) =>
+    products.map((p) => {
+      const base = [...p.sku].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 120;
+      return {
+        hubId: h.id, productId: prd(p.sku), quantity: 80 + base, reserved: 0,
+        reorderPoint: 20, safetyStock: 10, shelf: `A${(base % 9) + 1}`,
+      };
+    }),
+  );
+  await chunked(inventory, 1000, (c) => prisma.inventory.createMany({ data: c }));
+
+  await prisma.user.createMany({ data: TEST_USERS });
+
+  // Service-area polygon (AMC boundary from S1-DA-01) for drop-points checks.
+  const boundaryPath = resolve(repoRoot, 'data/raw/amc_boundary.geojson');
+  if (existsSync(boundaryPath)) {
+    const fc = JSON.parse(readFileSync(boundaryPath, 'utf8'));
+    const geom = fc.features?.[0]?.geometry ?? fc.geometry;
+    if (geom) {
+      await prisma.setting.upsert({
+        where: { key: 'service_area' },
+        create: { key: 'service_area', value: geom },
+        update: { value: geom },
+      });
+      console.log('  service_area polygon stored in settings');
+    }
+  }
+
+  console.log(`  ${categories.length} categories, ${products.length} products, ${hubs.length} hubs, ` +
+    `${drops.length} drop points, ${drones.length} drones, ${inventory.length} inventory rows, ${TEST_USERS.length} users`);
+}
+
+async function loadOrders() {
+  console.log('Orders seed: reading synthetic history…');
+  const orders = readCsv(PROCESSED, 'orders.csv');
+  const items = readCsv(PROCESSED, 'order_items.csv');
+  if (!orders.length) { console.log('  no orders.csv — run data/scripts/05_generate_orders.py first'); return; }
+
+  const itemsByOrder = new Map<string, Record<string, string>[]>();
+  for (const it of items) {
+    const list = itemsByOrder.get(it.order_id) ?? [];
+    list.push(it);
+    itemsByOrder.set(it.order_id, list);
+  }
+
+  await prisma.$executeRawUnsafe('TRUNCATE order_items, order_events, orders RESTART IDENTITY CASCADE');
+
+  const orderRows = orders.map((o) => {
+    const its = itemsByOrder.get(o.id) ?? [];
+    const subtotal = its.reduce((s, it) => s + Number(it.unit_price_paise) * Number(it.qty), 0);
+    const created = new Date(o.created_at);
+    return {
+      id: o.id, userId: 'usr_customer', hubId: o.hub_id, dropPointId: o.drop_point_id,
+      status: 'delivered' as const, priority: o.priority === 'True' || o.priority === 'true',
+      subtotalPaise: subtotal, deliveryFeePaise: 0, totalPaise: subtotal,
+      totalWeightG: Number(o.total_weight_g), paymentMethod: 'demo' as const,
+      paymentStatus: 'paid' as const, createdAt: created,
+      deliveredAt: new Date(created.getTime() + 40 * 60000),
+    };
+  });
+  await chunked(orderRows, 2000, (c) => prisma.order.createMany({ data: c }));
+
+  const itemRows = orders.flatMap((o) =>
+    (itemsByOrder.get(o.id) ?? []).map((it) => ({
+      orderId: o.id, productId: prd(it.product_sku), qty: Number(it.qty),
+      unitPricePaise: Number(it.unit_price_paise), weightG: Number(it.weight_g),
+    })),
+  );
+  await chunked(itemRows, 5000, (c) => prisma.orderItem.createMany({ data: c }));
+  console.log(`  ${orderRows.length} orders, ${itemRows.length} order items (status delivered)`);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const mode = args.includes('--static') ? 'static' : args.includes('--orders') ? 'orders' : 'all';
+  if (mode === 'static' || mode === 'all') await loadStatic();
+  if (mode === 'orders' || mode === 'all') await loadOrders();
+  const count = await prisma.order.count();
+  console.log(`Done. orders in db: ${count}`);
+}
+
+main()
+  .catch((e) => { console.error(e); process.exit(1); })
+  .finally(() => prisma.$disconnect());

@@ -147,6 +147,28 @@ registry.registerPath({
   },
 });
 
+// --- Drop points (S1-BE-05) ---
+const DropPoint = registry.register('DropPoint', z.object({
+  id: z.string(), name: z.string(), type: z.string(),
+  location: z.object({ lat: z.number(), lng: z.number() }),
+  walking_distance_m: z.number().optional(),
+  hub_id: z.string(), serviceable: z.boolean(),
+  unserviceable_reason: z.string().nullable(), opening_hours: z.string().nullable(),
+  locker: z.object({ has_locker: z.boolean(), slots_free: z.number() }),
+}).openapi('DropPoint'));
+
+registry.registerPath({
+  method: 'get', path: '/api/v1/drop-points/nearby', summary: 'Nearest drop points',
+  responses: {
+    200: { description: 'Nearest drop points', content: json(z.object({ items: z.array(DropPoint) })) },
+    400: errResp('INVALID_COORDINATES'), 422: errResp('OUTSIDE_SERVICE_AREA'),
+  },
+});
+registry.registerPath({
+  method: 'get', path: '/api/v1/drop-points/{id}', summary: 'One drop point',
+  responses: { 200: { description: 'Drop point', content: json(DropPoint) }, 404: errResp('DROP_POINT_NOT_FOUND') },
+});
+
 export function buildOpenApiDocument(version: string) {
   const generator = new OpenApiGeneratorV3(registry.definitions);
   return generator.generateDocument({
