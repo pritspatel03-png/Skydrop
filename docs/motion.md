@@ -1,0 +1,82 @@
+# SkyDrop motion guide
+
+Design reference: the **Motion** page of the "SkyDrop Sprint 0 Screens (Patang)" design canvas.
+
+## Rules
+
+1. Every animation explains something: where you went, what changed, what is live. No decoration loops.
+2. Fast: most motion is 150–320 ms. Only "big moments" (Drones OFF, order placed) take 600 ms.
+3. **Reduce motion is respected everywhere.** When the phone or browser asks for less motion: no pulse, no shake, no slide. Use an instant change or a short 150 ms fade instead.
+4. Never block the user: they can tap during any animation.
+5. Haptics go with key moments on mobile (light tap on press, success on order placed, error on wrong code).
+
+## Tokens (add to `packages/shared/src/theme/tokens.json`)
+
+```json
+"motion": {
+  "duration": { "fast": 150, "base": 250, "sheet": 320, "big": 600, "pulse": 2000, "shimmer": 1200 },
+  "easing": {
+    "standard":   [0.2, 0, 0, 1],
+    "decelerate": [0, 0, 0, 1],
+    "accelerate": [0.3, 0, 1, 1]
+  },
+  "spring": { "sheet": { "damping": 18, "stiffness": 220, "mass": 1 } }
+}
+```
+
+## What moves, and how to build it
+
+| # | Moment | Where | Spec | React Native (apps) | Web (dashboard) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Screen change | All app screens | Slide 24 px + fade, 250 ms, standard ease; back reverses | expo-router Stack `animation: "slide_from_right"` (`"fade"` when reduce motion is on) | React Router + CSS `transition: opacity, transform 250ms` |
+| 2 | Bottom sheet | Drop point, tracking, reasons | Rise with spring (damping 18, stiffness 220); drag down to close | `@gorhom/bottom-sheet` with `animationConfigs` from `useBottomSheetSpringConfigs` | Side panels slide in 250 ms |
+| 3 | Button press | All buttons | Scale to 0.96 while held, 120 ms in / 150 ms out, light haptic | Reanimated `useSharedValue` + `withTiming` on `onPressIn/Out` in `ui-native/Button`; `expo-haptics` `impactAsync(Light)` | `:active { transform: scale(.97) }` |
+| 4 | Wrong OTP | Login | Shake ±8 px three times, 400 ms, once; error haptic | Reanimated `withSequence(withTiming(-8), withTiming(8), ...)`; `notificationAsync(Error)` | – |
+| 5 | Live vehicle | Tracking, live map | Ring every 2 s; marker glides between updates over 1 s linear | Reanimated loop on ring opacity/scale; interpolate lat/lng with `withTiming(…, {duration: 1000, easing: Easing.linear})` | MapLibre: update GeoJSON every 100 ms with interpolated position; CSS pulse on marker element |
+| 6 | Payload meter | Cart | Bar width animates to new weight, 300 ms decelerate; colour changes violet → haldi over 2.5 kg | Reanimated `withTiming` on width + `interpolateColor` | – |
+| 7 | Success | Order placed, collected | Check pops (scale 0.5 → 1.1 → 1), 600 ms, once; success haptic | Reanimated `withSequence` + `withSpring`; `notificationAsync(Success)` | – |
+| 8 | Drones OFF | Ops live map | Drone routes fade to 25%, bike routes draw in (stroke-dashoffset), banner "7 orders moved to bikes", 600 ms | – | MapLibre `line-opacity` transition (`transition: {duration: 600}`) + deck.gl `PathLayer` with `transitions`; banner slides down 250 ms |
+| 9 | Loading | Any list or card | Skeleton shimmer 1.2 s until data arrives | `moti/skeleton` or a Reanimated gradient sweep | CSS `background-position` shimmer |
+| 10 | Status change | Tracking stepper, KPIs | New step fills over 250 ms; numbers count up over 400 ms | Reanimated layout animations `FadeIn`, `LinearTransition` | CSS transition; number tween with `requestAnimationFrame` |
+
+## Sprint 1 motions (customer app)
+
+Design board: `docs/design/M02-Sprint1-motions.html` (canvas page "Motion"). Same tokens as above. Each plays once in the app.
+
+| # | Moment | Screens | Spec | React Native |
+| --- | --- | --- | --- | --- |
+| S1-M1 | Add to cart | Search, product list, product detail | Cart badge pops 1 → 1.25 → 1 in 300 ms; "View cart" bar slides up 24 px + fades in 250 ms the first time an item is added; light haptic | `withSequence(withTiming(1.25,{duration:120}), withSpring(1))`; bar `FadeInDown.duration(250)` |
+| S1-M2 | Quantity stepper | Product detail, cart | Old number rolls up + fades, new one comes from below, 150 ms; totals count to the new value over 250 ms | Keyed `Animated.Text` with `exiting={SlideOutUp.duration(150)}` and `entering={SlideInDown.duration(150)}` |
+| S1-M3 | Results appear | Search results, product list | First 6 rows fade in + rise 8 px, 150 ms each, 40 ms apart; when the user types again rows just update (no stagger) | `entering={FadeInDown.duration(150).delay(index*40)}` for index < 6; `itemLayoutAnimation={LinearTransition}` |
+| S1-M4 | Cart warnings | Cart with problems | Amber/red card slides in from -10 px with fade, 250 ms, when the quote changes; cards below move with it; error haptic only for red | `FadeInUp.duration(250)` + `LinearTransition` |
+| S1-M5 | Offline banner | All customer screens | Ink banner slides down 250 ms when offline and stays; back online it turns leaf green "Back online" and leaves after 2 s | `@react-native-community/netinfo` listener; `SlideInUp/SlideOutUp.duration(250)` in a top overlay |
+| S1-M6 | Splash to welcome | Splash → language | Logo eases up and shrinks to 70%, then welcome content fades in + rises 8 px; 600 ms total | Shared value 0→1 `withTiming(600, {easing: Easing.out(Easing.cubic)})`; `SplashScreen.hideAsync()` after first frame |
+
+Reduce motion: S1-M1..M5 become a plain 150 ms fade (no movement, no scale); S1-M6 is a straight cut. Haptics stay.
+
+Per ticket: S1-FE-01 → 1, 2, 3, 4, 7, S1-M6 · S1-FE-02 → 1, 2, 3, 9 · S1-FE-03 → 1, 3, 9, S1-M5 · S1-FE-04 → 1, 3, 9, S1-M1, S1-M2, S1-M3, S1-M5 · S1-FE-05 → 1, 3, 6, S1-M2, S1-M4, S1-M5 · S1-FE-06 → 1, 3, 7.
+
+## Reduce motion
+
+- **App:** `useReducedMotion()` from `react-native-reanimated` (or `AccessibilityInfo.isReduceMotionEnabled()`). Put it in one hook, `useMotion()`, in `packages/ui-native` that returns the durations, or zero and fade-only when reduce motion is on.
+- **Web:** wrap animations in `@media (prefers-reduced-motion: no-preference)`, and in JS check `window.matchMedia('(prefers-reduced-motion: reduce)')`.
+- **Test:** turn on Settings › Accessibility › Remove animations (Android) and check every item above.
+
+## Prompt for Claude Code
+
+Paste this after Sprint 0 is set up. Run it again for each sprint's screens.
+
+```
+Read docs/motion.md and CLAUDE.md first.
+
+Add motion to SkyDrop following docs/motion.md exactly:
+1. Add the "motion" tokens to packages/shared/src/theme/tokens.json.
+2. In packages/ui-native create a useMotion() hook that reads useReducedMotion() from react-native-reanimated and returns durations/easings from the tokens (instant or 150 ms fade-only when reduce motion is on).
+3. Update packages/ui-native Button with the press animation (#3) and a light haptic via expo-haptics.
+4. Configure expo-router stacks in both apps with the screen transition (#1); fade when reduce motion is on.
+5. Build reusable pieces in packages/ui-native: PulseMarker (#5), ShakeView (#4), SuccessCheck (#7), Skeleton (#9), AnimatedBar (#6). Each must respect useMotion().
+6. In apps/dashboard add the CSS/JS helpers for #8, #9 and #10 behind prefers-reduced-motion.
+7. Only use the pieces on screens that already exist; do not build new screens.
+8. Add a Jest test that each component renders with reduce motion on and off.
+Commit with the Jira ref of the ticket you are working on (S0-FE-03 for the shared pieces). When done, list each row of the table in docs/motion.md as done / not done.
+```

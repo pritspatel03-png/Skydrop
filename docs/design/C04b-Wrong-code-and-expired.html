@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrong code and expired code</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,input{font-family:inherit}
+a{color:#1659D6}a:hover{color:#0E1B2C}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .4s ease 1}
+@media (prefers-reduced-motion: reduce){.pulse,.pop,.shake,.rise{animation:none}}
+</style>
+</helmet>
+<div style="width: 860px; height: 844px; background: #EFEAE1; font-family: Inter, sans-serif; color: #0E1B2C; display: flex; gap: 80px">
+  <section style="width: 390px; height: 844px; background: #FAF8F4; padding: 84px 20px 32px; display: flex; flex-direction: column; gap: 14px">
+    <p style="margin: 0; font-size: 13px; font-weight: 600; color: #4A5568; letter-spacing: 0.5px">STATE: WRONG CODE</p>
+    <h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 28px; line-height: 34px">Enter the code</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 26px; color: #4A5568">Sent to +91 98250 12345</p>
+    <div class="shake" style="display: flex; gap: 8px">
+      <input value="4" aria-label="Digit 1" style="width: 50px; height: 60px; border-radius: 14px; border: 2px solid #C62F3A; background: #FDECEC; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="8" aria-label="Digit 2" style="width: 50px; height: 60px; border-radius: 14px; border: 2px solid #C62F3A; background: #FDECEC; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="2" aria-label="Digit 3" style="width: 50px; height: 60px; border-radius: 14px; border: 2px solid #C62F3A; background: #FDECEC; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="9" aria-label="Digit 4" style="width: 50px; height: 60px; border-radius: 14px; border: 2px solid #C62F3A; background: #FDECEC; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="1" aria-label="Digit 5" style="width: 50px; height: 60px; border-radius: 14px; border: 2px solid #C62F3A; background: #FDECEC; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="0" aria-label="Digit 6" style="width: 50px; height: 60px; border-radius: 14px; border: 2px solid #C62F3A; background: #FDECEC; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+    </div>
+    <div role="alert" style="display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 22px; color: #C62F3A; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" style="flex: none; margin-top: 1px" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#C62F3A" stroke-width="2"></circle><path d="M12 7v6 M12 16.5v.5" stroke="#C62F3A" stroke-width="2.2" stroke-linecap="round"></path></svg>
+      This code is not correct. 2 tries left.
+    </div>
+    <div style="flex: 1"></div>
+    <button style="height: 52px; border-radius: 26px; background: #FFFFFF; border: 1.5px solid #D9D3C8; color: #0E1B2C; font-weight: 600; font-size: 16px">Clear and try again</button>
+    <a href="#" style="text-align: center; font-size: 14px; line-height: 20px">Didn't get the code?</a>
+  </section>
+  <section style="width: 390px; height: 844px; background: #FAF8F4; padding: 84px 20px 32px; display: flex; flex-direction: column; gap: 14px">
+    <p style="margin: 0; font-size: 13px; font-weight: 600; color: #4A5568; letter-spacing: 0.5px">STATE: CODE EXPIRED</p>
+    <h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 28px; line-height: 34px">Enter the code</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 26px; color: #4A5568">Sent to +91 98250 12345</p>
+    <div style="display: flex; gap: 8px">
+      <input value="" aria-label="Digit 1" disabled style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #EFEAE1">
+      <input value="" aria-label="Digit 2" disabled style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #EFEAE1">
+      <input value="" aria-label="Digit 3" disabled style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #EFEAE1">
+      <input value="" aria-label="Digit 4" disabled style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #EFEAE1">
+      <input value="" aria-label="Digit 5" disabled style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #EFEAE1">
+      <input value="" aria-label="Digit 6" disabled style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #EFEAE1">
+    </div>
+    <div style="border-radius: 20px; background: #FFF1D6; padding: 16px; display: flex; gap: 12px; align-items: flex-start">
+      <svg width="22" height="22" viewBox="0 0 24 24" style="flex: none" aria-hidden="true"><path d="M12 3l10 18H2z" fill="none" stroke="#8A5300" stroke-width="2" stroke-linejoin="round"></path><path d="M12 10v5 M12 18v.5" stroke="#8A5300" stroke-width="2.2" stroke-linecap="round"></path></svg>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <strong style="font-size: 16px; line-height: 22px; color: #8A5300">This code has expired</strong>
+        <span style="font-size: 15px; line-height: 22px; color: #8A5300">Codes work for 5 minutes. Get a new one to continue.</span>
+      </div>
+    </div>
+    <div style="flex: 1"></div>
+    <button style="height: 52px; border-radius: 26px; background: #FF9F1C; border: 0; color: #0E1B2C; font-weight: 600; font-size: 16px">Send a new code</button>
+    <a href="C03-Phone.dc.html" style="text-align: center; font-size: 14px; line-height: 20px">Use a different number</a>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":860,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# CODEOWNERS — placeholder. Replace @skydrop/* with real GitHub usernames/teams.
+# A PR touching a path needs review from its owner once branch protection is on.
+
+# Mobile and web apps -> app devs
+/apps/customer_app/   @skydrop/mobile
+/apps/hub_app/        @skydrop/mobile
+/apps/dashboard/      @skydrop/web
+
+# Shared TS packages -> whoever owns the surface that uses them
+/packages/            @skydrop/mobile @skydrop/web
+
+# Backend services -> backend
+/services/api/        @skydrop/backend
+/services/simulator/  @skydrop/backend
+
+# ML service and jobs -> ML person
+/services/ml/         @skydrop/ml
+/ml/                  @skydrop/ml
+
+# Infra / CI / docs -> backend (DevOps)
+/.github/             @skydrop/backend
+/docker-compose.yml   @skydrop/backend
+/docs/                @skydrop/backend

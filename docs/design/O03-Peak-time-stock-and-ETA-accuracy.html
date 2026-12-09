@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Peak time, stock and ETA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A1320}
+*{box-sizing:border-box}
+button{font-family:inherit}
+a{color:#5B9BFF}a:hover{color:#E8EEF7}
+th,td{padding:0 10px;height:40px;border-bottom:1px solid #24344D;text-align:left;font-size:14px}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; background: #0A1320; font-family: Inter, sans-serif; color: #E8EEF7; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 0 0 72px; background: #111C2E; border-right: 1px solid #24344D; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+    <span style="width: 40px; height: 40px; border-radius: 12px; background: #7C6CF2; display: flex; align-items: center; justify-content: center; margin-bottom: 10px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" transform="rotate(45 10 10)" fill="#FFFFFF"></rect></svg></span>
+    <a href="O01-LiveMap.dc.html" aria-label="Live map" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="#9FB0C7" stroke-width="1.8"></path></svg></a>
+    <a href="O02-Demand.dc.html" aria-label="Demand" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v8l-7 4-7-4V7z" fill="none" stroke="#9FB0C7" stroke-width="1.8"></path></svg></a>
+    <a href="O03-Forecast.dc.html" aria-label="Forecast" style="width: 48px; height: 48px; border-radius: 12px; background: #18263B; border: 1px solid #5B9BFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18 M5 16l4-5 4 3 6-8" fill="none" stroke="#E8EEF7" stroke-width="1.8"></path></svg></a>
+    <a href="O04-Fleet.dc.html" aria-label="Fleet and safety" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="#9FB0C7" stroke-width="1.8"></path></svg></a>
+  </nav>
+  <div style="flex: 999 1 560px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; line-height: 26px">Peak time and stock</h1>
+      <span style="height: 28px; padding: 0 10px; border-radius: 8px; background: #18263B; color: #9FB0C7; font-size: 12px; font-weight: 700; display: flex; align-items: center">Simulated data</span>
+      <div style="flex: 1"></div>
+      <div style="display: flex; border: 1px solid #24344D; border-radius: 10px; overflow: hidden"><button style="height: 38px; padding: 0 14px; border: 0; background: #18263B; color: #E8EEF7; font-size: 14px; font-weight: 600">City</button><button style="height: 38px; padding: 0 14px; border: 0; background: #111C2E; color: #9FB0C7; font-size: 14px">Navrangpura Hub</button></div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+      <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px"><span style="font-size: 12px; color: #9FB0C7">Next peak</span><strong style="display: block; font-size: 26px; font-variant-numeric: tabular-nums">19:00–21:00</strong></div>
+      <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px"><span style="font-size: 12px; color: #9FB0C7">Expected orders</span><strong style="display: block; font-size: 26px">140</strong></div>
+      <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px"><span style="font-size: 12px; color: #9FB0C7">Needed at peak</span><strong style="display: block; font-size: 26px">6 drones · 14 riders</strong></div>
+      <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px"><span style="font-size: 12px; color: #9FB0C7">Forecast error</span><strong style="display: block; font-size: 26px">11.8% <span style="font-size: 13px; color: #3DD68C">▲ vs 19.5% simple</span></strong></div>
+    </div>
+    <section style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center"><h2 style="margin: 0; font-size: 16px; flex: 1">Orders per hour, today</h2><span style="font-size: 13px; color: #5B9BFF; font-weight: 600">— Actual</span><span style="font-size: 13px; color: #9FB0C7; font-weight: 600">- - Forecast (band = likely range)</span></div>
+      <svg viewBox="0 0 1000 260" style="width: 100%; height: 260px" role="img" aria-label="Orders per hour today: actual follows the forecast, peak between 19:00 and 21:00 at about 24 orders per hour">
+        <rect x="726" y="10" width="84" height="220" fill="#FFA733" opacity="0.08"></rect>
+        <text x="732" y="26" font-size="12" fill="#FFA733" font-family="Inter" font-weight="700">Peak</text>
+        <path d="M40 230 H980 M40 175 H980 M40 120 H980 M40 65 H980" stroke="#24344D" stroke-width="1"></path>
+        <text x="8" y="234" font-size="11" fill="#9FB0C7" font-family="Inter">0</text><text x="8" y="124" font-size="11" fill="#9FB0C7" font-family="Inter">12</text><text x="8" y="69" font-size="11" fill="#9FB0C7" font-family="Inter">18</text>
+        <path d="M40 210 L120 214 L200 196 L280 150 L360 140 L440 160 L520 168 L600 150 L680 110 L760 50 L840 70 L920 150 L980 190 L980 230 L920 190 L840 120 L760 100 L680 150 L600 186 L520 200 L440 194 L360 176 L280 184 L200 220 L120 228 L40 226 Z" fill="#5B9BFF" opacity="0.12"></path>
+        <path d="M40 218 L120 221 L200 208 L280 167 L360 158 L440 177 L520 184 L600 168 L680 130 L760 75 L840 95 L920 170 L980 210" fill="none" stroke="#9FB0C7" stroke-width="2" stroke-dasharray="6 6"></path>
+        <path d="M40 220 L120 222 L200 204 L280 160 L360 150 L440 180 L520 182 L600 160" fill="none" stroke="#5B9BFF" stroke-width="3"></path>
+        <path d="M600 10 V230" stroke="#E8EEF7" stroke-width="1" stroke-dasharray="3 4"></path>
+        <text x="606" y="244" font-size="11" fill="#E8EEF7" font-family="Inter">now 14:30</text>
+        <text x="40" y="252" font-size="11" fill="#9FB0C7" font-family="Inter">06:00</text><text x="440" y="252" font-size="11" fill="#9FB0C7" font-family="Inter">12:00</text><text x="900" y="252" font-size="11" fill="#9FB0C7" font-family="Inter">23:00</text>
+      </svg>
+    </section>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section style="flex: 3 1 420px; border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 16px">Stock forecast · Navrangpura</h2>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums">
+            <thead><tr style="color: #9FB0C7"><th>Product</th><th>Now</th><th>Next 7 days</th><th>Restock</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Paracetamol 650 mg</td><td>6</td><td>38</td><td>40 by Fri</td><td style="color: #FF6B6E; font-weight: 700">✕ Stock-out risk</td></tr>
+              <tr><td>ORS sachet</td><td>22</td><td>45</td><td>30 by Sat</td><td style="color: #FFC24D; font-weight: 700">⚠ Low</td></tr>
+              <tr><td>Amlodipine 5 mg (generic)</td><td>90</td><td>40</td><td>–</td><td style="color: #3DD68C; font-weight: 700">✓ OK</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section style="flex: 2 1 300px; border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 16px">ETA accuracy (last 7 days)</h2>
+        <strong style="font-size: 26px">82% <span style="font-size: 14px; font-weight: 500; color: #9FB0C7">inside promised range</span></strong>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+          <div style="display: grid; grid-template-columns: 70px 1fr 40px; gap: 8px; align-items: center"><span style="color: #9FB0C7">Pack</span><span style="height: 8px; border-radius: 4px; background: #24344D"><span style="display: block; width: 30%; height: 8px; border-radius: 4px; background: #5B9BFF"></span></span><span>1.1 m</span></div>
+          <div style="display: grid; grid-template-columns: 70px 1fr 40px; gap: 8px; align-items: center"><span style="color: #9FB0C7">Wait</span><span style="height: 8px; border-radius: 4px; background: #24344D"><span style="display: block; width: 36%; height: 8px; border-radius: 4px; background: #5B9BFF"></span></span><span>1.3 m</span></div>
+          <div style="display: grid; grid-template-columns: 70px 1fr 40px; gap: 8px; align-items: center"><span style="color: #9FB0C7">Travel</span><span style="height: 8px; border-radius: 4px; background: #24344D"><span style="display: block; width: 44%; height: 8px; border-radius: 4px; background: #5B9BFF"></span></span><span>1.6 m</span></div>
+          <div style="display: grid; grid-template-columns: 70px 1fr 40px; gap: 8px; align-items: center"><span style="color: #9FB0C7">Handover</span><span style="height: 8px; border-radius: 4px; background: #24344D"><span style="display: block; width: 11%; height: 8px; border-radius: 4px; background: #5B9BFF"></span></span><span>0.4 m</span></div>
+        </div>
+        <span style="font-size: 12px; color: #9FB0C7">Average error per step, in minutes</span>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

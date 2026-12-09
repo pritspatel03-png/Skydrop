@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose drop point</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,input{font-family:inherit}
+a{color:#1659D6}a:hover{color:#0E1B2C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F3EFE7; font-family: Inter, sans-serif; color: #0E1B2C; position: relative; overflow: hidden">
+  <svg width="390" height="520" viewBox="0 0 390 520" style="position: absolute; top: 0; left: 0" aria-hidden="true">
+    <rect width="390" height="520" fill="#F3EFE7"></rect>
+    <path d="M300 0 C 280 120, 340 220, 310 520" fill="none" stroke="#CFE3F7" stroke-width="34"></path>
+    <path d="M0 150 H390 M0 330 H390 M120 0 V520 M220 0 V520 M0 60 L390 250" stroke="#FFFFFF" stroke-width="12"></path>
+    <path d="M0 240 H280 M60 0 V520 M170 0 V520" stroke="#FFFFFF" stroke-width="6"></path>
+    <rect x="130" y="160" width="80" height="60" rx="8" fill="#E3EEDD"></rect>
+    <text x="20" y="140" font-size="11" fill="#4A5568" font-family="Inter">C G Road</text>
+    <text x="232" y="320" font-size="11" fill="#4A5568" font-family="Inter">Navrangpura</text>
+    <text x="250" y="470" font-size="11" fill="#5A7FA8" font-family="Inter">Sabarmati</text>
+    <rect x="40" y="200" width="26" height="26" rx="8" fill="#12B886" stroke="#FFFFFF" stroke-width="2"></rect>
+    <path d="M47 209 h12 v10 h-12z M53 209 v10" stroke="#0E1B2C" stroke-width="1.6" fill="none"></path>
+    <rect x="236" y="170" width="26" height="26" rx="8" fill="#12B886" stroke="#FFFFFF" stroke-width="2"></rect>
+    <path d="M243 179 h12 v10 h-12z M249 179 v10" stroke="#0E1B2C" stroke-width="1.6" fill="none"></path>
+    <path d="M95 380 l13 -7.5 l13 7.5 v15 l-13 7.5 l-13 -7.5z" fill="#0E1B2C" stroke="#FFFFFF" stroke-width="2"></path>
+    <text x="104" y="392" font-size="10" fill="#FFFFFF" font-weight="700" font-family="Inter">H</text>
+    <circle cx="195" cy="290" r="26" fill="#1E6BF0" opacity="0.14"></circle>
+    <path d="M195 300 C 195 300, 178 280, 178 268 a17 17 0 0 1 34 0 c0 12 -17 32 -17 32z" fill="#1E6BF0" stroke="#FFFFFF" stroke-width="2.5"></path>
+    <circle cx="195" cy="268" r="6" fill="#FFFFFF"></circle>
+  </svg>
+  <div style="position: absolute; top: 236px; left: 151px; padding: 6px 12px; border-radius: 14px; background: #0E1B2C; color: #FFFFFF; font-size: 13px; font-weight: 600">Drop here</div>
+  <div style="position: absolute; top: 20px; left: 20px; right: 20px; height: 52px; border-radius: 26px; background: rgba(255,255,255,0.82); backdrop-filter: blur(16px); border: 1px solid #ECE8E1; display: flex; align-items: center; gap: 10px; padding: 0 16px; box-shadow: 0 6px 16px rgba(14,27,44,0.08)">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#4A5568" stroke-width="2"></circle><path d="M20 20l-4-4" stroke="#4A5568" stroke-width="2" stroke-linecap="round"></path></svg>
+    <label for="search" style="position: absolute; left: -9999px">Search area or landmark</label>
+    <input id="search" placeholder="Search area or landmark" style="border: 0; background: transparent; font-size: 16px; outline: none; flex: 1; color: #0E1B2C">
+  </div>
+  <button aria-label="Use my location" style="position: absolute; top: 430px; right: 20px; width: 48px; height: 48px; border-radius: 24px; background: #FFFFFF; border: 1px solid #ECE8E1; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(14,27,44,0.08)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="#1659D6" stroke-width="2"></circle><path d="M12 2v4 M12 18v4 M2 12h4 M18 12h4" stroke="#1659D6" stroke-width="2" stroke-linecap="round"></path></svg></button>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 350px; background: #FFFFFF; border-radius: 28px 28px 0 0; box-shadow: 0 -16px 40px rgba(14,27,44,0.14); padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 12px">
+    <div style="width: 40px; height: 5px; border-radius: 3px; background: #E3DED4; align-self: center"></div>
+    <h2 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; line-height: 28px; font-weight: 700">Drop point</h2>
+    <div style="border: 2px solid #1E6BF0; background: #EAF2FF; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <strong style="font-size: 16px; line-height: 22px">Near Swastik Cross Roads, Navrangpura</strong>
+      <span style="display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px; background: #FFFFFF; font-size: 13px; font-weight: 600; color: #5B4BD6">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.5" transform="rotate(45 6 6)" fill="#7C6CF2"></rect></svg>
+        Drone can land here
+      </span>
+    </div>
+    <div style="border: 1.5px solid #ECE8E1; border-radius: 20px; padding: 14px; display: flex; align-items: center; gap: 12px">
+      <span style="width: 36px; height: 36px; border-radius: 10px; background: #12B886; display: flex; align-items: center; justify-content: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#0E1B2C" stroke-width="2"></rect><path d="M12 4v16 M15 12h1" stroke="#0E1B2C" stroke-width="2"></path></svg></span>
+      <div style="display: flex; flex-direction: column"><strong style="font-size: 16px; line-height: 22px">Locker – CG Road</strong><span style="font-size: 14px; line-height: 20px; color: #4A5568">400 m walk · 4 boxes free</span></div>
+    </div>
+    <div style="flex: 1"></div>
+    <a href="C06-Home.dc.html" style="height: 52px; border-radius: 26px; background: #FF9F1C; color: #0E1B2C; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">Confirm drop point</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

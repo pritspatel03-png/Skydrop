@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pack and weight check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,input{font-family:inherit}
+a{color:#1659D6}a:hover{color:#0E1B2C}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; background: #FAF8F4; font-family: Inter, sans-serif; color: #0E1B2C; display: flex; overflow: hidden">
+  <nav style="width: 104px; background: #0E1B2C; padding: 20px 10px; display: flex; flex-direction: column; gap: 8px">
+    <a href="H01-OrderBoard.dc.html" style="height: 72px; border-radius: 16px; color: #E8EEF7; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="none" stroke="#E8EEF7" stroke-width="2"></rect><rect x="14" y="4" width="7" height="10" rx="2" fill="none" stroke="#E8EEF7" stroke-width="2"></rect></svg>Orders</a>
+    <a href="H02-Pack.dc.html" style="height: 72px; border-radius: 16px; background: #FF9F1C; color: #0E1B2C; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z M4 8l8 4 8-4 M12 12v8" fill="none" stroke="#0E1B2C" stroke-width="2"></path></svg>Pack</a>
+    <a href="H03-Pharmacist.dc.html" style="height: 72px; border-radius: 16px; color: #E8EEF7; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M9 13h7 M9 17h5" fill="none" stroke="#E8EEF7" stroke-width="2"></path></svg>Rx</a>
+  </nav>
+  <div style="flex: 1; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 14px">
+      <a href="H01-OrderBoard.dc.html" aria-label="Back to orders" style="width: 56px; height: 56px; border-radius: 16px; border: 2px solid #0E1B2C; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="#0E1B2C" stroke-width="2.4"></path></svg></a>
+      <h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 28px; line-height: 34px; flex: 1">Pack order SD-2417</h1>
+      <span style="height: 40px; padding: 0 14px; border-radius: 20px; background: #F3F1FE; color: #5B4BD6; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5" transform="rotate(45 7 7)" fill="#7C6CF2"></rect></svg>Drone · max 2.5 kg</span>
+    </div>
+    <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+      <section style="border: 2px solid #D9D3C8; border-radius: 16px; background: #FFFFFF; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0 0 4px; font-size: 20px; line-height: 26px">Pick list</h2>
+        <label style="height: 64px; border-radius: 14px; background: #E3F5EE; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 18px"><input type="checkbox" checked style="width: 28px; height: 28px; accent-color: #0B7A5A"><span style="flex: 1">Paracetamol 650 mg × 2</span><span style="font-weight: 700; padding: 4px 10px; border-radius: 10px; background: #FFFFFF">A3</span></label>
+        <label style="height: 64px; border-radius: 14px; background: #E3F5EE; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 18px"><input type="checkbox" checked style="width: 28px; height: 28px; accent-color: #0B7A5A"><span style="flex: 1">ORS sachet × 5</span><span style="font-weight: 700; padding: 4px 10px; border-radius: 10px; background: #FFFFFF">B1</span></label>
+        <label style="height: 64px; border-radius: 14px; background: #E3F5EE; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 18px"><input type="checkbox" checked style="width: 28px; height: 28px; accent-color: #0B7A5A"><span style="flex: 1">Amlodipine 5 mg (generic)</span><span style="font-weight: 700; padding: 4px 10px; border-radius: 10px; background: #FFFFFF">C7</span></label>
+        <label style="height: 64px; border-radius: 14px; background: #FAF8F4; border: 2px solid #1659D6; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 18px"><input type="checkbox" style="width: 28px; height: 28px"><span style="flex: 1">Glucometer strips × 25</span><span style="font-weight: 700; padding: 4px 10px; border-radius: 10px; background: #EFEAE1">D2</span></label>
+        <div style="flex: 1"></div>
+        <span style="font-size: 16px; color: #4A5568">3 of 4 picked · prescription approved by pharmacist</span>
+      </section>
+      <section style="border: 2px solid #D9D3C8; border-radius: 16px; background: #FFFFFF; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 20px; line-height: 26px">Weight check</h2>
+        <div style="display: flex; align-items: baseline; gap: 12px"><span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 72px; line-height: 80px; font-weight: 800; font-variant-numeric: tabular-nums">1.38</span><span style="font-size: 28px; font-weight: 700">kg</span></div>
+        <span style="font-size: 18px; color: #4A5568">Target 1.40 kg ± 0.05</span>
+        <span style="align-self: flex-start; height: 44px; padding: 0 16px; border-radius: 22px; background: #E3F5EE; color: #0B7A5A; font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7" fill="none" stroke="#0B7A5A" stroke-width="3"></path></svg>Weight OK</span>
+        <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 16px; font-weight: 600">Drone payload</span><div style="height: 16px; border-radius: 8px; background: #EFEAE1"><div style="width: 55%; height: 16px; border-radius: 8px; background: #7C6CF2"></div></div></div>
+        <div style="border-radius: 14px; background: #FFF1D6; padding: 12px 14px; font-size: 16px; line-height: 22px; color: #8A5300; display: flex; gap: 10px"><strong>⚠ If over 2.5 kg:</strong><span>switch the order to a bike with one tap.</span></div>
+        <div style="flex: 1"></div>
+        <div style="display: flex; gap: 12px">
+          <button style="flex: 2; height: 64px; border-radius: 16px; border: 0; background: #FF9F1C; font-size: 19px; font-weight: 700; color: #0E1B2C">Packed – go to handover</button>
+          <button style="flex: 1; height: 64px; border-radius: 16px; border: 2px solid #0E1B2C; background: #FFFFFF; font-size: 17px; font-weight: 700; color: #0E1B2C">Report problem</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

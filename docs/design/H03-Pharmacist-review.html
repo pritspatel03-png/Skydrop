@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pharmacist review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,input{font-family:inherit}
+a{color:#1659D6}a:hover{color:#0E1B2C}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; background: #FAF8F4; font-family: Inter, sans-serif; color: #0E1B2C; display: flex; overflow: hidden">
+  <nav style="width: 104px; background: #0E1B2C; padding: 20px 10px; display: flex; flex-direction: column; gap: 8px">
+    <a href="H01-OrderBoard.dc.html" style="height: 72px; border-radius: 16px; color: #E8EEF7; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="none" stroke="#E8EEF7" stroke-width="2"></rect><rect x="14" y="4" width="7" height="10" rx="2" fill="none" stroke="#E8EEF7" stroke-width="2"></rect></svg>Orders</a>
+    <a href="H02-Pack.dc.html" style="height: 72px; border-radius: 16px; color: #E8EEF7; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z M4 8l8 4 8-4 M12 12v8" fill="none" stroke="#E8EEF7" stroke-width="2"></path></svg>Pack</a>
+    <a href="H03-Pharmacist.dc.html" style="height: 72px; border-radius: 16px; background: #FF9F1C; color: #0E1B2C; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M9 13h7 M9 17h5" fill="none" stroke="#0E1B2C" stroke-width="2"></path></svg>Rx</a>
+  </nav>
+  <div style="flex: 1; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 14px">
+      <h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 26px; line-height: 32px; flex: 1">Review prescription · SD-2417</h1>
+      <span style="font-size: 17px">Meena S., 68 · Dr. A. Shah</span>
+    </div>
+    <div style="border-radius: 14px; background: #EAF2FF; color: #1659D6; padding: 10px 14px; font-size: 16px; font-weight: 600">AI suggestions only. The pharmacist decides.</div>
+    <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; min-height: 0">
+      <section aria-label="Prescription photo" style="border: 2px solid #D9D3C8; border-radius: 16px; background: #FFFDF6; padding: 22px; display: flex; flex-direction: column; gap: 14px; position: relative">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #4A5568; border-bottom: 1px solid #E3DED4; padding-bottom: 8px"><span>Dr. A. Shah, MBBS · Reg G-12345</span><span>28/11/2026</span></div>
+        <span style="font-family: Caveat, cursive; font-size: 32px; color: #2B3A55">Rx</span>
+        <div style="border: 2px solid #0B7A5A; border-radius: 10px; padding: 6px 10px; font-family: Caveat, cursive; font-size: 28px; color: #2B3A55">1. Tab Amlodipine 5mg  1-0-0  x30d</div>
+        <div style="border: 2px solid #0B7A5A; border-radius: 10px; padding: 6px 10px; font-family: Caveat, cursive; font-size: 28px; color: #2B3A55">2. Tab Metformin 500  1-0-1  x30d</div>
+        <div style="border: 2.5px dashed #C28A00; border-radius: 10px; padding: 6px 10px; font-family: Caveat, cursive; font-size: 28px; color: #2B3A55">3. Tab Atorva...10  0-0-1</div>
+        <div style="flex: 1"></div>
+        <span style="font-size: 14px; color: #4A5568">Pinch to zoom · tap a line to jump to it</span>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <div style="border: 2px solid #D9D3C8; border-radius: 16px; background: #FFFFFF; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between"><strong style="font-size: 19px">Amlodipine 5 mg × 30</strong><span style="font-size: 15px; font-weight: 700; color: #0B7A5A">✓ High 96%</span></div>
+          <span style="align-self: flex-start; font-size: 14px; font-weight: 700; color: #0B7A5A; background: #E3F5EE; padding: 4px 10px; border-radius: 10px">Jan Aushadhi generic: ₹12 vs ₹58</span>
+          <div style="display: flex; gap: 8px"><button style="flex: 1; height: 56px; border-radius: 14px; border: 0; background: #0B7A5A; color: #FFFFFF; font-size: 16px; font-weight: 700">Correct</button><button style="flex: 1; height: 56px; border-radius: 14px; border: 2px solid #0E1B2C; background: #FFFFFF; font-size: 16px; font-weight: 700; color: #0E1B2C">Edit</button><button style="flex: 1; height: 56px; border-radius: 14px; border: 2px solid #C62F3A; background: #FFFFFF; font-size: 16px; font-weight: 700; color: #C62F3A">Reject</button></div>
+        </div>
+        <div style="border: 2px solid #D9D3C8; border-radius: 16px; background: #FFFFFF; padding: 14px; display: flex; justify-content: space-between; align-items: center"><strong style="font-size: 19px">Metformin 500 mg × 60</strong><span style="font-size: 15px; font-weight: 700; color: #0B7A5A">✓ Correct</span></div>
+        <div style="border: 2px solid #C28A00; border-radius: 16px; background: #FFFBF0; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between"><strong style="font-size: 19px">Atorvastatin 10 mg?</strong><span style="font-size: 15px; font-weight: 700; color: #8A5300">⚠ Low 61%</span></div>
+          <div style="height: 10px; border-radius: 5px; background: #EFEAE1"><div style="width: 61%; height: 10px; border-radius: 5px; background: #F5B000"></div></div>
+          <div style="display: flex; gap: 8px"><button style="flex: 1; height: 56px; border-radius: 14px; border: 0; background: #0B7A5A; color: #FFFFFF; font-size: 16px; font-weight: 700">Correct</button><button style="flex: 1; height: 56px; border-radius: 14px; border: 2px solid #0E1B2C; background: #FFFFFF; font-size: 16px; font-weight: 700; color: #0E1B2C">Edit</button><button style="flex: 1; height: 56px; border-radius: 14px; border: 2px solid #C62F3A; background: #FFFFFF; font-size: 16px; font-weight: 700; color: #C62F3A">Reject</button></div>
+        </div>
+        <div style="flex: 1"></div>
+        <div style="display: flex; gap: 10px; align-items: flex-end">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><label for="reg" style="font-size: 14px; font-weight: 600">Pharmacist reg. no.</label><input id="reg" value="GPC-98765" style="height: 56px; border-radius: 14px; border: 2px solid #D9D3C8; padding: 0 14px; font-size: 17px; color: #0E1B2C"></div>
+          <button style="height: 56px; padding: 0 22px; border-radius: 16px; border: 0; background: #FF9F1C; font-size: 17px; font-weight: 700; color: #0E1B2C">Approve checked</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

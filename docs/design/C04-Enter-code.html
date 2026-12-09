@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Enter code</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,input{font-family:inherit}
+a{color:#1659D6}a:hover{color:#0E1B2C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #FAF8F4; font-family: Inter, sans-serif; color: #0E1B2C; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 14px">
+    <a href="C03-Phone.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; border: 1px solid #ECE8E1; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="#0E1B2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+    <h1 style="margin: 8px 0 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 28px; line-height: 34px">Enter the code</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 26px; color: #4A5568">Sent to +91 98250 12345 <a href="C03-Phone.dc.html" style="font-weight: 600">Edit</a></p>
+    <label for="otp" style="font-size: 14px; font-weight: 600; line-height: 20px; margin-top: 6px">6-digit code</label>
+    <div style="display: flex; gap: 8px">
+      <input id="otp" value="4" aria-label="Digit 1" style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #FFFFFF; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="8" aria-label="Digit 2" style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #FFFFFF; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="2" aria-label="Digit 3" style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #FFFFFF; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="9" aria-label="Digit 4" style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #FFFFFF; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+      <input value="" aria-label="Digit 5" style="width: 50px; height: 60px; border-radius: 14px; border: 2px solid #1659D6; background: #FFFFFF; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C; box-shadow: 0 0 0 4px #EAF2FF">
+      <input value="" aria-label="Digit 6" style="width: 50px; height: 60px; border-radius: 14px; border: 1.5px solid #E3DED4; background: #FFFFFF; text-align: center; font-size: 26px; font-weight: 700; color: #0E1B2C">
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 20px; color: #4A5568">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#EFEAE1" stroke-width="3"></circle><path d="M12 3 a9 9 0 0 1 8.5 6" fill="none" stroke="#1E6BF0" stroke-width="3" stroke-linecap="round"></path></svg>
+      Resend code in 0:24
+    </div>
+  </div>
+  <div style="flex: 1"></div>
+  <div style="padding: 0 20px 12px; display: flex; flex-direction: column; gap: 10px">
+    <a href="#" style="text-align: center; font-size: 14px; line-height: 20px">Didn't get the code?</a>
+    <a href="C05-DropPoint.dc.html" style="height: 52px; border-radius: 26px; background: #FF9F1C; color: #0E1B2C; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center; text-decoration: none">Verify</a>
+  </div>
+  <div style="background: #EFEAE1; padding: 10px 8px 28px; display: flex; flex-direction: column; gap: 8px">
+    <button style="height: 40px; border: 0; border-radius: 20px; background: #FFFFFF; font-size: 14px; font-weight: 600; color: #0E1B2C">From Messages: 4 8 2 9 1 6</button>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">1</button>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">2</button>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">3</button>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">4</button>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">5</button>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">6</button>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">7</button>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">8</button>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">9</button>
+      <span></span>
+      <button style="height: 46px; border: 0; border-radius: 10px; background: #FFFFFF; font-size: 22px; color: #0E1B2C">0</button>
+      <button aria-label="Delete" style="height: 46px; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z M17 9l-6 6 M11 9l6 6" fill="none" stroke="#0E1B2C" stroke-width="1.8" stroke-linejoin="round"></path></svg></button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

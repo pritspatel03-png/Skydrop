@@ -1,0 +1,31 @@
+name: python
+on:
+  pull_request:
+    paths:
+      - 'services/ml/**'
+      - 'services/simulator/**'
+      - '.github/workflows/python.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/ml/**'
+      - 'services/simulator/**'
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [ml, simulator]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest

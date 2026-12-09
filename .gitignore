@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Expo / React Native
+.expo/
+.expo-shared/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Data (big files are not committed)
+data/raw/
+data/processed/
+
+# Kit archive (extracted into the repo; not committed)
+skydrop-claude-kit.zip
+SkyDrop-Build-Kit.zip
+
+# Extracted build kit (reference only; copied into docs/)
+_buildkit/
+
+# Local CA bundle for Node behind a TLS-intercepting proxy (machine-specific)
+.certs/
+
+# Logs / coverage / OS
+*.log
+coverage/
+.DS_Store
+Thumbs.db
+
+dist-export/
+
+# Local-only compose overrides (machine-specific ports)
+docker-compose.override.yml
+_sprint1kit/
+SkyDrop-Sprint1-Kit.zip

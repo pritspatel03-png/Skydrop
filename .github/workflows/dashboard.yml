@@ -1,0 +1,27 @@
+name: dashboard
+on:
+  pull_request:
+    paths:
+      - 'apps/dashboard/**'
+      - 'packages/**'
+      - '.github/workflows/dashboard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/dashboard/**'
+      - 'packages/**'
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint -w apps/dashboard
+      - run: npm run typecheck -w apps/dashboard
+      - run: npm test -w apps/dashboard
+      - run: npm run build -w apps/dashboard

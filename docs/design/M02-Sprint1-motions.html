@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sprint 1 motions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,input{font-family:inherit}
+a{color:#1659D6}a:hover{color:#0E1B2C}
+.demo{position:relative;height:90px;border-radius:16px;background:#FAF8F4;border:1px solid #ECE8E1;overflow:hidden}
+@keyframes bump{0%,30%{transform:scale(1)}36%{transform:scale(1.25)}44%,100%{transform:scale(1)}}
+@keyframes barup{0%,30%{transform:translateY(64px);opacity:0}38%,85%{transform:translateY(0);opacity:1}95%,100%{transform:translateY(64px);opacity:0}}
+@keyframes rollout{0%,40%{transform:translateY(0);opacity:1}46%,100%{transform:translateY(-24px);opacity:0}}
+@keyframes rollin{0%,40%{transform:translateY(24px);opacity:0}46%,100%{transform:translateY(0);opacity:1}}
+@keyframes rise{0%{transform:translateY(8px);opacity:0}12%,85%{transform:translateY(0);opacity:1}100%{opacity:0}}
+@keyframes slidein{0%,20%{transform:translateY(-10px);opacity:0}30%,85%{transform:translateY(0);opacity:1}100%{opacity:0}}
+@keyframes banner{0%,10%{transform:translateY(-48px)}18%,50%{transform:translateY(0);background:#0E1B2C}55%,80%{transform:translateY(0);background:#0B7A5A}88%,100%{transform:translateY(-48px);background:#0B7A5A}}
+@keyframes t1{0%,50%{opacity:1}55%,100%{opacity:0}}@keyframes t2{0%,50%{opacity:0}55%,100%{opacity:1}}
+@keyframes logo{0%,20%{transform:translate(-50%,-50%) scale(1)}45%,100%{transform:translate(-50%,-95%) scale(.6)}}
+@keyframes fadein{0%,40%{opacity:0;transform:translateY(8px)}60%,90%{opacity:1;transform:translateY(0)}100%{opacity:0}}
+.a-bump{animation:bump 3s ease-out infinite}.a-barup{animation:barup 3s cubic-bezier(.2,0,0,1) infinite}
+.a-out{animation:rollout 2s ease infinite}.a-in{animation:rollin 2s ease infinite}
+.a-rise{animation:rise 3s ease-out infinite both}.a-slide{animation:slidein 3s ease-out infinite}
+.a-banner{animation:banner 5s ease infinite}.a-t1{animation:t1 5s infinite}.a-t2{animation:t2 5s infinite}
+.a-logo{animation:logo 3.5s cubic-bezier(.2,0,0,1) infinite}.a-fade{animation:fadein 3.5s ease-out infinite}
+@media (prefers-reduced-motion: reduce){[class*="a-"]{animation:none !important}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; background: #FAF8F4; font-family: Inter, sans-serif; color: #0E1B2C; padding: 32px 48px; display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 30px; line-height: 38px; font-weight: 800">Sprint 1 motions (customer app)</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 22px; color: #4A5568">Adds to M01, same tokens (fast 150, base 250, big 600). Reduce motion: off or plain fade. Demos loop here; in the app each plays once.</p>
+  </div>
+  <div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 20px">
+    <article style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 13px; font-weight: 700; color: #1659D6">S1-M1</span><h2 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; line-height: 24px; font-weight: 700">Add to cart</h2></div>
+      <span style="font-size: 13px; line-height: 18px; color: #4A5568">Search, product list, product detail (S1-FE-04)</span>
+      <div class="demo" aria-hidden="true"><div style="position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 20px; background: #FFFFFF; border: 1px solid #ECE8E1"></div><span class="a-bump" style="position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 11px; background: #FF9F1C; color: #0E1B2C; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span><div class="a-barup" style="position: absolute; left: 12px; right: 12px; bottom: 8px; height: 36px; border-radius: 18px; background: #0E1B2C; color: #FFFFFF; font-size: 13px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px"><span>2 items · ₹60</span><span style="font-weight: 600">View cart</span></div></div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px">Cart badge pops 1 → 1.25 → 1 in 300 ms. "View cart" bar slides up 24 px + fades in, 250 ms, the first time an item is added. Light haptic.</p>
+      <code style="font-size: 12px; line-height: 17px; color: #4A5568; background: #F6F3EE; border-radius: 8px; padding: 6px 8px">withSequence(withTiming(1.25,{duration:120}), withSpring(1)); bar: FadeInDown.duration(250)</code>
+    </article><article style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 13px; font-weight: 700; color: #1659D6">S1-M2</span><h2 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; line-height: 24px; font-weight: 700">Quantity stepper</h2></div>
+      <span style="font-size: 13px; line-height: 18px; color: #4A5568">Product detail, cart (S1-FE-04, S1-FE-05)</span>
+      <div class="demo" aria-hidden="true"><div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; align-items: center; height: 48px; border-radius: 24px; background: #FF9F1C; padding: 0 6px; gap: 6px; font-weight: 700; color: #0E1B2C"><span style="width: 36px; text-align: center; font-size: 20px">−</span><span style="position: relative; width: 20px; height: 24px; overflow: hidden; font-size: 16px"><span class="a-out" style="position: absolute; inset: 0; text-align: center">1</span><span class="a-in" style="position: absolute; inset: 0; text-align: center">2</span></span><span style="width: 36px; text-align: center; font-size: 20px">+</span></div></div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px">Old number rolls up and fades, new one comes from below, 150 ms. Price total counts to the new value over 250 ms.</p>
+      <code style="font-size: 12px; line-height: 17px; color: #4A5568; background: #F6F3EE; border-radius: 8px; padding: 6px 8px">Animated text: exiting SlideOutUp.duration(150), entering SlideInDown.duration(150)</code>
+    </article><article style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 13px; font-weight: 700; color: #1659D6">S1-M3</span><h2 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; line-height: 24px; font-weight: 700">Results appear</h2></div>
+      <span style="font-size: 13px; line-height: 18px; color: #4A5568">Search results, product list (S1-FE-04)</span>
+      <div class="demo" aria-hidden="true"><div style="padding: 6px 12px; display: flex; flex-direction: column; gap: 4px"><div class="a-rise" style="animation-delay: 0ms; height: 22px; border-radius: 8px; background: #FFFFFF; border: 1px solid #ECE8E1; display: flex; align-items: center; gap: 8px; padding: 0 8px"><span style="width: 16px; height: 16px; border-radius: 5px; background: #EAF2FF"></span><span style="width: 120px; height: 8px; border-radius: 4px; background: #EFEAE1"></span></div><div class="a-rise" style="animation-delay: 40ms; height: 22px; border-radius: 8px; background: #FFFFFF; border: 1px solid #ECE8E1; display: flex; align-items: center; gap: 8px; padding: 0 8px"><span style="width: 16px; height: 16px; border-radius: 5px; background: #EAF2FF"></span><span style="width: 100px; height: 8px; border-radius: 4px; background: #EFEAE1"></span></div><div class="a-rise" style="animation-delay: 80ms; height: 22px; border-radius: 8px; background: #FFFFFF; border: 1px solid #ECE8E1; display: flex; align-items: center; gap: 8px; padding: 0 8px"><span style="width: 16px; height: 16px; border-radius: 5px; background: #EAF2FF"></span><span style="width: 80px; height: 8px; border-radius: 4px; background: #EFEAE1"></span></div></div></div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px">Rows fade in and rise 8 px, 150 ms each, 40 ms apart, first 6 rows only. Typing again: no stagger, rows just update.</p>
+      <code style="font-size: 12px; line-height: 17px; color: #4A5568; background: #F6F3EE; border-radius: 8px; padding: 6px 8px">FadeInDown.duration(150).delay(index*40) for index &lt; 6; LinearTransition on the list</code>
+    </article><article style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 13px; font-weight: 700; color: #1659D6">S1-M4</span><h2 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; line-height: 24px; font-weight: 700">Cart warnings</h2></div>
+      <span style="font-size: 13px; line-height: 18px; color: #4A5568">Cart with problems (S1-FE-05)</span>
+      <div class="demo" aria-hidden="true"><div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px"><div style="height: 10px; border-radius: 5px; background: #FFC53D"></div><div class="a-slide" style="border-radius: 12px; background: #FFF1D6; color: #8A5300; font-size: 12px; line-height: 16px; padding: 8px 10px; font-weight: 600">Only 2 left of ORS sachet – we reduced the quantity.</div></div></div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px">Amber or red card slides in from -10 px with fade, 250 ms, when the quote changes. Payload bar animates (motion #6). Error haptic only for red.</p>
+      <code style="font-size: 12px; line-height: 17px; color: #4A5568; background: #F6F3EE; border-radius: 8px; padding: 6px 8px">FadeInUp.duration(250) + LinearTransition for cards below</code>
+    </article><article style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 13px; font-weight: 700; color: #1659D6">S1-M5</span><h2 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; line-height: 24px; font-weight: 700">Offline banner</h2></div>
+      <span style="font-size: 13px; line-height: 18px; color: #4A5568">All screens (S1-FE-03/04/05)</span>
+      <div class="demo" aria-hidden="true"><div class="a-banner" style="position: absolute; left: 0; right: 0; top: 0; height: 40px; color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center"><span class="a-t1" style="position: absolute">No internet – showing saved items</span><span class="a-t2" style="position: absolute">Back online</span></div><div style="position: absolute; left: 12px; right: 12px; bottom: 10px; height: 30px; border-radius: 10px; background: #EFEAE1"></div></div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px">Ink banner slides down 250 ms when offline and stays. Back online: turns leaf green "Back online", leaves after 2 s.</p>
+      <code style="font-size: 12px; line-height: 17px; color: #4A5568; background: #F6F3EE; border-radius: 8px; padding: 6px 8px">NetInfo listener; SlideInUp/SlideOutUp(250) in a top overlay; colour withTiming 250</code>
+    </article><article style="background: #FFFFFF; border: 1px solid #ECE8E1; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 13px; font-weight: 700; color: #1659D6">S1-M6</span><h2 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; line-height: 24px; font-weight: 700">Splash to welcome</h2></div>
+      <span style="font-size: 13px; line-height: 18px; color: #4A5568">Splash → language (S1-FE-01)</span>
+      <div class="demo" aria-hidden="true"><svg class="a-logo" width="44" height="44" viewBox="0 0 44 44" style="position: absolute; left: 50%; top: 50%"><rect x="9" y="9" width="26" height="26" rx="5" transform="rotate(45 22 22)" fill="#FF9F1C"></rect></svg><div class="a-fade" style="position: absolute; left: 0; right: 0; bottom: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-weight: 700; font-size: 14px">Welcome to SkyDrop</span><span style="width: 140px; height: 20px; border-radius: 10px; background: #FF9F1C"></span></div></div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px">Logo eases up and shrinks to 70%, then welcome text and buttons fade in and rise 8 px, 600 ms total. Reduce motion: straight cut.</p>
+      <code style="font-size: 12px; line-height: 17px; color: #4A5568; background: #F6F3EE; border-radius: 8px; padding: 6px 8px">Shared value 0→1 withTiming(600, Easing.out); expo-splash-screen hideAsync after first frame</code>
+    </article>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

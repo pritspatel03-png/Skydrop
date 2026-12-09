@@ -1,0 +1,33 @@
+name: mobile
+on:
+  pull_request:
+    paths:
+      - 'apps/customer_app/**'
+      - 'apps/hub_app/**'
+      - 'packages/**'
+      - '.github/workflows/mobile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/customer_app/**'
+      - 'apps/hub_app/**'
+      - 'packages/**'
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [customer_app, hub_app]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint -w apps/${{ matrix.app }}
+      - run: npm run typecheck -w apps/${{ matrix.app }}
+      - run: npm test -w apps/${{ matrix.app }}
+      - run: npx expo-doctor apps/${{ matrix.app }}
+        continue-on-error: true
