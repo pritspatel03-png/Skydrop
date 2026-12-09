@@ -219,6 +219,28 @@ registry.registerPath({
   },
 });
 
+// --- Create order (S1-BE-08) ---
+registry.registerPath({
+  method: 'post', path: '/api/v1/orders', summary: 'Place an order (idempotent, reserves stock)',
+  request: {
+    headers: z.object({ 'Idempotency-Key': z.string().uuid() }),
+    body: { content: json(z.object({
+      drop_point_id: z.string(),
+      items: z.array(z.object({ product_id: z.string(), qty: z.number().int().positive() })),
+      priority: z.boolean().optional(),
+      payment_method: z.enum(['card', 'demo']),
+      prescription_file_id: z.string().nullable().optional(),
+      notes: z.string().nullable().optional(),
+    })) },
+  },
+  responses: {
+    201: { description: 'Order created', content: json(z.object({ id: z.string(), status: z.string() }).passthrough()) },
+    200: { description: 'Existing order (same Idempotency-Key)', content: json(z.object({ id: z.string() }).passthrough()) },
+    400: errResp('MISSING_IDEMPOTENCY_KEY'), 409: errResp('STOCK_CHANGED'),
+    422: errResp('OVER_PAYLOAD'), 503: errResp('SERVICE_ON_HOLD'),
+  },
+});
+
 export function buildOpenApiDocument(version: string) {
   const generator = new OpenApiGeneratorV3(registry.definitions);
   return generator.generateDocument({
