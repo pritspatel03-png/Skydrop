@@ -193,6 +193,32 @@ registry.registerPath({
   responses: { 200: { description: 'Product', content: json(ProductListItem) }, 404: errResp('PRODUCT_NOT_FOUND') },
 });
 
+// --- Cart quote (S1-BE-07) ---
+registry.registerPath({
+  method: 'post', path: '/api/v1/cart/quote', summary: 'Price a cart with payload/stock/serviceability checks',
+  request: { body: { content: json(z.object({
+    drop_point_id: z.string(),
+    items: z.array(z.object({ product_id: z.string(), qty: z.number().int().positive() })),
+    priority: z.boolean().optional(),
+  })) } },
+  responses: {
+    200: { description: 'Quote (business problems come back in blocking_reasons[])', content: json(z.object({
+      hub_id: z.string(),
+      lines: z.array(z.object({
+        product_id: z.string(), name: z.string(), qty: z.number(), unit_price_paise: z.number(),
+        line_total_paise: z.number(), weight_g: z.number(), available_qty: z.number(),
+        ok: z.boolean(), issue: z.string().nullable(),
+      })),
+      subtotal_paise: z.number(), delivery_fee_paise: z.number(), priority_fee_paise: z.number(),
+      total_paise: z.number(), total_weight_g: z.number(), payload_limit_g: z.number(),
+      within_payload: z.boolean(), box_size_ok: z.boolean(), needs_prescription: z.boolean(),
+      serviceable: z.boolean(), blocking_reasons: z.array(z.string()),
+      estimate: z.object({ drone_eta_min: z.number(), bike_eta_min: z.number().nullable() }),
+    })) },
+    400: errResp('EMPTY_CART'), 404: errResp('DROP_POINT_NOT_FOUND'),
+  },
+});
+
 export function buildOpenApiDocument(version: string) {
   const generator = new OpenApiGeneratorV3(registry.definitions);
   return generator.generateDocument({
