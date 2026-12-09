@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
+import { captureError } from '../lib/sentry.js';
 
 // Global error handler: always emits { error: { code, message, details } }.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -21,6 +22,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   logger.error({ err }, 'Unhandled error');
+  captureError(err);
   res.status(500).json({
     error: { code: 'INTERNAL_ERROR', message: 'Something went wrong', details: {} },
   });

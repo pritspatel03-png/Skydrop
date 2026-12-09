@@ -13,6 +13,9 @@ from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
 from .manager import FleetManager, SimError
+from .obs import init_sentry
+
+init_sentry()
 
 app = FastAPI(title="SkyDrop Simulator", version="0.2.0")
 manager = FleetManager()

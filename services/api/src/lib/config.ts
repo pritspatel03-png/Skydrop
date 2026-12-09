@@ -21,6 +21,10 @@ const schema = z.object({
   DISPATCH_MIN_BATTERY: z.coerce.number().default(60),
   // Secret for signing handoff QR payloads (falls back to JWT_SECRET).
   HANDOFF_SECRET: z.string().default(''),
+  // Error tracking (S2-DO-01). Disabled when SENTRY_DSN is empty.
+  SENTRY_DSN: z.string().default(''),
+  APP_ENV: z.string().default('dev'),
+  SENTRY_RELEASE: z.string().default('dev'),
   SMS_PROVIDER: z.enum(['console', 'msg91', 'twilio']).default('console'),
   OTP_DEV_MODE: z
     .enum(['true', 'false'])

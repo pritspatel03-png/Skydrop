@@ -10,6 +10,10 @@ import os
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
+from .obs import init_sentry
+
+init_sentry()
+
 
 class AppError(Exception):
     def __init__(self, status: int, code: str, message: str, details: dict | None = None):
