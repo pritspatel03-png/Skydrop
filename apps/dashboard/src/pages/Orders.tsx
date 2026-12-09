@@ -1,0 +1,136 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { getOpsOrders, getOrder, getTimeline, type OpsOrder } from '../lib/ops';
+import { useAuth } from '../lib/auth';
+import { useWs } from '../lib/useWs';
+
+const STATUSES = ['placed', 'paid', 'accepted', 'packing', 'ready', 'in_flight', 'arrived', 'delivered', 'cancelled', 'failed', 'on_hold'];
+const STATUS_COLOR: Record<string, string> = {
+  placed: 'bg-text/10', paid: 'bg-primary/15 text-primary', accepted: 'bg-primary/15 text-primary',
+  packing: 'bg-warning/20 text-warning', ready: 'bg-warning/20 text-warning', in_flight: 'bg-primary/20 text-primary',
+  arrived: 'bg-accent/20 text-accent', delivered: 'bg-success/20 text-success', cancelled: 'bg-text/10',
+  failed: 'bg-error/20 text-error', on_hold: 'bg-error/20 text-error',
+};
+
+export function Orders() {
+  const [params, setParams] = useSearchParams();
+  const hubId = useAuth((s) => s.hubId);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const status = params.get('status') ?? '';
+  const q = params.get('q') ?? '';
+  const from = params.get('from') ?? '';
+  const to = params.get('to') ?? '';
+
+  const query = useQuery({
+    queryKey: ['ops-orders', status, q, from, to, hubId],
+    queryFn: () => {
+      const p = new URLSearchParams();
+      if (status) p.set('status', status);
+      if (q) p.set('q', q);
+      if (from) p.set('from', from);
+      if (to) p.set('to', to);
+      if (hubId) p.set('hub_id', hubId);
+      p.set('limit', '50');
+      return getOpsOrders(p);
+    },
+    refetchInterval: 10_000,
+  });
+  useWs(['ops'], () => query.refetch());
+
+  function toggleStatus(s: string) {
+    const set = new Set(status ? status.split(',') : []);
+    if (set.has(s)) set.delete(s);
+    else set.add(s);
+    const next = new URLSearchParams(params);
+    if (set.size) next.set('status', [...set].join(','));
+    else next.delete('status');
+    setParams(next, { replace: true });
+  }
+  function setParam(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+
+  const selected = status ? new Set(status.split(',')) : new Set<string>();
+  const counts = query.data?.counts_by_status ?? {};
+
+  return (
+    <div className="flex h-full">
+      <div className="flex-1 overflow-auto p-4">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {STATUSES.map((s) => (
+            <button
+              key={s}
+              onClick={() => toggleStatus(s)}
+              className={`rounded-full px-2 py-1 text-xs ${selected.has(s) ? 'ring-2 ring-primary' : ''} ${STATUS_COLOR[s] ?? 'bg-text/10'}`}
+            >
+              {s} {counts[s] != null ? `(${counts[s]})` : ''}
+            </button>
+          ))}
+          <input className="ml-auto rounded-button border px-2 py-1 text-sm" placeholder="order id / phone last 4" defaultValue={q} onBlur={(e) => setParam('q', e.target.value.trim())} />
+          <input type="date" className="rounded-button border px-2 py-1 text-sm" value={from.slice(0, 10)} onChange={(e) => setParam('from', e.target.value ? `${e.target.value}T00:00:00Z` : '')} />
+          <input type="date" className="rounded-button border px-2 py-1 text-sm" value={to.slice(0, 10)} onChange={(e) => setParam('to', e.target.value ? `${e.target.value}T23:59:59Z` : '')} />
+        </div>
+
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs uppercase text-text/50">
+            <tr>
+              {['Order', 'Created', 'Age', 'Status', 'Pri', 'Hub', 'Drop point', 'Weight', 'Drone', 'ETA', 'Hold'].map((h) => (
+                <th key={h} className="px-2 py-1">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {query.data?.items.map((o: OpsOrder) => (
+              <tr key={o.id} className="cursor-pointer border-t hover:bg-white" onClick={() => setOpenId(o.id)}>
+                <td className="px-2 py-1 font-mono text-xs">{o.id}</td>
+                <td className="px-2 py-1">{new Date(o.created_at).toLocaleTimeString()}</td>
+                <td className="px-2 py-1">{o.age_min}m</td>
+                <td className="px-2 py-1"><span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_COLOR[o.status] ?? ''}`}>{o.status}</span></td>
+                <td className="px-2 py-1">{o.priority ? '⚡' : ''}</td>
+                <td className="px-2 py-1">{o.hub_name}</td>
+                <td className="px-2 py-1">{o.drop_point_name}</td>
+                <td className="px-2 py-1">{o.total_weight_g} g</td>
+                <td className="px-2 py-1 font-mono text-xs">{o.drone_id ?? '—'}</td>
+                <td className="px-2 py-1">{o.eta_at ? new Date(o.eta_at).toLocaleTimeString() : '—'}</td>
+                <td className="px-2 py-1 text-error">{o.hold_reason ?? ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {query.data && query.data.items.length === 0 && <p className="mt-6 text-center text-text/50">No orders match these filters.</p>}
+      </div>
+
+      {openId && <OrderDrawer id={openId} onClose={() => setOpenId(null)} />}
+    </div>
+  );
+}
+
+function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+  const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) });
+  const timeline = useQuery({ queryKey: ['timeline', id], queryFn: () => getTimeline(id) });
+  return (
+    <div className="w-96 overflow-auto border-l bg-white p-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-mono text-sm font-bold">{id}</h2>
+        <button className="text-text/50" onClick={onClose}>✕</button>
+      </div>
+      {order.data && <p className="mt-1 text-sm">{order.data.status_label}</p>}
+      <h3 className="mt-4 text-xs uppercase text-text/50">Timeline</h3>
+      <ol className="mt-2 space-y-2">
+        {timeline.data?.items.map((e, i) => (
+          <li key={i} className="text-sm">
+            <span className="font-medium">{e.status}</span>
+            <span className="ml-2 text-text/50">{new Date(e.at).toLocaleString()}</span>
+            {e.note && <div className="text-xs text-text/50">{e.note}</div>}
+          </li>
+        ))}
+      </ol>
+      {/* shortcut: route preview mini-map omitted; add a MapLibre static view when design is final */}
+    </div>
+  );
+}

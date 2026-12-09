@@ -1,29 +1,50 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/Layout';
 import { LiveMap } from './pages/LiveMap';
+import { Orders } from './pages/Orders';
+import { LockerSim } from './pages/LockerSim';
 import { Placeholder } from './pages/Placeholder';
 import { Login } from './pages/Login';
 import { navItems } from './nav';
+import { useAuth, bootstrap } from './lib/auth';
 
 const queryClient = new QueryClient();
 
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const user = useAuth((s) => s.user);
+  const ready = useAuth((s) => s.ready);
+  const loc = useLocation();
+  if (!ready) return <div className="flex h-full items-center justify-center text-text/50">Loading…</div>;
+  if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  return <>{children}</>;
+}
+
 export function App() {
+  useEffect(() => {
+    void bootstrap();
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route element={<Layout />}>
+          <Route path="/demo/locker" element={<LockerSim />} />
+          <Route
+            element={
+              <RequireAuth>
+                <Layout />
+              </RequireAuth>
+            }
+          >
             <Route path="/" element={<LiveMap />} />
+            <Route path="/orders" element={<Orders />} />
             {navItems
-              .filter((i) => i.path !== '/')
+              .filter((i) => i.path !== '/' && i.path !== '/orders')
               .map((i) => (
-                <Route
-                  key={i.path}
-                  path={i.path}
-                  element={<Placeholder title={i.label} sprint={i.sprint} />}
-                />
+                <Route key={i.path} path={i.path} element={<Placeholder title={i.label} sprint={i.sprint} />} />
               ))}
           </Route>
         </Routes>

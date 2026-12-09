@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { getFleetDrones, getFleetFlights, getNearbyDropPoints, type Drone } from '../lib/ops';
+import { useAuth } from '../lib/auth';
+import { useWs } from '../lib/useWs';
 
-// Free OpenStreetMap raster style — no API key needed. Swap in a MapTiler
-// vector style (set VITE_MAPTILER_KEY) for production; see README.
 const OSM_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
@@ -16,22 +17,192 @@ const OSM_STYLE: maplibregl.StyleSpecification = {
   },
   layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
 };
-
 const AHMEDABAD: [number, number] = [72.5714, 23.0225];
+
+// Live colour by flight phase (falls back to drone status on first load).
+function phaseColor(phase: string | undefined, status: string | undefined): string {
+  const p = phase ?? status ?? '';
+  if (['takeoff', 'cruise_out', 'lowering', 'delivering', 'in_flight_out'].includes(p)) return '#0B6BCB'; // blue
+  if (['cruise_back', 'returning'].includes(p)) return '#7C3AED'; // purple
+  if (['charging', 'landed'].includes(p)) return '#1F9D55'; // green
+  if (['emergency_landing', 'fault', 'grounded'].includes(p)) return '#D64545'; // red
+  return '#8A94A6'; // idle grey
+}
+
+interface Live {
+  id: string;
+  lat: number;
+  lng: number;
+  heading: number;
+  battery: number | null;
+  speed: number | null;
+  alt: number | null;
+  phase?: string;
+  status?: string;
+  order?: string | null;
+  eta_s?: number | null;
+}
 
 export function LiveMap() {
   const ref = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const loaded = useRef(false);
+  const drones = useRef<Map<string, Live>>(new Map());
+  const hubId = useAuth((s) => s.hubId);
+  const [selected, setSelected] = useState<Live | null>(null);
+
+  function featureCollection(): GeoJSON.FeatureCollection {
+    return {
+      type: 'FeatureCollection',
+      features: [...drones.current.values()].map((d) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
+        properties: { id: d.id, heading: d.heading, color: phaseColor(d.phase, d.status) },
+      })),
+    };
+  }
+  function pushDrones() {
+    const src = mapRef.current?.getSource('drones') as maplibregl.GeoJSONSource | undefined;
+    src?.setData(featureCollection());
+    // keep the open panel fresh
+    setSelected((s) => (s ? drones.current.get(s.id) ?? s : s));
+  }
+
+  // One GeoJSON source for all drones (AC: 30 drones at 1 Hz, not 30 markers).
+  useWs(['fleet'], (m) => {
+    if (m.type !== 'telemetry') return;
+    const id = m.drone_id as string;
+    const prev = drones.current.get(id);
+    drones.current.set(id, {
+      id,
+      lat: m.lat as number,
+      lng: m.lng as number,
+      heading: (m.heading_deg as number) ?? prev?.heading ?? 0,
+      battery: (m.battery_pct as number) ?? prev?.battery ?? null,
+      speed: (m.speed_mps as number) ?? null,
+      alt: (m.alt_m as number) ?? null,
+      phase: m.phase as string,
+      status: prev?.status,
+      order: prev?.order ?? null,
+      eta_s: (m.eta_s as number) ?? null,
+    });
+    pushDrones();
+  });
 
   useEffect(() => {
     if (!ref.current) return;
-    const map = new maplibregl.Map({
-      container: ref.current,
-      style: OSM_STYLE,
-      center: AHMEDABAD,
-      zoom: 11,
+    const map = new maplibregl.Map({ container: ref.current, style: OSM_STYLE, center: AHMEDABAD, zoom: 11 });
+    mapRef.current = map;
+    map.on('load', () => {
+      loaded.current = true;
+      map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'routes', type: 'line', source: 'routes', paint: { 'line-color': '#0B6BCB', 'line-width': 2, 'line-opacity': 0.5 } });
+      map.addSource('drops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'drops', type: 'circle', source: 'drops', paint: { 'circle-radius': 4, 'circle-color': '#1F9D55' } });
+      map.addSource('drones', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'drones',
+        type: 'symbol',
+        source: 'drones',
+        layout: { 'text-field': '▲', 'text-size': 20, 'text-rotate': ['get', 'heading'], 'text-rotation-alignment': 'map', 'text-allow-overlap': true },
+        paint: { 'text-color': ['get', 'color'], 'text-halo-color': '#ffffff', 'text-halo-width': 1 },
+      });
+      map.on('click', 'drones', (e) => {
+        const id = e.features?.[0]?.properties?.id as string | undefined;
+        if (id) setSelected(drones.current.get(id) ?? null);
+      });
+      map.getCanvas().style.cursor = '';
+      map.on('mouseenter', 'drones', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'drones', () => (map.getCanvas().style.cursor = ''));
     });
-    return () => map.remove();
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      loaded.current = false;
+    };
   }, []);
 
-  return <div ref={ref} data-testid="live-map" className="h-full w-full" />;
+  // Initial + hub-filtered load of drones, active flights (routes) and drop points.
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        await loadInner();
+      } catch {
+        /* network/offline: map still renders, retries on next hub change */
+      }
+    }
+    async function loadInner() {
+      const [dr, fl, dp] = await Promise.all([
+        getFleetDrones(hubId),
+        getFleetFlights(hubId),
+        getNearbyDropPoints(AHMEDABAD[1], AHMEDABAD[0], 50).catch(() => ({ items: [] })),
+      ]);
+      if (cancelled) return;
+      drones.current.clear();
+      for (const d of dr.items as Drone[]) {
+        if (!d.location) continue;
+        drones.current.set(d.id, {
+          id: d.id, lat: d.location.lat, lng: d.location.lng, heading: 0,
+          battery: d.battery_pct, speed: null, alt: d.alt_m, status: d.status, order: d.current_order_id,
+        });
+      }
+      const waitLoad = () =>
+        new Promise<void>((res) => (loaded.current ? res() : mapRef.current?.once('load', () => res())));
+      await waitLoad();
+      if (cancelled || !mapRef.current) return;
+      pushDrones();
+      (mapRef.current.getSource('routes') as maplibregl.GeoJSONSource | undefined)?.setData({
+        type: 'FeatureCollection',
+        features: fl.items.filter((f) => f.route).map((f) => ({ type: 'Feature', geometry: f.route!, properties: {} })),
+      });
+      (mapRef.current.getSource('drops') as maplibregl.GeoJSONSource | undefined)?.setData({
+        type: 'FeatureCollection',
+        features: dp.items.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.location.lng, p.location.lat] }, properties: { name: p.name } })),
+      });
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [hubId]);
+
+  return (
+    <div className="relative h-full w-full">
+      <div ref={ref} data-testid="live-map" className="h-full w-full" />
+      {selected && (
+        <div className="absolute right-3 top-3 w-64 rounded-card bg-white p-4 shadow-lg">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold">{selected.id}</h2>
+            <button className="text-text/50" onClick={() => setSelected(null)}>
+              ✕
+            </button>
+          </div>
+          <div className="mt-2 space-y-1 text-sm">
+            <Row label="Phase" value={selected.phase ?? selected.status ?? '—'} />
+            <div>
+              <div className="text-text/50">Battery</div>
+              <div className="h-2 w-full rounded bg-background">
+                <div className="h-2 rounded bg-success" style={{ width: `${selected.battery ?? 0}%` }} />
+              </div>
+            </div>
+            <Row label="Speed" value={selected.speed != null ? `${selected.speed.toFixed(1)} m/s` : '—'} />
+            <Row label="Altitude" value={selected.alt != null ? `${selected.alt.toFixed(0)} m` : '—'} />
+            <Row label="Order" value={selected.order ?? '—'} />
+            <Row label="ETA" value={selected.eta_s != null ? `${Math.ceil(selected.eta_s / 60)} min` : '—'} />
+          </div>
+          <p className="mt-3 text-[11px] text-text/40">Simulated data</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex justify-between">
+      <span className="text-text/50">{label}</span>
+      <span className="font-medium">{value}</span>
+    </div>
+  );
 }

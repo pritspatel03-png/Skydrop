@@ -60,20 +60,21 @@ export function attachWebSocket(server: Server): WebSocketServer {
 
     ws.on('pong', () => (client.alive = true));
     ws.on('message', (raw) => {
-      let msg: { action?: string; channel?: string };
+      let msg: { type?: string; action?: string; channel?: string };
       try {
         msg = JSON.parse(raw.toString());
       } catch {
         return;
       }
-      if (msg.action === 'ping') {
+      const kind = msg.type ?? msg.action; // contract uses "type"; accept "action" too
+      if (kind === 'ping') {
         ws.send(JSON.stringify({ type: 'pong' }));
-      } else if (msg.action === 'subscribe' && msg.channel) {
+      } else if (kind === 'subscribe' && msg.channel) {
         void canSubscribe(user, msg.channel).then((ok) => {
           if (ok) client.channels.add(msg.channel!);
           else ws.send(JSON.stringify({ type: 'error', code: 'FORBIDDEN_CHANNEL', channel: msg.channel }));
         });
-      } else if (msg.action === 'unsubscribe' && msg.channel) {
+      } else if (kind === 'unsubscribe' && msg.channel) {
         client.channels.delete(msg.channel);
       }
     });
