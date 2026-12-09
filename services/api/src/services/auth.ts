@@ -5,7 +5,8 @@ import { config } from '../lib/config.js';
 import { newId } from '../lib/ids.js';
 import { AppError } from '../lib/errors.js';
 import { rateLimit } from '../lib/ratelimit.js';
-import { getSmsSender } from '../lib/sms.js';
+import { getOtpProvider } from '../lib/sms.js';
+import { validatePhone } from '../lib/phone.js';
 import { signAccess, ACCESS_EXPIRES_IN } from '../lib/jwt.js';
 
 const OTP_TTL_S = 300;
@@ -48,7 +49,9 @@ function publicUser(u: {
 export async function requestOtp(input: {
   phone: string; app: AppKind; ip: string; userAgent: string;
 }) {
-  const { phone, app, ip, userAgent } = input;
+  const { app, ip, userAgent } = input;
+  const parsed = validatePhone(input.phone); // 422 INVALID_PHONE before any rate-limit cost
+  const phone = parsed.e164;
   await rateLimit(`otp:phone:${phone}`, 3, 600);
   await rateLimit(`otp:ip:${ip}`, 10, 3600);
 
@@ -59,8 +62,8 @@ export async function requestOtp(input: {
     }
   }
 
+  const provider = getOtpProvider();
   const isTest = config.NODE_ENV !== 'production' && config.testPhones.includes(phone);
-  const otp = isTest ? '123456' : crypto.randomInt(100000, 1000000).toString();
 
   // One active request per phone: cancel any earlier unconsumed ones.
   await prisma.otpRequest.updateMany({
@@ -69,18 +72,34 @@ export async function requestOtp(input: {
   });
 
   const id = newId('otp');
-  await prisma.otpRequest.create({
-    data: {
-      id, phone, app, otpHash: hmacOtp(otp), attempts: 0,
-      expiresAt: new Date(Date.now() + OTP_TTL_S * 1000), ip, userAgent,
-    },
-  });
+  const base = {
+    id, phone, app, attempts: 0,
+    expiresAt: new Date(Date.now() + OTP_TTL_S * 1000), ip, userAgent,
+  };
 
-  try {
-    await getSmsSender().send(phone, `Your SkyDrop code is ${otp}. Valid 5 minutes.`);
-  } catch (err) {
-    if (err instanceof AppError) throw err;
-    throw new AppError(502, 'SMS_PROVIDER_ERROR', 'Could not send the OTP SMS');
+  // Test numbers always use the fixed local code (never a real provider call).
+  if (provider.kind === 'remote' && !isTest) {
+    let verificationId: string;
+    try {
+      ({ verificationId } = await provider.start(parsed));
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw new AppError(502, 'SMS_PROVIDER_ERROR', 'Could not send the OTP SMS');
+    }
+    await prisma.otpRequest.create({ data: { ...base, otpHash: '', providerRef: verificationId } });
+    // The provider owns the code, so there is no dev_otp to return.
+    return { request_id: id, expires_in: OTP_TTL_S, resend_after: RESEND_AFTER_S };
+  }
+
+  const otp = isTest ? '123456' : crypto.randomInt(100000, 1000000).toString();
+  await prisma.otpRequest.create({ data: { ...base, otpHash: hmacOtp(otp), providerRef: null } });
+  if (!isTest) {
+    try {
+      await (provider as { send: (p: string, m: string) => Promise<void> }).send(phone, `Your SkyDrop code is ${otp}. Valid 5 minutes.`);
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw new AppError(502, 'SMS_PROVIDER_ERROR', 'Could not send the OTP SMS');
+    }
   }
 
   return {
@@ -105,7 +124,21 @@ export async function verifyOtp(input: {
   if (req.expiresAt.getTime() < Date.now()) throw new AppError(410, 'OTP_EXPIRED', 'This code has expired');
   if (req.attempts >= MAX_ATTEMPTS) throw new AppError(423, 'TOO_MANY_ATTEMPTS', 'Too many wrong attempts');
 
-  if (!ctEqHex(hmacOtp(otp), req.otpHash)) {
+  // Remote provider (VerifyNow): it owns the code. Our expiry/attempt limits
+  // above still apply; the provider only tells us right/wrong/expired/already.
+  let ok: boolean;
+  if (req.providerRef) {
+    const provider = getOtpProvider();
+    if (provider.kind !== 'remote') throw new AppError(502, 'SMS_PROVIDER_ERROR', 'OTP provider changed; request again');
+    const result = await provider.check(req.providerRef, otp);
+    if (result === 'expired') throw new AppError(410, 'OTP_EXPIRED', 'This code has expired');
+    if (result === 'already') throw new AppError(409, 'OTP_ALREADY_USED', 'This code was already used');
+    ok = result === 'ok';
+  } else {
+    ok = ctEqHex(hmacOtp(otp), req.otpHash);
+  }
+
+  if (!ok) {
     const attempts = req.attempts + 1;
     await prisma.otpRequest.update({ where: { id: req.id }, data: { attempts } });
     if (attempts >= MAX_ATTEMPTS) {

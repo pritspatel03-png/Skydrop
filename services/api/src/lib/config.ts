@@ -25,12 +25,21 @@ const schema = z.object({
   SENTRY_DSN: z.string().default(''),
   APP_ENV: z.string().default('dev'),
   SENTRY_RELEASE: z.string().default('dev'),
-  SMS_PROVIDER: z.enum(['console', 'msg91', 'twilio']).default('console'),
+  SMS_PROVIDER: z.enum(['console', 'msg91', 'verifynow', 'twilio_verify']).default('console'),
   OTP_DEV_MODE: z
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
   TEST_PHONES: z.string().default(''),
+  // Accepted phone prefixes (E.164), comma-separated. +91 only by default.
+  ALLOWED_PHONE_PREFIXES: z.string().default('+91'),
+  // Message Central VerifyNow (provider generates + checks the code).
+  VERIFYNOW_CUSTOMER_ID: z.string().default(''),
+  VERIFYNOW_AUTH_KEY: z.string().default(''),
+  // Twilio Verify (optional alternative; provider generates + checks).
+  TWILIO_ACCOUNT_SID: z.string().default(''),
+  TWILIO_AUTH_TOKEN: z.string().default(''),
+  TWILIO_VERIFY_SERVICE_SID: z.string().default(''),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -45,6 +54,7 @@ export const config = {
   ...parsed.data,
   corsOrigins: parsed.data.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   testPhones: parsed.data.TEST_PHONES.split(',').map((s) => s.trim()).filter(Boolean),
+  allowedPhonePrefixes: parsed.data.ALLOWED_PHONE_PREFIXES.split(',').map((s) => s.trim()).filter(Boolean),
 };
 
 export type Config = typeof config;

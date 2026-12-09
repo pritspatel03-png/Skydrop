@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { healthRouter } from './health.js';
+import { configRouter } from './config.js';
 import { echoRouter } from './echo.js';
 import { authRouter } from './auth.js';
 import { meRouter } from './me.js';
@@ -12,6 +13,7 @@ import { opsRouter } from './ops.js';
 export const v1Router = Router();
 
 v1Router.use(healthRouter);
+v1Router.use(configRouter);
 v1Router.use(echoRouter);
 v1Router.use(authRouter);
 v1Router.use(meRouter);

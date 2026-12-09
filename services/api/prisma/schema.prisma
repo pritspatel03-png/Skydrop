@@ -238,6 +238,9 @@ model OtpRequest {
   attempts   Int       @default(0) @db.SmallInt
   expiresAt  DateTime  @db.Timestamptz
   consumedAt DateTime? @db.Timestamptz
+  // Set when the SMS provider generates + checks the code (e.g. VerifyNow):
+  // the provider's verification id. Null for the local (console/msg91) flow.
+  providerRef String?
   ip         String?
   userAgent  String?
   createdAt  DateTime  @default(now()) @db.Timestamptz

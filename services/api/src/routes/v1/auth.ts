@@ -2,12 +2,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validateBody } from '../../middleware/validate.js';
 import { requireAuth } from '../../middleware/auth.js';
-import { AppError } from '../../lib/errors.js';
 import { requestOtp, verifyOtp, refresh, logout } from '../../services/auth.js';
 
 export const authRouter = Router();
 
-const PHONE_RE = /^\+91[6-9]\d{9}$/;
 const appEnum = z.enum(['customer', 'hub', 'dashboard']);
 
 const requestSchema = z.object({
@@ -31,9 +29,6 @@ const clientIp = (req: { ip?: string }) => req.ip ?? 'unknown';
 authRouter.post('/auth/otp/request', validateBody(requestSchema), async (req, res, next) => {
   try {
     const { phone, app } = req.body as z.infer<typeof requestSchema>;
-    if (!PHONE_RE.test(phone)) {
-      throw new AppError(422, 'INVALID_PHONE', 'Phone must be +91 followed by 10 digits starting 6-9');
-    }
     const out = await requestOtp({
       phone, app, ip: clientIp(req), userAgent: req.header('user-agent') ?? '',
     });
