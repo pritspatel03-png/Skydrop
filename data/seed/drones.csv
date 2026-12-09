@@ -1,0 +1,7 @@
+id,name,hub_id,model,max_payload_g,range_km,cruise_speed_mps,battery_wh,battery_pct,status
+drn_001,Navrangpura Drone 1,hub_navrangpura,SkyDrop-X1,2500,12,15,300,100,idle
+drn_002,Navrangpura Drone 2,hub_navrangpura,SkyDrop-X1,2500,12,15,300,100,idle
+drn_003,Satellite Drone 1,hub_satellite,SkyDrop-X1,2500,12,15,300,100,idle
+drn_004,Satellite Drone 2,hub_satellite,SkyDrop-X1,2500,12,15,300,100,idle
+drn_005,Maninagar Drone 1,hub_maninagar,SkyDrop-X1,2500,12,15,300,100,idle
+drn_006,Maninagar Drone 2,hub_maninagar,SkyDrop-X1,2500,12,15,300,100,idle

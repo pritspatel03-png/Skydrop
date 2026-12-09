@@ -1,0 +1,5 @@
+id,name_en,name_gu,name_hi,icon,sort
+cat_medicines,Medicines,દવાઓ,दवाइयाँ,pill,1
+cat_baby,Baby care,બાળ સંભાળ,शिशु देखभाल,baby,2
+cat_firstaid,First aid,પ્રાથમિક સારવાર,प्राथमिक चिकित्सा,bandage,3
+cat_grocery,Groceries & essentials,કરિયાણું,किराना,basket,4

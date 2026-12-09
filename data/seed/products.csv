@@ -1,0 +1,101 @@
+sku,name_en,name_gu,name_hi,category_id,pack_size,weight_g,length_mm,width_mm,height_mm,price_paise,mrp_paise,needs_prescription,max_qty_per_order,image_url,base_daily_demand,seasonality
+SKD0001,Paracetamol 500mg,પેરાસિટામોલ ૫૦૦mg,पैरासिटामोल 500mg,cat_medicines,15 tablets,20,48,48,24,2500,2900,false,10,/images/catalog/cat_medicines.png,20,none
+SKD0002,Paracetamol 650mg,પેરાસિટામોલ ૬૫૦mg,पैरासिटामोल 650mg,cat_medicines,10 tablets,18,47,47,23,3000,3400,false,10,/images/catalog/cat_medicines.png,13,monsoon
+SKD0003,Ibuprofen 400mg,આઇબુપ્રોફેન ૪૦૦mg,इबुप्रोफेन 400mg,cat_medicines,10 tablets,16,45,45,22,3500,4000,false,10,/images/catalog/cat_medicines.png,10,none
+SKD0004,Aspirin 75mg,એસ્પિરિન ૭૫mg,एस्पिरिन 75mg,cat_medicines,14 tablets,12,41,41,20,2000,2300,false,10,/images/catalog/cat_medicines.png,8,none
+SKD0005,Cetirizine 10mg,સેટિરિઝિન ૧૦mg,सेटिरिज़िन 10mg,cat_medicines,10 tablets,10,40,40,20,2800,3200,false,10,/images/catalog/cat_medicines.png,7,winter
+SKD0006,Antacid suspension,એન્ટાસિડ સસ્પેન્શન,एंटासिड सस्पेंशन,cat_medicines,170 ml,220,108,108,54,9500,10900,false,10,/images/catalog/cat_medicines.png,6,none
+SKD0007,ORS powder lemon,ORS પાવડર લીંબુ,ORS पाउडर नींबू,cat_medicines,21.8 g sachet,25,52,52,26,2200,2500,false,10,/images/catalog/cat_medicines.png,5,summer
+SKD0008,Cough syrup,કફ સિરપ,खांसी सिरप,cat_medicines,100 ml,140,93,93,46,8500,9800,false,10,/images/catalog/cat_medicines.png,4,monsoon
+SKD0009,Multivitamin tablets,મલ્ટિવિટામિન ટેબ્લેટ,मल्टीविटामिन टैबलेट,cat_medicines,30 tablets,40,61,61,30,15000,17200,false,10,/images/catalog/cat_medicines.png,4,none
+SKD0010,Vitamin C 500mg,વિટામિન C ૫૦૦mg,विटामिन C 500mg,cat_medicines,15 tablets,22,50,50,25,6000,6900,false,10,/images/catalog/cat_medicines.png,4,winter
+SKD0011,Calcium + D3,કેલ્શિયમ + D3,कैल्शियम + D3,cat_medicines,15 tablets,30,55,55,27,11000,12600,false,10,/images/catalog/cat_medicines.png,3,none
+SKD0012,Iron + folic acid,આયર્ન + ફોલિક એસિડ,आयरन + फोलिक एसिड,cat_medicines,30 tablets,35,58,58,29,9000,10400,false,10,/images/catalog/cat_medicines.png,3,none
+SKD0013,Antifungal cream,એન્ટિફંગલ ક્રીમ,एंटिफंगल क्रीम,cat_medicines,15 g,30,55,55,27,7500,8600,false,10,/images/catalog/cat_medicines.png,3,monsoon
+SKD0014,Pain relief gel,પેઇન રિલીફ જેલ,दर्द निवारक जेल,cat_medicines,30 g,55,68,68,34,12500,14400,false,10,/images/catalog/cat_medicines.png,3,none
+SKD0015,Antiseptic throat lozenges,ગળાની ગોળીઓ,गले की गोलियाँ,cat_medicines,10 lozenges,25,52,52,26,4000,4600,false,10,/images/catalog/cat_medicines.png,2,winter
+SKD0016,Electral energy drink powder,ઇલેક્ટ્રાલ પાવડર,इलेक्ट्रल पाउडर,cat_medicines,200 g,210,106,106,53,13500,15500,false,10,/images/catalog/cat_medicines.png,2,summer
+SKD0017,Nasal decongestant drops,નાકના ટીપાં,नाक की बूँदें,cat_medicines,10 ml,30,55,55,27,5500,6300,false,10,/images/catalog/cat_medicines.png,2,winter
+SKD0018,Eye drops lubricant,આંખના ટીપાં,आँख की बूँदें,cat_medicines,10 ml,25,52,52,26,7000,8000,false,10,/images/catalog/cat_medicines.png,2,summer
+SKD0019,Digestive enzyme syrup,પાચક સિરપ,पाचक सिरप,cat_medicines,200 ml,260,114,114,57,11000,12600,false,10,/images/catalog/cat_medicines.png,2,none
+SKD0020,Glucose powder,ગ્લુકોઝ પાવડર,ग्लूकोज पाउडर,cat_medicines,500 g,520,144,144,72,9000,10400,false,10,/images/catalog/cat_medicines.png,2,summer
+SKD0021,Hand sanitizer gel,હેન્ડ સેનિટાઇઝર,हैंड सैनिटाइज़र,cat_medicines,100 ml,120,88,88,44,6000,6900,false,10,/images/catalog/cat_medicines.png,2,none
+SKD0022,Thermometer digital,ડિજિટલ થર્મોમીટર,डिजिटल थर्मामीटर,cat_medicines,1 unit,60,70,70,35,18000,20700,false,10,/images/catalog/cat_medicines.png,2,none
+SKD0023,Antacid tablets,એન્ટાસિડ ટેબ્લેટ,एंटासिड टैबलेट,cat_medicines,16 tablets,24,51,51,25,3500,4000,false,10,/images/catalog/cat_medicines.png,2,none
+SKD0024,Loperamide 2mg,લોપેરામાઇડ ૨mg,लोपेरामाइड 2mg,cat_medicines,10 tablets,10,40,40,20,3000,3400,false,10,/images/catalog/cat_medicines.png,2,monsoon
+SKD0025,Domperidone 10mg,ડોમ્પેરિડોન ૧૦mg,डोमपेरिडोन 10mg,cat_medicines,10 tablets,12,41,41,20,3800,4400,false,10,/images/catalog/cat_medicines.png,2,none
+SKD0026,Povidone iodine gargle,પોવિડોન આયોડિન ગાર્ગલ,पोविडोन आयोडीन गरारा,cat_medicines,100 ml,130,91,91,45,8000,9200,false,10,/images/catalog/cat_medicines.png,1,winter
+SKD0027,Zinc tablets,ઝિંક ટેબ્લેટ,ज़िंक टैबलेट,cat_medicines,15 tablets,18,47,47,23,5000,5800,false,10,/images/catalog/cat_medicines.png,1,none
+SKD0028,Probiotic sachets,પ્રોબાયોટિક સેચેટ,प्रोबायोटिक सैशे,cat_medicines,10 sachets,40,61,61,30,12000,13800,false,10,/images/catalog/cat_medicines.png,1,none
+SKD0029,Saline nasal spray,સલાઇન નેઝલ સ્પ્રે,सलाइन नेज़ल स्प्रे,cat_medicines,30 ml,55,68,68,34,9000,10400,false,10,/images/catalog/cat_medicines.png,1,winter
+SKD0030,Cold balm,શરદી બામ,सर्दी बाम,cat_medicines,25 g,45,64,64,32,6500,7500,false,10,/images/catalog/cat_medicines.png,1,winter
+SKD0031,Antacid gas relief,ગેસ રાહત,गैस राहत,cat_medicines,15 tablets,20,48,48,24,3200,3700,false,10,/images/catalog/cat_medicines.png,1,none
+SKD0032,Dextromethorphan syrup,ડેક્સ્ટ્રોમેથોર્ફન સિરપ,डेक्सट्रोमेथॉर्फन सिरप,cat_medicines,100 ml,140,93,93,46,9500,10900,false,10,/images/catalog/cat_medicines.png,1,monsoon
+SKD0033,Clotrimazole dusting powder,ક્લોટ્રિમાઝોલ પાવડર,क्लोट्रिमाज़ोल पाउडर,cat_medicines,100 g,110,86,86,43,8500,9800,false,10,/images/catalog/cat_medicines.png,1,monsoon
+SKD0034,Oral rehydration tablets,ઓઆરએસ ટેબ્લેટ,ओआरएस टैबलेट,cat_medicines,20 tablets,20,48,48,24,4500,5200,false,10,/images/catalog/cat_medicines.png,1,summer
+SKD0035,Antiseptic liquid,એન્ટિસેપ્ટિક લિક્વિડ,एंटीसेप्टिक लिक्विड,cat_medicines,100 ml,125,90,90,45,7000,8000,false,10,/images/catalog/cat_medicines.png,1,none
+SKD0036,Amoxicillin 500mg,એમોક્સિસિલિન ૫૦૦mg,एमोक्सिसिलिन 500mg,cat_medicines,10 capsules,18,47,47,23,7000,8000,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0037,Azithromycin 500mg,એઝિથ્રોમાઇસિન ૫૦૦mg,एज़िथ्रोमाइसिन 500mg,cat_medicines,3 tablets,10,40,40,20,8500,9800,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0038,Metformin 500mg,મેટફોર્મિન ૫૦૦mg,मेटफॉर्मिन 500mg,cat_medicines,15 tablets,20,48,48,24,4000,4600,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0039,Amlodipine 5mg,એમ્લોડિપિન ૫mg,एम्लोडिपिन 5mg,cat_medicines,15 tablets,12,41,41,20,3500,4000,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0040,Atorvastatin 10mg,એટોર્વાસ્ટેટિન ૧૦mg,एटोरवास्टेटिन 10mg,cat_medicines,15 tablets,14,43,43,21,6500,7500,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0041,Telmisartan 40mg,ટેલ્મિસાર્ટન ૪૦mg,टेल्मिसार्टन 40mg,cat_medicines,15 tablets,14,43,43,21,7500,8600,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0042,Pantoprazole 40mg,પેન્ટોપ્રાઝોલ ૪૦mg,पैंटोप्राज़ोल 40mg,cat_medicines,15 tablets,16,45,45,22,8000,9200,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0043,Levothyroxine 50mcg,લેવોથાયરોક્સિન ૫૦mcg,लेवोथायरोक्सिन 50mcg,cat_medicines,100 tablets,30,55,55,27,12000,13800,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0044,Montelukast 10mg,મોન્ટેલુકાસ્ટ ૧૦mg,मोंटेलुकास्ट 10mg,cat_medicines,10 tablets,12,41,41,20,9000,10400,true,5,/images/catalog/cat_medicines.png,1,winter
+SKD0045,Insulin pen refill,ઇન્સ્યુલિન પેન રિફિલ,इंसुलिन पेन रिफिल,cat_medicines,3 ml,60,70,70,35,35000,40200,true,5,/images/catalog/cat_medicines.png,1,none
+SKD0046,Baby diapers medium,બેબી ડાયપર મીડિયમ,बेबी डायपर मीडियम,cat_baby,pack of 20,900,173,173,86,49900,57400,false,10,/images/catalog/cat_baby.png,8,none
+SKD0047,Baby diapers large,બેબી ડાયપર લાર્જ,बेबी डायपर लार्ज,cat_baby,pack of 18,950,176,176,88,54900,63100,false,10,/images/catalog/cat_baby.png,5,none
+SKD0048,Baby wipes,બેબી વાઇપ્સ,बेबी वाइप्स,cat_baby,72 wipes,350,126,126,63,18000,20700,false,10,/images/catalog/cat_baby.png,4,none
+SKD0049,Infant formula stage 1,ઇન્ફન્ટ ફોર્મ્યુલા સ્ટેજ ૧,इन्फेंट फॉर्मूला स्टेज 1,cat_baby,400 g,480,140,140,70,55000,63200,false,10,/images/catalog/cat_baby.png,3,none
+SKD0050,Baby lotion,બેબી લોશન,बेबी लोशन,cat_baby,200 ml,240,111,111,55,22000,25300,false,10,/images/catalog/cat_baby.png,2,winter
+SKD0051,Baby soap,બેબી સાબુ,बेबी साबुन,cat_baby,75 g,85,79,79,39,6000,6900,false,10,/images/catalog/cat_baby.png,2,none
+SKD0052,Baby shampoo,બેબી શેમ્પૂ,बेबी शैम्पू,cat_baby,100 ml,130,91,91,45,15000,17200,false,10,/images/catalog/cat_baby.png,2,none
+SKD0053,Baby powder,બેબી પાવડર,बेबी पाउडर,cat_baby,200 g,230,110,110,55,18000,20700,false,10,/images/catalog/cat_baby.png,2,summer
+SKD0054,Diaper rash cream,ડાયપર રેશ ક્રીમ,डायपर रैश क्रीम,cat_baby,50 g,70,74,74,37,20000,23000,false,10,/images/catalog/cat_baby.png,2,monsoon
+SKD0055,Baby massage oil,બેબી માલિશ તેલ,बेबी मालिश तेल,cat_baby,200 ml,240,111,111,55,24000,27600,false,10,/images/catalog/cat_baby.png,1,winter
+SKD0056,Baby feeding bottle,ફીડિંગ બોટલ,फीडिंग बोतल,cat_baby,250 ml,120,88,88,44,25000,28700,false,10,/images/catalog/cat_baby.png,1,none
+SKD0057,Baby cereal,બેબી સેરેલ,बेबी सेरेल,cat_baby,300 g,360,128,128,64,28000,32200,false,10,/images/catalog/cat_baby.png,1,none
+SKD0058,Baby teether,બેબી ટીધર,बेबी टीदर,cat_baby,1 unit,40,61,61,30,15000,17200,false,10,/images/catalog/cat_baby.png,1,none
+SKD0059,Baby nasal aspirator,નેઝલ એસ્પિરેટર,नेज़ल एस्पिरेटर,cat_baby,1 unit,35,58,58,29,12000,13800,false,10,/images/catalog/cat_baby.png,1,winter
+SKD0060,Baby cotton buds,કોટન બડ્સ,कॉटन बड्स,cat_baby,100 buds,30,55,55,27,5000,5800,false,10,/images/catalog/cat_baby.png,1,none
+SKD0061,Adhesive bandages,એડહેસિવ બેન્ડેજ,चिपकने वाली पट्टी,cat_firstaid,pack of 20,25,52,52,26,5000,5800,false,10,/images/catalog/cat_firstaid.png,6,none
+SKD0062,Gauze roll,ગોઝ રોલ,गॉज़ रोल,cat_firstaid,1 unit,35,58,58,29,4000,4600,false,10,/images/catalog/cat_firstaid.png,4,none
+SKD0063,Cotton roll,કોટન રોલ,कॉटन रोल,cat_firstaid,100 g,100,83,83,41,6000,6900,false,10,/images/catalog/cat_firstaid.png,3,none
+SKD0064,Medical tape,મેડિકલ ટેપ,मेडिकल टेप,cat_firstaid,1 unit,30,55,55,27,3500,4000,false,10,/images/catalog/cat_firstaid.png,2,none
+SKD0065,Antiseptic wipes,એન્ટિસેપ્ટિક વાઇપ્સ,एंटीसेप्टिक वाइप्स,cat_firstaid,20 wipes,60,70,70,35,7000,8000,false,10,/images/catalog/cat_firstaid.png,2,none
+SKD0066,Burn relief gel,બર્ન રિલીફ જેલ,बर्न रिलीफ जेल,cat_firstaid,20 g,45,64,64,32,11000,12600,false,10,/images/catalog/cat_firstaid.png,2,summer
+SKD0067,Crepe bandage,ક્રેપ બેન્ડેજ,क्रेप पट्टी,cat_firstaid,10 cm x 4 m,90,80,80,40,9000,10400,false,10,/images/catalog/cat_firstaid.png,2,none
+SKD0068,Antiseptic cream,એન્ટિસેપ્ટિક ક્રીમ,एंटीसेप्टिक क्रीम,cat_firstaid,20 g,40,61,61,30,6500,7500,false,10,/images/catalog/cat_firstaid.png,1,none
+SKD0069,Hot water bag,હોટ વોટર બેગ,गर्म पानी की थैली,cat_firstaid,1 unit,300,120,120,60,22000,25300,false,10,/images/catalog/cat_firstaid.png,1,winter
+SKD0070,Ice pack reusable,આઇસ પેક,आइस पैक,cat_firstaid,1 unit,250,113,113,56,18000,20700,false,10,/images/catalog/cat_firstaid.png,1,summer
+SKD0071,Scissors medical,મેડિકલ કાતર,मेडिकल कैंची,cat_firstaid,1 unit,60,70,70,35,9000,10400,false,10,/images/catalog/cat_firstaid.png,1,none
+SKD0072,Tweezers,ટ્વીઝર,चिमटी,cat_firstaid,1 unit,20,48,48,24,6000,6900,false,10,/images/catalog/cat_firstaid.png,1,none
+SKD0073,Disposable gloves,ડિસ્પોઝેબલ ગ્લવ્સ,डिस्पोज़ेबल दस्ताने,cat_firstaid,pack of 10,80,77,77,38,7000,8000,false,10,/images/catalog/cat_firstaid.png,1,none
+SKD0074,Face masks 3-ply,ફેસ માસ્ક,फेस मास्क,cat_firstaid,pack of 10,50,66,66,33,5000,5800,false,10,/images/catalog/cat_firstaid.png,1,monsoon
+SKD0075,First aid box empty,ફર્સ્ટ એઇડ બોક્સ,फर्स्ट एड बॉक्स,cat_firstaid,1 unit,400,132,132,66,30000,34500,false,10,/images/catalog/cat_firstaid.png,1,none
+SKD0076,Drinking water 1 L,પીવાનું પાણી ૧L,पीने का पानी 1L,cat_grocery,1 litre,1020,181,181,90,2000,2300,false,10,/images/catalog/cat_grocery.png,30,summer
+SKD0077,Toned milk 500 ml,ટોન્ડ દૂધ ૫૦૦ml,टोंड दूध 500ml,cat_grocery,500 ml,530,145,145,72,2700,3100,false,10,/images/catalog/cat_grocery.png,20,none
+SKD0078,Bread loaf,બ્રેડ,ब्रेड,cat_grocery,400 g,400,132,132,66,4500,5200,false,10,/images/catalog/cat_grocery.png,15,none
+SKD0079,Sanitary pads regular,સેનિટરી પેડ્સ,सैनिटरी पैड,cat_grocery,pack of 8,120,88,88,44,5000,5800,false,10,/images/catalog/cat_grocery.png,12,none
+SKD0080,Sanitary pads XL,સેનિટરી પેડ્સ XL,सैनिटरी पैड XL,cat_grocery,pack of 7,140,93,93,46,6500,7500,false,10,/images/catalog/cat_grocery.png,10,none
+SKD0081,Toilet soap,નહાવાનો સાબુ,नहाने का साबुन,cat_grocery,100 g,105,84,84,42,4000,4600,false,10,/images/catalog/cat_grocery.png,9,none
+SKD0082,Toothpaste,ટૂથપેસ્ટ,टूथपेस्ट,cat_grocery,150 g,175,100,100,50,9000,10400,false,10,/images/catalog/cat_grocery.png,8,none
+SKD0083,Toothbrush,ટૂથબ્રશ,टूथब्रश,cat_grocery,1 unit,30,55,55,27,3500,4000,false,10,/images/catalog/cat_grocery.png,7,none
+SKD0084,Shampoo sachet,શેમ્પૂ સેચેટ,शैम्पू सैशे,cat_grocery,6 ml x 8,60,70,70,35,4800,5500,false,10,/images/catalog/cat_grocery.png,6,none
+SKD0085,Hand wash refill,હેન્ડ વોશ રિફિલ,हैंड वॉश रिफिल,cat_grocery,750 ml,780,165,165,82,12000,13800,false,10,/images/catalog/cat_grocery.png,5,monsoon
+SKD0086,Dish wash gel,ડિશ વોશ જેલ,डिश वॉश जेल,cat_grocery,500 ml,540,146,146,73,11000,12600,false,10,/images/catalog/cat_grocery.png,5,none
+SKD0087,Tea powder,ચા પાવડર,चाय पाउडर,cat_grocery,250 g,260,114,114,57,15000,17200,false,10,/images/catalog/cat_grocery.png,5,winter
+SKD0088,Sugar,ખાંડ,चीनी,cat_grocery,1 kg,1010,180,180,90,5500,6300,false,10,/images/catalog/cat_grocery.png,4,none
+SKD0089,Salt iodized,મીઠું,नमक,cat_grocery,1 kg,1010,180,180,90,3000,3400,false,10,/images/catalog/cat_grocery.png,4,none
+SKD0090,Biscuits glucose,ગ્લુકોઝ બિસ્કિટ,ग्लूकोज़ बिस्कुट,cat_grocery,200 g,210,106,106,53,3500,4000,false,10,/images/catalog/cat_grocery.png,4,none
+SKD0091,Honey,મધ,शहद,cat_grocery,250 g,330,124,124,62,18000,20700,false,10,/images/catalog/cat_grocery.png,4,winter
+SKD0092,Cooking oil pouch,રસોઈ તેલ,खाना पकाने का तेल,cat_grocery,500 ml,480,140,140,70,8500,9800,false,10,/images/catalog/cat_grocery.png,3,none
+SKD0093,Rice,ચોખા,चावल,cat_grocery,1 kg,1010,180,180,90,9000,10400,false,10,/images/catalog/cat_grocery.png,3,none
+SKD0094,Wheat flour,ઘઉંનો લોટ,गेहूं का आटा,cat_grocery,1 kg,1010,180,180,90,5000,5800,false,10,/images/catalog/cat_grocery.png,3,none
+SKD0095,Mosquito repellent liquid,મચ્છર ભગાડનાર,मच्छर भगाने वाला,cat_grocery,45 ml,120,88,88,44,8000,9200,false,10,/images/catalog/cat_grocery.png,3,monsoon
+SKD0096,Agarbatti incense,અગરબત્તી,अगरबत्ती,cat_grocery,pack,90,80,80,40,4000,4600,false,10,/images/catalog/cat_grocery.png,3,none
+SKD0097,Detergent powder,ડિટર્જન્ટ પાવડર,डिटर्जेंट पाउडर,cat_grocery,1 kg,1010,180,180,90,11000,12600,false,10,/images/catalog/cat_grocery.png,3,none
+SKD0098,Facial tissue box,ફેશિયલ ટિશ્યૂ,फेशियल टिश्यू,cat_grocery,100 pulls,180,101,101,50,6000,6900,false,10,/images/catalog/cat_grocery.png,2,none
+SKD0099,Cotton socks pair,કોટન મોજાં,कॉटन मोज़े,cat_grocery,1 pair,60,70,70,35,7000,8000,false,10,/images/catalog/cat_grocery.png,2,winter
+SKD0100,Lip balm,લિપ બામ,लिप बाम,cat_grocery,4 g,15,44,44,22,9000,10400,false,10,/images/catalog/cat_grocery.png,2,winter

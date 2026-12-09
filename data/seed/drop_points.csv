@@ -1,0 +1,21 @@
+id,name,type,lat,lng,hub_id,has_locker,locker_slots,serviceable,unserviceable_reason,opening_hours,in_airport_zone
+dp_001,Shivalik Society Gate,society_gate,23.031,72.508,hub_satellite,false,0,true,,06:00-23:00,false
+dp_002,Vastrapur Lake Society,society_gate,23.039,72.529,hub_satellite,false,0,true,,06:00-23:00,false
+dp_003,Bodakdev Society Gate,society_gate,23.041,72.505,hub_satellite,false,0,true,,06:00-23:00,false
+dp_004,Paldi Society Gate,society_gate,23.012,72.57,hub_navrangpura,false,0,true,,06:00-23:00,false
+dp_005,Naranpura Society Gate,society_gate,23.056,72.566,hub_navrangpura,false,0,true,,06:00-23:00,false
+dp_006,Maninagar Society Gate,society_gate,22.998,72.603,hub_maninagar,false,0,true,,06:00-23:00,false
+dp_007,Civil Hospital Asarwa,hospital,23.054,72.605,hub_navrangpura,false,0,true,,06:00-23:00,false
+dp_008,Sterling Hospital Memnagar,hospital,23.049,72.542,hub_navrangpura,false,0,true,,06:00-23:00,false
+dp_009,Shalby Hospital SG Highway,hospital,23.022,72.507,hub_satellite,false,0,true,,06:00-23:00,false
+dp_010,Apollo Pharmacy Navrangpura,pharmacy,23.036,72.561,hub_navrangpura,false,0,true,,06:00-23:00,false
+dp_011,Wellness Pharmacy Satellite,pharmacy,23.028,72.515,hub_satellite,false,0,true,,06:00-23:00,false
+dp_012,SkyDrop Locker CG Road,locker,23.033,72.565,hub_navrangpura,true,12,true,,06:00-23:00,false
+dp_013,SkyDrop Locker Prahladnagar,locker,23.013,72.511,hub_satellite,true,12,true,,06:00-23:00,false
+dp_014,SkyDrop Locker Maninagar,locker,22.999,72.599,hub_maninagar,true,12,true,,06:00-23:00,false
+dp_015,SkyDrop Locker Vastrapur,locker,23.04,72.527,hub_satellite,true,12,true,,06:00-23:00,false
+dp_016,Rooftop Pad Iscon Tower,rooftop_pad,23.027,72.507,hub_satellite,false,0,true,,06:00-23:00,false
+dp_017,Rooftop Pad Maninagar Mall,rooftop_pad,22.995,72.602,hub_maninagar,false,0,true,,06:00-23:00,false
+dp_018,Thaltej Society Gate,society_gate,23.052,72.508,hub_satellite,false,0,true,,06:00-23:00,false
+dp_019,Airport Road Society Gate,society_gate,23.072,72.628,hub_navrangpura,false,0,true,,06:00-23:00,true
+dp_020,Hansol Rooftop Pad,rooftop_pad,23.069,72.621,hub_navrangpura,false,0,true,,06:00-23:00,true

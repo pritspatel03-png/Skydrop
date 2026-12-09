@@ -58,6 +58,23 @@ Set `EXPO_PUBLIC_API_BASE_URL` to your laptop's LAN IP (e.g. `http://192.168.1.2
 - Read `docs/tickets/<ref>.md` before building a ticket; build exactly its acceptance criteria.
 - Never commit secrets. Keep `.env.example` updated when you add a variable.
 
+## Seed data & demo logins
+
+`npm run seed -w services/api` (or `-- --static` / `-- --orders`) loads the
+Ahmedabad dataset: 4 categories, 100 products, 3 hubs, 20 drop points, 6 drones,
+inventory, and ~6 months of synthetic delivered orders. All order data is
+**simulated**.
+
+Demo accounts (dev OTP is printed to the API log and returned as `dev_otp`;
+these fixed test numbers always accept OTP **`123456`**):
+
+| Phone | Role |
+| --- | --- |
+| `+919999900001` | customer |
+| `+919999900010` | hub staff (Navrangpura, pharmacist) |
+| `+919999900020` | dispatcher |
+| `+919999900030` | admin |
+
 ## Docs
 
 - [API conventions](docs/api-conventions.md)
