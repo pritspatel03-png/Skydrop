@@ -54,6 +54,99 @@ registry.registerPath({
   },
 });
 
+// --- Auth (S1-BE-03) ---
+const PublicUser = z.object({
+  id: z.string().openapi({ example: 'usr_01JF' }),
+  phone: z.string().openapi({ example: '+919812345678' }),
+  name: z.string().nullable().openapi({ example: null }),
+  role: z.enum(['customer', 'hub_staff', 'dispatcher', 'admin']).openapi({ example: 'customer' }),
+  language: z.enum(['en', 'gu', 'hi']).openapi({ example: 'en' }),
+  hub_id: z.string().nullable().openapi({ example: null }),
+  is_pharmacist: z.boolean().openapi({ example: false }),
+  default_drop_point_id: z.string().nullable().openapi({ example: null }),
+  is_new: z.boolean().openapi({ example: true }),
+});
+
+const OtpRequestBody = registry.register('OtpRequest', z.object({
+  phone: z.string().openapi({ example: '+919812345678' }),
+  app: z.enum(['customer', 'hub', 'dashboard']).openapi({ example: 'customer' }),
+}));
+const OtpRequestResponse = registry.register('OtpRequestResponse', z.object({
+  request_id: z.string().openapi({ example: 'otp_01JF' }),
+  expires_in: z.number().openapi({ example: 300 }),
+  resend_after: z.number().openapi({ example: 30 }),
+  dev_otp: z.string().optional().openapi({ example: '482193' }),
+}));
+const OtpVerifyBody = registry.register('OtpVerify', z.object({
+  request_id: z.string().openapi({ example: 'otp_01JF' }),
+  phone: z.string().openapi({ example: '+919812345678' }),
+  otp: z.string().openapi({ example: '482193' }),
+  device: z.record(z.unknown()).optional(),
+}));
+const TokenPair = registry.register('TokenPair', z.object({
+  access_token: z.string().openapi({ example: '<jwt>' }),
+  refresh_token: z.string().openapi({ example: '<opaque>' }),
+  token_type: z.string().openapi({ example: 'Bearer' }),
+  expires_in: z.number().openapi({ example: 900 }),
+  user: PublicUser,
+}));
+const RefreshBody = registry.register('RefreshRequest', z.object({
+  refresh_token: z.string().openapi({ example: '<token>' }),
+}));
+const MeResponse = registry.register('Me', z.object({
+  id: z.string(), phone: z.string(), name: z.string().nullable(),
+  role: z.string(), language: z.string(), hub_id: z.string().nullable(),
+  default_drop_point_id: z.string().nullable(), created_at: z.string(),
+}).openapi('Me'));
+const MePatchBody = registry.register('MePatch', z.object({
+  name: z.string().optional(),
+  language: z.enum(['en', 'gu', 'hi']).optional(),
+  default_drop_point_id: z.string().optional(),
+}));
+
+const json = (schema: z.ZodTypeAny) => ({ 'application/json': { schema } });
+const errResp = (description: string) => ({ description, content: json(ErrorSchema) });
+
+registry.registerPath({
+  method: 'post', path: '/api/v1/auth/otp/request', summary: 'Request a login OTP',
+  request: { body: { content: json(OtpRequestBody) } },
+  responses: {
+    200: { description: 'OTP sent', content: json(OtpRequestResponse) },
+    422: errResp('INVALID_PHONE'), 429: errResp('TOO_MANY_REQUESTS'), 403: errResp('ROLE_NOT_ALLOWED'),
+  },
+});
+registry.registerPath({
+  method: 'post', path: '/api/v1/auth/otp/verify', summary: 'Verify OTP and log in',
+  request: { body: { content: json(OtpVerifyBody) } },
+  responses: {
+    200: { description: 'Logged in', content: json(TokenPair) },
+    401: errResp('INVALID_OTP'), 410: errResp('OTP_EXPIRED'),
+    423: errResp('TOO_MANY_ATTEMPTS'), 409: errResp('OTP_ALREADY_USED'), 403: errResp('ROLE_NOT_ALLOWED'),
+  },
+});
+registry.registerPath({
+  method: 'post', path: '/api/v1/auth/refresh', summary: 'Rotate refresh token',
+  request: { body: { content: json(RefreshBody) } },
+  responses: { 200: { description: 'New token pair', content: json(TokenPair.partial()) }, 401: errResp('REFRESH_INVALID / REFRESH_REUSED') },
+});
+registry.registerPath({
+  method: 'post', path: '/api/v1/auth/logout', summary: 'Log out (one device or all)',
+  request: { body: { content: json(z.object({ refresh_token: z.string().optional(), all_devices: z.boolean().optional() })) } },
+  responses: { 204: { description: 'Logged out' } },
+});
+registry.registerPath({
+  method: 'get', path: '/api/v1/me', summary: 'Current user',
+  responses: { 200: { description: 'User', content: json(MeResponse) }, 401: errResp('TOKEN_EXPIRED') },
+});
+registry.registerPath({
+  method: 'patch', path: '/api/v1/me', summary: 'Update current user',
+  request: { body: { content: json(MePatchBody) } },
+  responses: {
+    200: { description: 'Updated user', content: json(MeResponse) },
+    422: errResp('INVALID_LANGUAGE / NAME_TOO_LONG'), 404: errResp('DROP_POINT_NOT_FOUND'),
+  },
+});
+
 export function buildOpenApiDocument(version: string) {
   const generator = new OpenApiGeneratorV3(registry.definitions);
   return generator.generateDocument({

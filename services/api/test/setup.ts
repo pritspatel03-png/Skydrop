@@ -10,3 +10,7 @@ process.env.OTP_PEPPER = 'test-pepper';
 process.env.ML_SERVICE_URL = 'http://ml:8100';
 process.env.ML_SERVICE_TOKEN = 'test-ml-token';
 process.env.CORS_ORIGINS = 'http://localhost:5173';
+process.env.SMS_PROVIDER = 'console';
+process.env.OTP_DEV_MODE = 'false'; // AC6: dev_otp must never appear
+process.env.TEST_PHONES =
+  '+919999900001,+919999900002,+919999900003,+919999900004,+919999900005,+919999900006';

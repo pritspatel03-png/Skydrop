@@ -12,6 +12,12 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   ML_SERVICE_URL: z.string().url(),
   ML_SERVICE_TOKEN: z.string().min(1),
+  SMS_PROVIDER: z.enum(['console', 'msg91', 'twilio']).default('console'),
+  OTP_DEV_MODE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  TEST_PHONES: z.string().default(''),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -25,6 +31,7 @@ if (!parsed.success) {
 export const config = {
   ...parsed.data,
   corsOrigins: parsed.data.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
+  testPhones: parsed.data.TEST_PHONES.split(',').map((s) => s.trim()).filter(Boolean),
 };
 
 export type Config = typeof config;
