@@ -1,0 +1,53 @@
+import { api, lang } from './api';
+
+export interface TimelineEvent { status: string; at: string; note: string | null }
+export interface LineString { type: 'LineString'; coordinates: number[][] }
+export interface FlightBlock {
+  drone_id: string | null;
+  phase: string | null;
+  route: LineString | null;
+  eta_at: string | null;
+}
+export interface OrderDetail {
+  id: string;
+  status: string;
+  status_label: string;
+  priority: boolean;
+  hub_id: string;
+  drop_point: { id: string; name: string; location: { lat: number; lng: number } };
+  items: { product_id: string; name: string; qty: number; unit_price_paise: number }[];
+  totals: { total_paise: number };
+  created_at: string;
+  delivered_at: string | null;
+  flight: FlightBlock | null;
+  timeline: TimelineEvent[];
+}
+export interface MyOrder {
+  id: string;
+  status: string;
+  status_label: string;
+  total_paise: number;
+  items_count: number;
+  created_at: string;
+  delivered_at: string | null;
+  delivery_minutes: number | null;
+}
+export interface Handoff {
+  order_id: string;
+  otp: string;
+  qr_payload: string;
+  drop_point: { id: string; name: string };
+  locker_slot: string | null;
+  state: 'waiting' | 'ready_to_collect' | 'collected' | 'expired';
+  expires_at: string | null;
+}
+
+export const getOrder = (id: string) => api.get<OrderDetail>(`/api/v1/orders/${id}`, { lang: lang() });
+export const getMyOrders = (cursor?: string) =>
+  api.get<{ items: MyOrder[]; next_cursor: string | null }>(`/api/v1/me/orders?limit=20${cursor ? `&cursor=${cursor}` : ''}`, { lang: lang() });
+export const getTimeline = (id: string) => api.get<{ items: TimelineEvent[] }>(`/api/v1/orders/${id}/timeline`, { lang: lang() });
+export const cancelOrder = (id: string, reason: string) =>
+  api.post<{ status: string; refund: { status: string } }>(`/api/v1/orders/${id}/cancel`, { reason }, { lang: lang() });
+export const getHandoff = (id: string) => api.get<Handoff>(`/api/v1/orders/${id}/handoff`, { lang: lang() });
+export const rateOrder = (id: string, stars: number, comment?: string) =>
+  api.post<{ order_id: string; stars: number }>(`/api/v1/orders/${id}/rating`, { stars, comment }, { lang: lang() });
