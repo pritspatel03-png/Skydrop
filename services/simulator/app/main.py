@@ -1,63 +1,35 @@
-"""SkyDrop simulator.
+"""SkyDrop drone simulator.
 
-- Background asyncio loop publishes a heartbeat to Redis channel "telemetry"
-  every second: {"type": "heartbeat", "ts": "<ISO>"}.
+- A FleetManager runs one state machine per active drone and publishes telemetry
+  to Redis channel "telemetry" once per simulated second (speed_multiplier scales
+  wall-clock). State per drone is mirrored to a Redis hash sim:drone:{id}.
 - Internal FastAPI on port 8200: /sim/v1/health is open; other /sim/v1/* routes
-  require X-Service-Token == SIM_SERVICE_TOKEN (401 otherwise, shared error format).
+  require X-Service-Token == SIM_SERVICE_TOKEN (shared error format otherwise).
 """
 
-import asyncio
-import contextlib
-import json
 import os
-from datetime import datetime, timezone
 
-import redis.asyncio as aioredis
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
+from .manager import FleetManager, SimError
 
-class AppError(Exception):
-    def __init__(self, status: int, code: str, message: str, details: dict | None = None):
-        self.status = status
-        self.code = code
-        self.message = message
-        self.details = details or {}
-
-
-async def heartbeat_loop(stop: asyncio.Event) -> None:
-    client = aioredis.from_url(os.environ.get("REDIS_URL", "redis://redis:6379"))
-    try:
-        while not stop.is_set():
-            msg = {"type": "heartbeat", "ts": datetime.now(timezone.utc).isoformat()}
-            with contextlib.suppress(Exception):  # keep ticking even if Redis blips
-                await client.publish("telemetry", json.dumps(msg))
-            await asyncio.sleep(1)
-    finally:
-        await client.aclose()
-
-
-app = FastAPI(title="SkyDrop Simulator", version="0.1.0")
-_stop = asyncio.Event()
-_task: asyncio.Task | None = None
+app = FastAPI(title="SkyDrop Simulator", version="0.2.0")
+manager = FleetManager()
 
 
 @app.on_event("startup")
 async def _start() -> None:
-    global _task
-    _stop.clear()
-    _task = asyncio.create_task(heartbeat_loop(_stop))
+    await manager.start()
 
 
 @app.on_event("shutdown")
 async def _shutdown() -> None:
-    _stop.set()
-    if _task:
-        await _task
+    await manager.stop()
 
 
-@app.exception_handler(AppError)
-async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
+@app.exception_handler(SimError)
+async def sim_error_handler(_request: Request, exc: SimError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status,
         content={"error": {"code": exc.code, "message": exc.message, "details": exc.details}},
@@ -67,7 +39,7 @@ async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
 def require_service_token(x_service_token: str | None = Header(default=None)) -> None:
     expected = os.environ.get("SIM_SERVICE_TOKEN")
     if not expected or x_service_token != expected:
-        raise AppError(401, "UNAUTHORIZED", "Missing or invalid X-Service-Token")
+        raise SimError(401, "BAD_SERVICE_TOKEN", "Missing or invalid X-Service-Token")
 
 
 @app.get("/sim/v1/health")
@@ -75,6 +47,27 @@ async def health() -> dict:
     return {"status": "ok"}
 
 
-@app.get("/sim/v1/status")
-async def status(_token: None = Depends(require_service_token)) -> dict:
-    return {"running": _task is not None and not _task.done()}
+@app.post("/sim/v1/flights", status_code=202)
+async def create_flight(body: dict, _t: None = Depends(require_service_token)) -> dict:
+    manager.start_flight(body)
+    return {"accepted": True}
+
+
+@app.get("/sim/v1/drones")
+async def list_drones(_t: None = Depends(require_service_token)) -> dict:
+    return {"items": manager.list_drones()}
+
+
+@app.post("/sim/v1/drones/{drone_id}/command")
+async def command(drone_id: str, body: dict, _t: None = Depends(require_service_token)) -> dict:
+    action = body.get("action")
+    if action not in {"pause", "resume", "return_to_hub", "emergency_land"}:
+        raise SimError(422, "BAD_ACTION", "Unknown command action")
+    manager.command(drone_id, action)
+    return {"accepted": True}
+
+
+@app.post("/sim/v1/config")
+async def set_config(body: dict, _t: None = Depends(require_service_token)) -> dict:
+    manager.set_config(body.get("speed_multiplier", 1))
+    return {"speed_multiplier": manager.speed_multiplier}
