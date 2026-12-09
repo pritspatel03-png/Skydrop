@@ -1,11 +1,20 @@
 import Constants from 'expo-constants';
 import { ApiClient } from '@skydrop/shared';
+import { useAppStore } from './store';
+import { refreshSession, onUnauthorized } from './auth';
 
 const baseUrl =
   (Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ?? 'http://localhost:8000';
 
-// Token wiring (expo-secure-store) arrives with OTP login in Sprint 1 (S1-FE-01).
-export const api = new ApiClient({ baseUrl, getToken: () => null });
+export const api = new ApiClient({
+  baseUrl,
+  getToken: () => useAppStore.getState().accessToken,
+  refresh: () => refreshSession(),
+  onUnauthorized,
+});
+
+// Current UI language, sent as Accept-Language on each request.
+export const lang = () => useAppStore.getState().lang;
 
 export interface Health {
   status: string;

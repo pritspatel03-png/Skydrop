@@ -2,13 +2,22 @@ import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen, H1, Body, Caption, theme } from '@skydrop/ui-native';
+import { bootstrap } from '../lib/auth';
 
-// C01 Splash. Patang kite-diamond mark, then advance to language choice.
+// C01 Splash. Patang kite-diamond mark, then restore any session and route.
 export default function Splash() {
   const router = useRouter();
   useEffect(() => {
-    const t = setTimeout(() => router.replace('/welcome'), 1200);
-    return () => clearTimeout(t);
+    let cancelled = false;
+    (async () => {
+      const user = await bootstrap().catch(() => null);
+      if (cancelled) return;
+      if (user) router.replace(user.default_drop_point_id ? '/home' : '/drop-point');
+      else router.replace('/welcome');
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   return (

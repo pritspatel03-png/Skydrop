@@ -3,14 +3,41 @@ import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, H1, Body, Caption, Button, Field, BackButton, theme } from '@skydrop/ui-native';
+import { ApiError } from '@skydrop/shared';
+import { requestOtp } from '../lib/auth';
 
-// C03 Enter mobile number. Uses the native numeric keyboard (the design's
-// on-screen keypad is illustrative only).
+// C03 Enter mobile number -> POST /auth/otp/request.
 export default function Phone() {
   const router = useRouter();
   const [phone, setPhone] = useState('');
   const [focused, setFocused] = useState(false);
-  const valid = phone.replace(/\D/g, '').length >= 10;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const digits = phone.replace(/\D/g, '');
+  const valid = /^[6-9]\d{9}$/.test(digits);
+
+  const send = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const full = `+91${digits}`;
+      const r = await requestOtp(full);
+      router.push({
+        pathname: '/verify',
+        params: { request_id: r.request_id, phone: full, resend_after: String(r.resend_after), dev_otp: r.dev_otp ?? '' },
+      });
+    } catch (e) {
+      setError(
+        e instanceof ApiError
+          ? e.code === 'INVALID_PHONE'
+            ? 'Enter a valid Indian mobile number.'
+            : e.message
+          : 'Could not send the code. Please try again.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Screen>
@@ -37,10 +64,16 @@ export default function Phone() {
             </>
           }
         />
+        {error ? (
+          <View style={styles.errRow}>
+            <Ionicons name="alert-circle" size={18} color={theme.colors.error} />
+            <Caption style={{ color: theme.colors.error }}>{error}</Caption>
+          </View>
+        ) : null}
       </View>
       <View style={{ flex: 1 }} />
       <View style={{ gap: 10, paddingBottom: 12 }}>
-        <Button label="Send code" disabled={!valid} onPress={() => router.push('/verify')} />
+        <Button label={busy ? 'Sending…' : 'Send code'} disabled={!valid || busy} loading={busy} onPress={send} />
         <Caption style={styles.help}>Need help?</Caption>
       </View>
     </Screen>
@@ -59,5 +92,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'center',
     lineHeight: 32,
   },
+  errRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   help: { textAlign: 'center', color: theme.colors.primary },
 });

@@ -4,7 +4,10 @@ export interface ApiClientOptions {
   baseUrl: string;
   // Returns the current access token, or null when signed out.
   getToken?: () => string | null | Promise<string | null>;
-  // Called on 401 so the app can log the user out / refresh (Sprint 1).
+  // Renew the access token on a 401; return true if a retry should be made.
+  // Called at most once at a time; concurrent calls share one refresh.
+  refresh?: () => Promise<boolean>;
+  // Called when a request stays 401 after refresh (or with no refresh set).
   onUnauthorized?: () => void;
 }
 
@@ -13,9 +16,15 @@ interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
   lang?: 'en' | 'gu' | 'hi';
+  // Internal: a request already retried after refresh, or one that must not
+  // trigger refresh (the refresh call itself).
+  retried?: boolean;
+  skipRefresh?: boolean;
 }
 
 export class ApiClient {
+  private refreshing: Promise<boolean> | null = null;
+
   constructor(private opts: ApiClientOptions) {}
 
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -33,7 +42,12 @@ export class ApiClient {
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
 
-    if (res.status === 401) this.opts.onUnauthorized?.();
+    if (res.status === 401 && this.opts.refresh && !options.retried && !options.skipRefresh) {
+      if (await this.doRefresh()) return this.request<T>(path, { ...options, retried: true });
+      this.opts.onUnauthorized?.();
+    } else if (res.status === 401 && !options.skipRefresh) {
+      this.opts.onUnauthorized?.();
+    }
 
     if (!res.ok) throw await toApiError(res);
 
@@ -42,12 +56,28 @@ export class ApiClient {
     return (await res.json()) as T;
   }
 
+  // One refresh at a time; other 401s wait on the same promise.
+  private doRefresh(): Promise<boolean> {
+    if (!this.refreshing) {
+      this.refreshing = Promise.resolve(this.opts.refresh!())
+        .catch(() => false)
+        .finally(() => {
+          this.refreshing = null;
+        });
+    }
+    return this.refreshing;
+  }
+
   get<T>(path: string, options?: RequestOptions) {
     return this.request<T>(path, { ...options, method: 'GET' });
   }
 
   post<T>(path: string, body?: unknown, options?: RequestOptions) {
     return this.request<T>(path, { ...options, method: 'POST', body });
+  }
+
+  patch<T>(path: string, body?: unknown, options?: RequestOptions) {
+    return this.request<T>(path, { ...options, method: 'PATCH', body });
   }
 }
 
