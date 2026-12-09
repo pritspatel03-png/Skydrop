@@ -1,5 +1,6 @@
 import pino from 'pino';
 import { config } from './config.js';
+import { maskShallow } from './mask.js';
 
 export const logger = pino({
   level: config.NODE_ENV === 'test' ? 'silent' : 'info',
@@ -13,5 +14,11 @@ export const logger = pino({
       'res.headers["set-cookie"]',
     ],
     remove: true,
+  },
+  // Mask phone numbers in the message and top-level fields of every log line.
+  hooks: {
+    logMethod(args, method) {
+      method.apply(this, args.map(maskShallow) as Parameters<typeof method>);
+    },
   },
 });

@@ -36,6 +36,8 @@ class FleetManager:
     def __init__(self) -> None:
         self.drones: dict[str, DroneSim] = {}
         self.speed_multiplier: float = float(os.environ.get("SIM_SPEED_MULTIPLIER", "1"))
+        # Telemetry publishes per simulated second (1 = every tick).
+        self.telemetry_hz: float = float(os.environ.get("TELEMETRY_HZ", "1"))
         self._redis: aioredis.Redis | None = None
         self._stop = asyncio.Event()
         self._task: asyncio.Task | None = None
@@ -113,12 +115,17 @@ class FleetManager:
 
     # ---- loop -----------------------------------------------------------
     async def _loop(self) -> None:
+        tick = 0
+        # Publish every Nth simulated second so the stream matches TELEMETRY_HZ.
+        every = max(1, round(1.0 / self.telemetry_hz)) if self.telemetry_hz > 0 else 1
         while not self._stop.is_set():
+            tick += 1
             ts = datetime.now(timezone.utc).isoformat()
+            publish = tick % every == 0
             for d in list(self.drones.values()):
                 msg = d.tick(1.0)
                 msg["ts"] = ts
-                if self._redis is not None:
+                if publish and self._redis is not None:
                     with contextlib.suppress(Exception):
                         await self._redis.publish("telemetry", json.dumps(msg))
                         await self._redis.hset(f"sim:drone:{d.drone_id}", mapping={"state": json.dumps(msg)})

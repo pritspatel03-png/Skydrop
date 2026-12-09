@@ -17,7 +17,7 @@ export default async function setup(): Promise<void> {
 
   execSync('npx prisma migrate deploy', {
     cwd: apiDir,
-    env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
+    env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL, DIRECT_DATABASE_URL: TEST_DATABASE_URL },
     stdio: 'inherit',
   });
 }

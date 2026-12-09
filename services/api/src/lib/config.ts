@@ -6,6 +6,7 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(8000),
   DATABASE_URL: z.string().min(1),
+  DIRECT_DATABASE_URL: z.string().default(''),
   REDIS_URL: z.string().min(1),
   JWT_SECRET: z.string().min(16),
   OTP_PEPPER: z.string().min(1),
@@ -48,6 +49,22 @@ if (!parsed.success) {
   const missing = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
   console.error(`Invalid environment configuration:\n${missing}\n\nCheck your .env against .env.example.`);
   process.exit(1);
+}
+
+// Staging/production must not run with dev conveniences or placeholder secrets.
+// Messages name the setting only, never its value.
+const PLACEHOLDERS = new Set(['dev-change-me-32-chars-minimum-secret', 'dev-change-me-otp-pepper']);
+if (parsed.data.APP_ENV === 'staging' || parsed.data.APP_ENV === 'production') {
+  const bad: string[] = [];
+  if (parsed.data.OTP_DEV_MODE) bad.push('OTP_DEV_MODE must be false');
+  if (parsed.data.SMS_PROVIDER === 'console') bad.push('SMS_PROVIDER must be a real provider, not console');
+  if (parsed.data.TEST_PHONES.trim() !== '') bad.push('TEST_PHONES must be empty');
+  if (parsed.data.JWT_SECRET.length < 32 || PLACEHOLDERS.has(parsed.data.JWT_SECRET)) bad.push('JWT_SECRET must be >=32 chars and not the example value');
+  if (parsed.data.OTP_PEPPER.length < 32 || PLACEHOLDERS.has(parsed.data.OTP_PEPPER)) bad.push('OTP_PEPPER must be >=32 chars and not the example value');
+  if (bad.length) {
+    console.error(`Unsafe config for APP_ENV=${parsed.data.APP_ENV}:\n${bad.map((b) => `  - ${b}`).join('\n')}`);
+    process.exit(1);
+  }
 }
 
 export const config = {

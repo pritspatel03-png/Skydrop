@@ -101,7 +101,7 @@ export function attachWebSocket(server: Server): WebSocketServer {
       c.alive = false;
       c.ws.ping();
     }
-  }, 30_000);
+  }, 25_000);
   wss.on('close', () => clearInterval(hb));
 
   return wss;

@@ -15,6 +15,8 @@ import { version } from './lib/version.js';
 export function createApp() {
   const app = express();
 
+  // Behind Caddy in staging/prod: trust the proxy so req.ip / protocol are real.
+  app.set('trust proxy', 1);
   app.use(requestId);
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigins }));

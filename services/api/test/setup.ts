@@ -4,6 +4,7 @@ import { TEST_DATABASE_URL } from './testDbUrl';
 
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = TEST_DATABASE_URL;
+process.env.DIRECT_DATABASE_URL = TEST_DATABASE_URL;
 process.env.REDIS_URL = 'redis://localhost:6379';
 process.env.JWT_SECRET = 'test-secret-at-least-16-chars';
 process.env.OTP_PEPPER = 'test-pepper';

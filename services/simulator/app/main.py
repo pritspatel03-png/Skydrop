@@ -17,6 +17,10 @@ from .obs import init_sentry
 
 init_sentry()
 
+_env = os.environ.get("APP_ENV", "dev")
+if _env in ("staging", "production") and not os.environ.get("SIM_SERVICE_TOKEN"):
+    raise SystemExit(f"SIM_SERVICE_TOKEN is required when APP_ENV={_env}")
+
 app = FastAPI(title="SkyDrop Simulator", version="0.2.0")
 manager = FleetManager()
 

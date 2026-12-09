@@ -14,6 +14,10 @@ from .obs import init_sentry
 
 init_sentry()
 
+_env = os.environ.get("APP_ENV", "dev")
+if _env in ("staging", "production") and not os.environ.get("ML_SERVICE_TOKEN"):
+    raise SystemExit(f"ML_SERVICE_TOKEN is required when APP_ENV={_env}")
+
 
 class AppError(Exception):
     def __init__(self, status: int, code: str, message: str, details: dict | None = None):
