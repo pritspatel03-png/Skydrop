@@ -12,6 +12,15 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   ML_SERVICE_URL: z.string().url(),
   ML_SERVICE_TOKEN: z.string().min(1),
+  SIM_SERVICE_URL: z.string().url().default('http://sim:8200'),
+  SIM_SERVICE_TOKEN: z.string().default('dev-sim-service-token'),
+  // Simulated hub-staff delays (seconds) before a paid order is loaded.
+  DISPATCH_ACCEPT_S: z.coerce.number().default(20),
+  DISPATCH_PACK_S: z.coerce.number().default(60),
+  DISPATCH_LOAD_S: z.coerce.number().default(30),
+  DISPATCH_MIN_BATTERY: z.coerce.number().default(60),
+  // Secret for signing handoff QR payloads (falls back to JWT_SECRET).
+  HANDOFF_SECRET: z.string().default(''),
   SMS_PROVIDER: z.enum(['console', 'msg91', 'twilio']).default('console'),
   OTP_DEV_MODE: z
     .enum(['true', 'false'])

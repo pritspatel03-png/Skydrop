@@ -1,9 +1,31 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
+import { requireRoles } from '../../middleware/rbac.js';
+import { validateBody } from '../../middleware/validate.js';
 import { AppError } from '../../lib/errors.js';
 import { nearbyDropPoints, getDropPoint } from '../../services/dropPoints.js';
+import { openLocker } from '../../services/handoff.js';
 
 export const dropPointsRouter = Router();
+
+const lockerSchema = z
+  .object({ otp: z.string().optional(), qr_payload: z.string().optional() })
+  .refine((b) => b.otp || b.qr_payload, { message: 'otp or qr_payload required' });
+
+dropPointsRouter.post(
+  '/drop-points/:id/locker/open',
+  requireAuth,
+  requireRoles('dispatcher', 'admin'),
+  validateBody(lockerSchema),
+  async (req, res, next) => {
+    try {
+      res.json(await openLocker(req.params.id, req.body as z.infer<typeof lockerSchema>));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 dropPointsRouter.get('/drop-points/nearby', requireAuth, async (req, res, next) => {
   try {

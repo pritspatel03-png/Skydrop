@@ -5,6 +5,8 @@ import { AppError } from '../lib/errors.js';
 import { newId } from '../lib/ids.js';
 import type { Lang } from '../lib/lang.js';
 import { quoteCart } from './cart.js';
+import { collectionCode } from '../lib/handoffCode.js';
+import { onOrderPaid } from './dispatch.js';
 
 const nameCol = { en: 'nameEn', gu: 'nameGu', hi: 'nameHi' } as const;
 
@@ -48,9 +50,9 @@ export async function createOrder(userId: string, idempotencyKey: string | undef
   const qtyByProduct = new Map<string, number>();
   for (const i of body.items) qtyByProduct.set(i.product_id, (qtyByProduct.get(i.product_id) ?? 0) + i.qty);
 
-  const otp = String(crypto.randomInt(1000, 10000));
   const paid = body.payment_method === 'demo';
   const orderId = newId('ord');
+  const otp = collectionCode(orderId);
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -108,6 +110,9 @@ export async function createOrder(userId: string, idempotencyKey: string | undef
     }
     throw err;
   }
+
+  // Demo payment is already 'paid' -> hand to dispatch (fire-and-forget).
+  if (paid) void onOrderPaid(orderId).catch(() => undefined);
 
   return { status: 201, body: await buildResponse(orderId, lang) };
 }

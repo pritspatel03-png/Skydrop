@@ -7,6 +7,7 @@ import { dropPointsRouter } from './dropPoints.js';
 import { catalogRouter } from './catalog.js';
 import { cartRouter } from './cart.js';
 import { ordersRouter } from './orders.js';
+import { opsRouter } from './ops.js';
 
 export const v1Router = Router();
 
@@ -18,3 +19,4 @@ v1Router.use(dropPointsRouter);
 v1Router.use(catalogRouter);
 v1Router.use(cartRouter);
 v1Router.use(ordersRouter);
+v1Router.use('/ops', opsRouter);

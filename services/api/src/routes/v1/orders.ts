@@ -5,6 +5,7 @@ import { requireAuth } from '../../middleware/auth.js';
 import { langFrom } from '../../lib/lang.js';
 import { createOrder } from '../../services/orders.js';
 import { getOrder, myOrders, orderTimeline, cancelOrder } from '../../services/orderOps.js';
+import { getHandoff, rateOrder } from '../../services/handoff.js';
 
 export const ordersRouter = Router();
 
@@ -61,6 +62,25 @@ const cancelSchema = z.object({
 ordersRouter.post('/orders/:id/cancel', requireAuth, validateBody(cancelSchema), async (req, res, next) => {
   try {
     res.json(await cancelOrder(req.user!, req.params.id, (req.body as z.infer<typeof cancelSchema>).reason));
+  } catch (err) {
+    next(err);
+  }
+});
+
+ordersRouter.get('/orders/:id/handoff', requireAuth, async (req, res, next) => {
+  try {
+    res.json(await getHandoff(req.user!, req.params.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const ratingSchema = z.object({ stars: z.number().int().min(1).max(5), comment: z.string().max(300).optional() });
+
+ordersRouter.post('/orders/:id/rating', requireAuth, validateBody(ratingSchema), async (req, res, next) => {
+  try {
+    const body = req.body as z.infer<typeof ratingSchema>;
+    res.status(201).json(await rateOrder(req.user!, req.params.id, body.stars, body.comment));
   } catch (err) {
     next(err);
   }

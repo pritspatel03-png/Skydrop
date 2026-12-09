@@ -14,3 +14,10 @@ process.env.SMS_PROVIDER = 'console';
 process.env.OTP_DEV_MODE = 'false'; // AC6: dev_otp must never appear
 process.env.TEST_PHONES =
   '+919999900001,+919999900002,+919999900003,+919999900004,+919999900005,+919999900006';
+// Dispatch: no staff delays in tests so the order->delivered flow runs fast.
+process.env.DISPATCH_ACCEPT_S = '0';
+process.env.DISPATCH_PACK_S = '0';
+process.env.DISPATCH_LOAD_S = '0';
+process.env.SIM_SERVICE_URL = 'http://sim:8200';
+process.env.SIM_SERVICE_TOKEN = 'test-sim-token';
+process.env.HANDOFF_SECRET = 'test-handoff-secret';
