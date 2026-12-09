@@ -169,6 +169,30 @@ registry.registerPath({
   responses: { 200: { description: 'Drop point', content: json(DropPoint) }, 404: errResp('DROP_POINT_NOT_FOUND') },
 });
 
+// --- Catalog (S1-BE-06) ---
+const ProductListItem = registry.register('ProductListItem', z.object({
+  id: z.string(), name: z.string(), category_id: z.string(), image_url: z.string().nullable(),
+  price_paise: z.number(), mrp_paise: z.number(), weight_g: z.number(),
+  pack_size: z.string().nullable(), needs_prescription: z.boolean(),
+  in_stock: z.boolean(), available_qty: z.number(),
+}).openapi('ProductListItem'));
+
+registry.registerPath({
+  method: 'get', path: '/api/v1/categories', summary: 'List categories',
+  responses: { 200: { description: 'Categories', content: json(z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), icon: z.string().nullable(), sort: z.number() })) })) } },
+});
+registry.registerPath({
+  method: 'get', path: '/api/v1/products', summary: 'Search products at a hub',
+  responses: {
+    200: { description: 'Products', content: json(z.object({ items: z.array(ProductListItem), next_cursor: z.string().nullable() })) },
+    400: errResp('QUERY_TOO_SHORT'), 404: errResp('HUB_NOT_FOUND'),
+  },
+});
+registry.registerPath({
+  method: 'get', path: '/api/v1/products/{id}', summary: 'Product detail with hub stock',
+  responses: { 200: { description: 'Product', content: json(ProductListItem) }, 404: errResp('PRODUCT_NOT_FOUND') },
+});
+
 export function buildOpenApiDocument(version: string) {
   const generator = new OpenApiGeneratorV3(registry.definitions);
   return generator.generateDocument({

@@ -4,6 +4,7 @@ import { echoRouter } from './echo.js';
 import { authRouter } from './auth.js';
 import { meRouter } from './me.js';
 import { dropPointsRouter } from './dropPoints.js';
+import { catalogRouter } from './catalog.js';
 
 export const v1Router = Router();
 
@@ -12,3 +13,4 @@ v1Router.use(echoRouter);
 v1Router.use(authRouter);
 v1Router.use(meRouter);
 v1Router.use(dropPointsRouter);
+v1Router.use(catalogRouter);
