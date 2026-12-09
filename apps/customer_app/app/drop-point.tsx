@@ -1,25 +1,47 @@
 import { useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, H2, Body, Caption, Button, Card, Sheet, ModeBadge, theme } from '@skydrop/ui-native';
+import { ApiError } from '@skydrop/shared';
 import { useAppStore } from '../lib/store';
+import { nearbyDropPoints, type DropPoint as DP } from '../lib/catalog';
+import { patchMe } from '../lib/auth';
 
-// C05 Choose drop point. Map is a styled placeholder until MapLibre is added
-// (needs a dev build) in Sprint 1 (S1-FE-02).
-const OPTIONS = [
-  { id: 'dp_swastik', name: 'Near Swastik Cross Roads, Navrangpura', drone: true },
-  { id: 'dp_locker_cg', name: 'Locker – CG Road', sub: '400 m walk · 4 boxes free', drone: false },
-];
+// C05 Choose drop point. MapLibre + live location need a dev build (Sprint 1+);
+// here we query a fixed Ahmedabad centre (the permission-denied path).
+const CENTER = { lat: 23.0338, lng: 72.585 };
 
 export default function DropPoint() {
   const router = useRouter();
-  const setDropPoint = useAppStore((s) => s.setDropPoint);
-  const [selected, setSelected] = useState(OPTIONS[0].id);
+  const setDefaultDropPoint = useAppStore((s) => s.setDefaultDropPoint);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
 
-  const confirm = () => {
-    setDropPoint(OPTIONS.find((o) => o.id === selected)?.name ?? '');
-    router.replace('/home');
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['drop-points', CENTER.lat, CENTER.lng],
+    queryFn: () => nearbyDropPoints(CENTER.lat, CENTER.lng, 3),
+  });
+  const items = data?.items ?? [];
+  const chosen = items.find((o) => o.id === (selected ?? items[0]?.id));
+
+  const outside = error instanceof ApiError && error.code === 'OUTSIDE_SERVICE_AREA';
+
+  const confirm = async () => {
+    if (!chosen) return;
+    setSaving(true);
+    setSaveErr(null);
+    try {
+      await patchMe({ default_drop_point_id: chosen.id });
+      setDefaultDropPoint({ id: chosen.id, name: chosen.name, hub_id: chosen.hub_id });
+      router.replace('/home');
+    } catch (e) {
+      setSaveErr(e instanceof ApiError ? e.message : 'Could not save your drop point.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -27,7 +49,7 @@ export default function DropPoint() {
       <View style={styles.map}>
         <View style={styles.searchBar}>
           <Ionicons name="search" size={20} color={theme.colors.muted} />
-          <Caption style={{ fontSize: 16, color: theme.colors.ink }}>Search area or landmark</Caption>
+          <Caption style={{ fontSize: 16, color: theme.colors.ink }}>Navrangpura, Ahmedabad</Caption>
         </View>
         <View style={styles.pin}>
           <Ionicons name="location" size={40} color={theme.colors.primary} />
@@ -36,26 +58,43 @@ export default function DropPoint() {
 
       <Sheet style={styles.sheet}>
         <H2>Drop point</H2>
-        {OPTIONS.map((o) => {
-          const on = selected === o.id;
-          return (
-            <Pressable key={o.id} onPress={() => setSelected(o.id)}>
-              <Card tint={on ? theme.colors.surfaceAlt : undefined} style={on ? styles.cardOn : undefined}>
-                <Body style={{ fontWeight: '600' }}>{o.name}</Body>
-                {o.sub ? <Caption style={{ marginTop: 4 }}>{o.sub}</Caption> : null}
-                {o.drone ? (
-                  <View style={{ marginTop: 8 }}>
-                    <ModeBadge mode="drone" note="can land here" />
-                  </View>
-                ) : null}
-              </Card>
-            </Pressable>
-          );
-        })}
+        {isLoading ? (
+          <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 24 }} />
+        ) : outside ? (
+          <Caption style={styles.msg}>We only deliver inside Ahmedabad for now.</Caption>
+        ) : error ? (
+          <Caption style={styles.msg}>Could not load drop points. Pull to retry.</Caption>
+        ) : items.length === 0 ? (
+          <Caption style={styles.msg}>No drop points near here yet.</Caption>
+        ) : (
+          items.map((o) => <DropOption key={o.id} o={o} on={o.id === (selected ?? items[0]?.id)} onPress={() => setSelected(o.id)} />)
+        )}
         <View style={{ flex: 1 }} />
-        <Button label="Confirm drop point" onPress={confirm} />
+        {saveErr ? <Caption style={{ color: theme.colors.error }}>{saveErr}</Caption> : null}
+        <Button label="Confirm drop point" disabled={!chosen || saving} loading={saving} onPress={confirm} />
       </Sheet>
     </Screen>
+  );
+}
+
+function DropOption({ o, on, onPress }: { o: DP; on: boolean; onPress: () => void }) {
+  const km = o.walking_distance_m != null ? `${(o.walking_distance_m / 1000).toFixed(1)} km walk` : null;
+  return (
+    <Pressable onPress={onPress}>
+      <Card tint={on ? theme.colors.surfaceAlt : undefined} style={on ? styles.cardOn : undefined}>
+        <Body style={{ fontWeight: '600' }}>{o.name}</Body>
+        <Caption style={{ marginTop: 4 }}>
+          {[km, o.locker.has_locker ? `${o.locker.slots_free} lockers free` : null].filter(Boolean).join(' · ') || o.type}
+        </Caption>
+        {o.serviceable ? (
+          <View style={{ marginTop: 8 }}>
+            <ModeBadge mode="drone" note="can land here" />
+          </View>
+        ) : (
+          <Caption style={{ marginTop: 6, color: theme.colors.muted }}>{o.unserviceable_reason ?? 'Not serviceable yet'}</Caption>
+        )}
+      </Card>
+    </Pressable>
   );
 }
 
@@ -77,6 +116,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   pin: { position: 'absolute', top: '42%', left: '46%' },
-  sheet: { height: 360 },
+  sheet: { height: 380 },
   cardOn: { borderWidth: 2, borderColor: theme.colors.primary },
+  msg: { marginTop: 20, color: theme.colors.muted },
 });
