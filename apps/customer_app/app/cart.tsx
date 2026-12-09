@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen, H1, H2, Body, Caption, Card, Button, BackButton, theme } from '@skydrop/ui-native';
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore } from '../lib/store';
-import { quoteCart, type Quote, type QuoteLine } from '../lib/catalog';
+import { quoteCart, type QuoteLine } from '../lib/catalog';
 
 // C08 Cart + payload meter. Re-quotes on open and on every qty change (300 ms).
 export default function Cart() {
