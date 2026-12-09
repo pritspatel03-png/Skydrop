@@ -12,6 +12,10 @@
     "lint": "eslint src test",
     "test": "vitest run",
     "seed": "tsx prisma/seed.ts",
+    "seed:staging": "tsx prisma/seed.ts --staging",
+    "staff:add": "tsx prisma/staff.ts add",
+    "staff:list": "tsx prisma/staff.ts list",
+    "staff:remove": "tsx prisma/staff.ts remove",
     "prisma:generate": "prisma generate",
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy"

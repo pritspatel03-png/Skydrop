@@ -60,12 +60,16 @@ async function chunked<T>(rows: T[], size: number, fn: (c: T[]) => Promise<unkno
   for (let i = 0; i < rows.length; i += size) await fn(rows.slice(i, i + size));
 }
 
-async function loadStatic() {
+// Staging owns real staff phones (added via `staff:add`), so the staging seed
+// never truncates users; synthetic orders hang off this non-loginnable owner
+// (national part starts 0 → validatePhone/OTP can never use it).
+const SIM_CUSTOMER = { id: 'usr_sim_customer', phone: '+910000000001', name: 'Simulated Customer', role: 'customer' as const };
+
+async function loadStatic(staging = false) {
   console.log('Static seed: truncating…');
-  await prisma.$executeRawUnsafe(
-    `TRUNCATE order_items, order_events, orders, inventory, inventory_movements,
-     drones, drop_points, products, categories, users RESTART IDENTITY CASCADE`,
-  );
+  const tables = `order_items, order_events, orders, inventory, inventory_movements,
+     drones, drop_points, products, categories${staging ? '' : ', users'}`;
+  await prisma.$executeRawUnsafe(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
 
   const categories = readCsv(SEED, 'categories.csv');
   await prisma.category.createMany({
@@ -128,7 +132,12 @@ async function loadStatic() {
   );
   await chunked(inventory, 1000, (c) => prisma.inventory.createMany({ data: c }));
 
-  await prisma.user.createMany({ data: TEST_USERS });
+  if (staging) {
+    // No demo staff/customer accounts in staging. Keep only the orders owner.
+    await prisma.user.upsert({ where: { id: SIM_CUSTOMER.id }, create: SIM_CUSTOMER, update: {} });
+  } else {
+    await prisma.user.createMany({ data: TEST_USERS });
+  }
 
   // Service-area polygon (AMC boundary from S1-DA-01) for drop-points checks.
   const boundaryPath = resolve(repoRoot, 'data/raw/amc_boundary.geojson');
@@ -149,7 +158,7 @@ async function loadStatic() {
     `${drops.length} drop points, ${drones.length} drones, ${inventory.length} inventory rows, ${TEST_USERS.length} users`);
 }
 
-async function loadOrders() {
+async function loadOrders(staging = false) {
   console.log('Orders seed: reading synthetic history…');
   const orders = readCsv(PROCESSED, 'orders.csv');
   const items = readCsv(PROCESSED, 'order_items.csv');
@@ -169,12 +178,14 @@ async function loadOrders() {
     const subtotal = its.reduce((s, it) => s + Number(it.unit_price_paise) * Number(it.qty), 0);
     const created = new Date(o.created_at);
     return {
-      id: o.id, userId: 'usr_customer', hubId: o.hub_id, dropPointId: o.drop_point_id,
+      id: o.id, userId: staging ? SIM_CUSTOMER.id : 'usr_customer', hubId: o.hub_id, dropPointId: o.drop_point_id,
       status: 'delivered' as const, priority: o.priority === 'True' || o.priority === 'true',
       subtotalPaise: subtotal, deliveryFeePaise: 0, totalPaise: subtotal,
       totalWeightG: Number(o.total_weight_g), paymentMethod: 'demo' as const,
       paymentStatus: 'paid' as const, createdAt: created,
       deliveredAt: new Date(created.getTime() + 40 * 60000),
+      notes: 'simulated', // flag: all seeded history is synthetic
+
     };
   });
   await chunked(orderRows, 2000, (c) => prisma.order.createMany({ data: c }));
@@ -191,9 +202,11 @@ async function loadOrders() {
 
 async function main() {
   const args = process.argv.slice(2);
+  const staging = args.includes('--staging');
   const mode = args.includes('--static') ? 'static' : args.includes('--orders') ? 'orders' : 'all';
-  if (mode === 'static' || mode === 'all') await loadStatic();
-  if (mode === 'orders' || mode === 'all') await loadOrders();
+  if (staging) console.log('Staging seed: no demo accounts, orders flagged simulated.');
+  if (mode === 'static' || mode === 'all') await loadStatic(staging);
+  if (mode === 'orders' || mode === 'all') await loadOrders(staging);
   const count = await prisma.order.count();
   console.log(`Done. orders in db: ${count}`);
 }
