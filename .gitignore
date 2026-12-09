@@ -58,3 +58,6 @@ dist-export/
 docker-compose.override.yml
 _sprint1kit/
 SkyDrop-Sprint1-Kit.zip
+
+# osmnx / requests HTTP cache from the data pipeline
+cache/
