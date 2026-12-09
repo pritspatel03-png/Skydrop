@@ -7,6 +7,7 @@ node_modules/
 .env
 .env.*
 !.env.example
+!deploy/.env.prod.example
 
 # Build output
 dist/
@@ -58,6 +59,11 @@ dist-export/
 docker-compose.override.yml
 _sprint1kit/
 SkyDrop-Sprint1-Kit.zip
+
+# Extracted kit archives + input zips (reference only; not committed)
+_sprint2kit/
+kits/
+*.zip
 
 # osmnx / requests HTTP cache from the data pipeline
 cache/

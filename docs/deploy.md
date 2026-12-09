@@ -1,5 +1,9 @@
 # Deploy (staging)
 
+> **Current plan:** staging now runs on Oracle Cloud + Neon + Vercel — see
+> [`docs/deploy/ORACLE-STAGING.md`](deploy/ORACLE-STAGING.md). The Render/Railway/Upstash
+> notes below are kept for reference only.
+
 Prepare files and instructions only — no accounts are created here. Keep the monthly cost near Rs 0.
 
 Secrets live **only** in each host's secret settings, never in git. `gitleaks` (CI `secrets.yml`) blocks accidental commits.

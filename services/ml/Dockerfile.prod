@@ -1,0 +1,11 @@
+# Production image for the ML service. arm64/amd64. Non-root.
+# Deps are pure-Python / have aarch64 wheels (fastapi, uvicorn, sentry-sdk).
+# shortcut: when real models land (LightGBM, OR-Tools, PaddleOCR), confirm each
+# has an aarch64 wheel before deploying to the Ampere VM.
+FROM python:3.11-slim
+WORKDIR /app
+RUN pip install --no-cache-dir fastapi "uvicorn[standard]>=0.32" "sentry-sdk>=2.0" && useradd -m appuser
+COPY app ./app
+USER appuser
+EXPOSE 8100
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8100"]
