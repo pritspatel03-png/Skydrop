@@ -21,7 +21,7 @@ export function Sidebar() {
               }
             >
               {item.label}
-              {item.sprint && <span className="ml-1 text-[10px] text-d-muted/60">· S{item.sprint}</span>}
+              {item.sprint && <span aria-hidden className="ml-1 text-[10px] text-d-muted/60">· S{item.sprint}</span>}
             </NavLink>
           </li>
         ))}
