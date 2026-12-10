@@ -58,7 +58,7 @@ export default function Splash() {
 const styles = StyleSheet.create({
   bg: { backgroundColor: '#F6F3EE' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  wordmark: { fontSize: 42, fontWeight: '800', color: theme.colors.ink, marginTop: 8 },
+  wordmark: { fontFamily: theme.fonts.headingX, fontSize: 42, color: theme.colors.ink, marginTop: 8 },
   tagline: { color: theme.colors.muted, textAlign: 'center', maxWidth: 260 },
   track: {
     width: 120,

@@ -56,6 +56,34 @@ Reduce motion: S1-M1..M5 become a plain 150 ms fade (no movement, no scale); S1-
 
 Per ticket: S1-FE-01 → 1, 2, 3, 4, 7, S1-M6 · S1-FE-02 → 1, 2, 3, 9 · S1-FE-03 → 1, 3, 9, S1-M5 · S1-FE-04 → 1, 3, 9, S1-M1, S1-M2, S1-M3, S1-M5 · S1-FE-05 → 1, 3, 6, S1-M2, S1-M4, S1-M5 · S1-FE-06 → 1, 3, 7.
 
+## Sprint 2 motions (tracking, collect, orders, dashboard, locker)
+
+No new tokens. App = React Native (Reanimated, expo-haptics). Dashboard = React + Vite: use CSS transitions/keyframes and the Web Animations API (`element.animate`), no new animation library. Each plays once unless it says "loop".
+
+| # | Moment | Screens | Spec | How to build |
+| --- | --- | --- | --- | --- |
+| S2-M1 | ETA countdown | Tracking (C11, C12, S2x-01) | Big ETA number changes once a minute: old rolls up, new comes from below, 150 ms. When the range changes ("9–14") it cross-fades 250 ms | Keyed `Animated.Text` with `SlideOutUp/SlideInDown.duration(150)` (same as S1-M2) |
+| S2-M2 | Status step | Tracking stepper (5 steps) | New step bar fills left to right over 250 ms, its label turns bold; done steps turn leaf with a ✓. Light haptic on each step, success haptic on "Arriving" | Width `withTiming(1, {duration: 250})` on a scaleX bar (transformOrigin left); `Haptics.impactAsync(Light)` |
+| S2-M3 | Drone on the map | Tracking map | Marker glides between telemetry points over 1 s linear (motion #5) and rotates to `heading_deg` over 300 ms (shortest way round). Camera eases to keep drone + drop point in view every 5 s, 800 ms. Ring pulse loops every 2 s | Interpolate lat/lng in a shared value; rotation via `withTiming`; MapLibre `camera.fitBounds(…, {animationDuration: 800})` |
+| S2-M4 | Code reveal | "Code will appear" → collect (S2x-02a → C13) | Lock card cross-fades out; QR and 4-digit code fade in and scale 0.96 → 1, 250 ms; screen brightness ramps up over 400 ms. Last 60 s of validity: countdown chip turns amber | `FadeIn` + `withTiming(scale)`; `expo-brightness` stepped 0.1 every 40 ms; `expo-keep-awake` |
+| S2-M5 | Delivered + rating | S2x-02b | Check pops 0.5 → 1.1 → 1 in 600 ms with success haptic (motion #7). Stars fill one after another up to the tapped one, 60 ms apart, each scale 1.2 → 1. Chips toggle background 150 ms. After sending, the rating card collapses (height + fade 250 ms) to "Thanks for rating" | Reanimated `withDelay(i*60, withSequence(...))`; card `Layout`/`FadeOut` |
+| S2-M6 | Reconnecting | S2x-01c | Ink banner slides down 250 ms, three dots pulse (loop, 1.2 s, 0.2 s apart); map dims to 45% over 250 ms; ETA turns slate. On reconnect: refetch, marker glides to the latest point over 600 ms, map un-dims, banner slides up | Banner `SlideInUp/SlideOutUp`; map overlay opacity `withTiming`; marker uses S2-M3 with 600 ms |
+| S2-M7 | Orders list actions | S2x-03 | Active order card's mode chip pulses once on open. Reorder: button shows a spinner, then a toast slides up 24 px + fades in 250 ms, stays 4 s, slides away. Cancel: sheet springs up (motion #2); after cancel, the status tag cross-fades to "Cancelled" 250 ms and the Cancel button collapses | Toast `FadeInDown/FadeOutDown.duration(250)`; tag cross-fade with keyed `Animated.View` |
+| S2-M8 | Live dashboard | Orders table S2x-05, KPI bar, live map O01 | Changed row flashes `#13233D` → transparent over 1.5 s; new row inserts with height 0 → 48 px + fade, 250 ms. Drawer slides in from the right 24 px + fade, 250 ms (Esc / close reverses). KPI numbers count to the new value over 400 ms. Filter chips: background/border 150 ms. "Live · updated 3 s ago" dot pulses every 2 s | `row.animate([{background:'#13233D'},{background:'transparent'}], 1500)`; drawer CSS `transform/opacity 250ms`; number tween with `requestAnimationFrame` |
+| S2-M9 | Locker simulator | S2x-06 | Each typed digit pops in (scale 0.8 → 1, 120 ms). Open press = motion #3. Success: green panel fades in 250 ms, slot B3 glows (box-shadow pulse twice, 600 ms each) and the check pops (motion #7). Wrong code: digit row shakes ±8 px three times, 400 ms (motion #4), attempts text turns rose | CSS keyframes `pop`, `glow`, `shake` classes added for one run |
+
+Reduce motion: S2-M1/M2/M5/M7/M9 become plain fades (no slide, scale, shake); S2-M3 marker jumps to each point with no glide or camera animation; S2-M6 and S2-M8 keep colour changes but no movement or flashing (use a static "Updated" tag instead of the flash). Haptics and brightness stay.
+
+Per ticket (general motions 1-10 above + these):
+- S2-FE-01 dashboard login → 1, 3 (web versions); the "no access" error card fades in 150 ms
+- S2-FE-02 live tracking → 1, 2, 5, 10, S2-M1, S2-M2, S2-M3, S2-M6
+- S2-FE-03 collect → 1, 3, 7, S2-M4, S2-M5
+- S2-FE-04 order history → 1, 2, 3, 9, S1-M3, S2-M7
+- S2-FE-05 dashboard live map → 5, 10, S2-M3 (web version), S2-M8
+- S2-FE-06 orders table → 2 (web), 9, S2-M8
+- S2-FE-07 KPI cards → 10, S2-M8
+- S2-FE-08 locker simulator → 3, 4, 7, S2-M9
+
 ## Reduce motion
 
 - **App:** `useReducedMotion()` from `react-native-reanimated` (or `AccessibilityInfo.isReduceMotionEnabled()`). Put it in one hook, `useMotion()`, in `packages/ui-native` that returns the durations, or zero and fade-only when reduce motion is on.

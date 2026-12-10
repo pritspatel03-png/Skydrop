@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  digit: { fontSize: 26, fontWeight: '700', color: theme.colors.ink },
+  digit: { fontFamily: theme.fonts.bold, fontSize: 26, color: theme.colors.ink },
   boxActive: { borderWidth: 2, borderColor: theme.colors.primary },
   boxError: { borderColor: theme.colors.error },
   // Full-cover input: transparent text/caret (boxes behind show the digits) but

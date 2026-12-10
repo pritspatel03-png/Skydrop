@@ -81,5 +81,5 @@ const styles = StyleSheet.create({
   },
   border: { borderWidth: 1.5, borderColor: '#D9D3C8' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  label: { fontSize: theme.font.sizes.body.size, fontWeight: '600' },
+  label: { fontFamily: theme.fonts.semibold, fontSize: 16 },
 });

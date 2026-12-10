@@ -1,12 +1,24 @@
 import { tokens } from '@skydrop/shared';
 
 // Single source of theme values, built from the shared Patang design tokens.
+// React Native loads each weight as its own family (see app/_layout.tsx);
+// reference those exact keys, not the web family names in tokens.json.
+const fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+  heading: 'PlusJakartaSans_700Bold',
+  headingX: 'PlusJakartaSans_800ExtraBold',
+} as const;
+
 export const theme = {
   colors: tokens.colors,
   modes: tokens.modes,
   radius: tokens.radius,
   spacing: tokens.spacing,
-  font: tokens.font,
+  font: { ...tokens.font, family: fonts.regular, heading: fonts.heading, families: fonts },
+  fonts,
   // Spacing scale on the 8px grid: space(2) = 16.
   space: (n: number) => n * tokens.spacing.grid,
 } as const;

@@ -16,19 +16,10 @@ export function Caption({ style, ...p }: TextProps) {
   return <Text style={[styles.caption, style]} {...p} />;
 }
 
+// Sizes from docs/screens/TOKENS.md. RN needs the weight-specific family.
 const styles = StyleSheet.create({
-  h1: {
-    fontFamily: theme.font.heading,
-    fontSize: theme.font.sizes.h1.size,
-    fontWeight: '700',
-    color: theme.colors.ink,
-  },
-  h2: {
-    fontFamily: theme.font.heading,
-    fontSize: theme.font.sizes.h2.size,
-    fontWeight: '700',
-    color: theme.colors.ink,
-  },
-  body: { fontSize: theme.font.sizes.body.size, color: theme.colors.ink },
-  caption: { fontSize: theme.font.sizes.caption.size, color: theme.colors.muted },
+  h1: { fontFamily: theme.fonts.heading, fontSize: 28, lineHeight: 34, color: theme.colors.ink },
+  h2: { fontFamily: theme.fonts.heading, fontSize: 22, lineHeight: 28, color: theme.colors.ink },
+  body: { fontFamily: theme.fonts.regular, fontSize: 16, lineHeight: 22, color: theme.colors.ink },
+  caption: { fontFamily: theme.fonts.regular, fontSize: 13, lineHeight: 18, color: theme.colors.muted },
 });
