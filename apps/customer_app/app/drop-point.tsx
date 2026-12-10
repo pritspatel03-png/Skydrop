@@ -61,6 +61,7 @@ export default function DropPoint() {
         </View>
         {/* fixed centre pin: the map pans underneath it */}
         <View style={styles.pinWrap} pointerEvents="none">
+          <View style={styles.dropChip}><Caption style={styles.dropChipText}>Drop here</Caption></View>
           <Ionicons name="location" size={44} color={theme.colors.primary} />
         </View>
         {isFetching ? (
@@ -71,6 +72,7 @@ export default function DropPoint() {
       </View>
 
       <Sheet style={styles.sheet}>
+        <View style={styles.grabber} />
         <H2>Drop point</H2>
         {isLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 24 }} />
@@ -134,6 +136,9 @@ const styles = StyleSheet.create({
   },
   // Centre the pin over the map; nudge up so the tip marks the exact centre.
   pinWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 44 },
+  dropChip: { backgroundColor: theme.colors.ink, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 4 },
+  dropChipText: { color: '#FFFFFF', fontFamily: theme.fonts.semibold, fontSize: 13 },
+  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#E3DED4', marginBottom: 10 },
   fetching: { position: 'absolute', bottom: 16, right: 16, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 16, padding: 8 },
   sheet: { height: 380 },
   cardOn: { borderWidth: 2, borderColor: theme.colors.primary },
