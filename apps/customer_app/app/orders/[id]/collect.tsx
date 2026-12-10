@@ -51,25 +51,28 @@ export default function Collect() {
   if (delivered) {
     return (
       <Screen>
-        <Text style={styles.success}>Collected 🎉</Text>
-        <Text style={styles.sub}>
-          {order.data.delivered_at ? `Delivered at ${new Date(order.data.delivered_at).toLocaleTimeString()}` : 'Thank you!'}
-        </Text>
-        {!rated ? (
-          <View style={styles.rateBox}>
-            <Text style={styles.rateLabel}>Rate your delivery</Text>
-            <View style={styles.stars}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Pressable key={n} onPress={() => setStars(n)}>
-                  <Text style={styles.star}>{n <= stars ? '★' : '☆'}</Text>
-                </Pressable>
-              ))}
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          <View style={styles.tick}><Text style={{ color: '#fff', fontSize: 34 }}>✓</Text></View>
+          <Text style={styles.success}>Delivered</Text>
+          <Text style={styles.sub}>
+            {order.data.delivered_at ? `Collected at ${new Date(order.data.delivered_at).toLocaleTimeString()}` : 'Thank you!'}
+          </Text>
+          {!rated ? (
+            <View style={styles.rateBox}>
+              <Text style={styles.rateLabel}>Rate your delivery</Text>
+              <View style={styles.stars}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Pressable key={n} onPress={() => setStars(n)} hitSlop={6} accessibilityLabel={`${n} stars`}>
+                    <Text style={[styles.star, { color: n <= stars ? theme.colors.accent : '#E3DED4' }]}>★</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Button label="Send rating" onPress={submitRating} disabled={stars < 1} />
             </View>
-            <Button label="Send rating" onPress={submitRating} disabled={stars < 1} />
-          </View>
-        ) : (
-          <Text style={styles.sub}>Thanks for the feedback!</Text>
-        )}
+          ) : (
+            <Text style={styles.sub}>Thanks for the feedback!</Text>
+          )}
+        </View>
         <Text style={styles.simNote}>Simulated data</Text>
       </Screen>
     );
@@ -79,7 +82,7 @@ export default function Collect() {
     return (
       <Screen>
         <Text style={styles.title}>Collection code</Text>
-        <Text style={styles.sub}>Code will appear when the drone is on the way.</Text>
+        <Text style={styles.sub}>Your code appears here once the drone is on the way.</Text>
         <Text style={styles.simNote}>Simulated data</Text>
       </Screen>
     );
@@ -88,35 +91,50 @@ export default function Collect() {
   return (
     <Screen>
       <Text style={styles.title}>Show this at the locker</Text>
+      <Text style={styles.sub}>Scan the QR or enter the 4-digit code.</Text>
       {handoff.isLoading || !handoff.data ? (
-        <ActivityIndicator />
+        <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 40 }} />
       ) : (
-        <>
-          <Text style={styles.otp}>{handoff.data.otp}</Text>
-          <View style={styles.qrWrap}>
+        <View style={{ alignItems: 'center', gap: 18, marginTop: 24 }}>
+          <View style={styles.codeRow}>
+            {handoff.data.otp.split('').map((d, i) => (
+              <View key={i} style={styles.codeBox}><Text style={styles.codeDigit}>{d}</Text></View>
+            ))}
+          </View>
+          <View style={styles.qrWrap} testID="qr">
             <QRCode value={handoff.data.qr_payload} size={180} />
           </View>
-          {handoff.data.locker_slot && <Text style={styles.slot}>Slot {handoff.data.locker_slot}</Text>}
-          <Text style={styles.safety}>Stay 5 m away until the drone leaves.</Text>
-        </>
+          {handoff.data.locker_slot && (
+            <View style={styles.slotChip}><Text style={styles.slotText}>Locker {handoff.data.locker_slot}</Text></View>
+          )}
+          <View style={styles.safetyCard}>
+            <Text style={styles.safety}>Stay 5 m away until the drone leaves.</Text>
+          </View>
+        </View>
       )}
+      <View style={{ flex: 1 }} />
       <Text style={styles.simNote}>Simulated data</Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700', color: theme.colors.text, marginBottom: 8 },
-  sub: { color: theme.colors.text, opacity: 0.6, marginTop: 4 },
+  title: { fontFamily: theme.fonts.heading, fontSize: 24, color: theme.colors.ink },
+  sub: { fontFamily: theme.fonts.regular, color: theme.colors.muted, marginTop: 4 },
   err: { color: theme.colors.error },
-  otp: { fontSize: 56, fontWeight: '800', letterSpacing: 8, textAlign: 'center', color: theme.colors.primary, marginVertical: 16 },
-  qrWrap: { alignItems: 'center', padding: 16, backgroundColor: '#fff', borderRadius: 16, alignSelf: 'center' },
-  slot: { textAlign: 'center', marginTop: 12, fontSize: 18, fontWeight: '600', color: theme.colors.text },
-  safety: { textAlign: 'center', marginTop: 16, color: theme.colors.warning, fontWeight: '600' },
-  success: { fontSize: 32, fontWeight: '800', color: theme.colors.success, textAlign: 'center', marginTop: 24 },
-  rateBox: { marginTop: 32, alignItems: 'center', gap: 12 },
-  rateLabel: { color: theme.colors.text, fontWeight: '600' },
-  stars: { flexDirection: 'row', gap: 6 },
-  star: { fontSize: 40, color: theme.colors.accent },
-  simNote: { textAlign: 'center', color: theme.colors.text, opacity: 0.4, marginTop: 'auto', fontSize: 12 },
+  codeRow: { flexDirection: 'row', gap: 10 },
+  codeBox: { width: 56, height: 68, borderRadius: 14, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: '#E3DED4', alignItems: 'center', justifyContent: 'center' },
+  codeDigit: { fontFamily: theme.fonts.bold, fontSize: 30, color: theme.colors.ink },
+  qrWrap: { padding: 16, backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: theme.colors.border },
+  slotChip: { backgroundColor: theme.colors.surfaceAlt, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14 },
+  slotText: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.primary },
+  safetyCard: { backgroundColor: '#FFF1D6', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, alignSelf: 'stretch' },
+  safety: { textAlign: 'center', color: '#8A5300', fontFamily: theme.fonts.semibold, fontSize: 14 },
+  tick: { width: 76, height: 76, borderRadius: 38, backgroundColor: theme.colors.success, alignItems: 'center', justifyContent: 'center' },
+  success: { fontFamily: theme.fonts.headingX, fontSize: 32, color: theme.colors.ink },
+  rateBox: { marginTop: 24, alignItems: 'center', gap: 12 },
+  rateLabel: { fontFamily: theme.fonts.semibold, color: theme.colors.ink },
+  stars: { flexDirection: 'row', gap: 8 },
+  star: { fontSize: 40 },
+  simNote: { textAlign: 'center', color: theme.colors.muted, marginTop: 16, fontSize: 12 },
 });

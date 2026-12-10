@@ -61,47 +61,46 @@ export default function Track() {
     return Math.min(0.95, 0.5 + 0.45 * (1 - etaS / initialEta.current));
   }, [step, etaS]);
 
-  if (q.isLoading) return <Screen><ActivityIndicator /></Screen>;
+  if (q.isLoading) return <Screen><ActivityIndicator color={theme.colors.primary} /></Screen>;
   if (q.isError || !q.data) return <Screen><Text style={styles.err}>Could not load this order.</Text></Screen>;
 
   const etaMin = etaS != null ? Math.max(0, Math.ceil(etaS / 60)) : null;
 
   return (
     <Screen>
-      <Text style={styles.title}>Your delivery</Text>
-      <Text style={styles.sub}>
-        {connected ? 'Live' : 'Reconnecting…'} · {q.data.drop_point.name}
-      </Text>
-
-      {/* shortcut: full MapLibre route view needs @maplibre/maplibre-react-native in a dev build;
-          this progress track is the Expo-Go-safe stand-in. */}
-      <View style={styles.trackLine}>
-        <View style={[styles.trackFill, { width: `${progress * 100}%` }]} />
-        <Text style={[styles.drone, { left: `${progress * 100}%` }]}>🚁</Text>
+      {/* map stand-in (full MapLibre route needs a dev build) */}
+      <View style={styles.map}>
+        <View style={[styles.dronePuck, { left: `${8 + progress * 84}%` }]}>
+          <View style={styles.diamond} />
+        </View>
       </View>
 
-      <View style={styles.etaBox}>
-        {step >= 4 ? (
-          <Text style={styles.etaBig}>Delivered 🎉</Text>
-        ) : etaMin != null ? (
-          <>
-            <Text style={styles.etaBig}>{etaMin} min</Text>
-            <Text style={styles.sub}>estimated arrival{phase ? ` · ${phase.replace(/_/g, ' ')}` : ''}</Text>
-          </>
-        ) : (
-          <Text style={styles.sub}>Preparing your order…</Text>
-        )}
+      <View style={styles.modeRow}>
+        <View style={styles.diamondSm} />
+        <Text style={styles.modeText}>Drone</Text>
+        <Text style={styles.live}>{connected ? ' · Live' : ' · Reconnecting…'}</Text>
       </View>
 
+      {step >= 4 ? (
+        <Text style={styles.etaBig}>Delivered</Text>
+      ) : etaMin != null ? (
+        <Text style={styles.etaBig}>~{etaMin} min</Text>
+      ) : (
+        <Text style={styles.sub}>Preparing your order…</Text>
+      )}
+      <Text style={styles.sub}>to {q.data.drop_point.name}{phase ? ` · ${phase.replace(/_/g, ' ')}` : ''}</Text>
+
+      {/* 5-step status stepper */}
       <View style={styles.stepper}>
         {STEPS.map((label, i) => (
-          <View key={label} style={styles.stepRow}>
-            <View style={[styles.dot, i <= step && styles.dotOn]} />
-            <Text style={[styles.stepText, i <= step && styles.stepOn]}>{label}</Text>
+          <View key={label} style={{ flex: 1, gap: 6 }}>
+            <View style={[styles.bar, i < step ? styles.barDone : i === step ? styles.barNow : styles.barNext]} />
+            <Text style={[styles.stepText, i <= step && styles.stepOn]} numberOfLines={1}>{label}</Text>
           </View>
         ))}
       </View>
 
+      <View style={{ flex: 1 }} />
       {current === 'arrived' && (
         <Button label="Show collection code" onPress={() => router.push(`/orders/${id}/collect`)} />
       )}
@@ -114,19 +113,22 @@ export default function Track() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: '700', color: theme.colors.text },
-  sub: { color: theme.colors.text, opacity: 0.6, marginTop: 2 },
+  map: { height: 260, borderRadius: 20, backgroundColor: theme.colors.surfaceAlt, marginBottom: 18, justifyContent: 'center' },
+  dronePuck: { position: 'absolute', top: '45%' },
+  diamond: { width: 22, height: 22, borderRadius: 6, backgroundColor: theme.modes.drone, transform: [{ rotate: '45deg' }] },
+  diamondSm: { width: 14, height: 14, borderRadius: 4, backgroundColor: theme.modes.drone, transform: [{ rotate: '45deg' }] },
+  modeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  modeText: { fontFamily: theme.fonts.bold, fontSize: 15, color: theme.modes.drone },
+  live: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.colors.muted },
+  sub: { fontFamily: theme.fonts.regular, color: theme.colors.muted, marginTop: 2 },
   err: { color: theme.colors.error },
-  trackLine: { height: 6, backgroundColor: '#e3e8ef', borderRadius: 999, marginTop: 28, marginBottom: 28 },
-  trackFill: { height: 6, backgroundColor: theme.colors.primary, borderRadius: 999 },
-  drone: { position: 'absolute', top: -18, marginLeft: -12, fontSize: 22 },
-  etaBox: { alignItems: 'center', marginBottom: 24 },
-  etaBig: { fontSize: 40, fontWeight: '800', color: theme.colors.primary },
-  stepper: { gap: 14, marginBottom: 24 },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dot: { width: 14, height: 14, borderRadius: 999, backgroundColor: '#cbd5e1' },
-  dotOn: { backgroundColor: theme.colors.success },
-  stepText: { color: theme.colors.text, opacity: 0.5 },
-  stepOn: { opacity: 1, fontWeight: '600' },
-  simNote: { textAlign: 'center', color: theme.colors.text, opacity: 0.4, marginTop: 'auto', fontSize: 12 },
+  etaBig: { fontFamily: theme.fonts.headingX, fontSize: 34, color: theme.colors.ink, marginTop: 10 },
+  stepper: { flexDirection: 'row', gap: 5, marginTop: 24 },
+  bar: { height: 6, borderRadius: 3 },
+  barDone: { backgroundColor: theme.colors.success },
+  barNow: { backgroundColor: theme.modes.drone },
+  barNext: { backgroundColor: '#EFEAE1' },
+  stepText: { fontFamily: theme.fonts.semibold, fontSize: 11, color: theme.colors.muted },
+  stepOn: { color: theme.colors.ink },
+  simNote: { textAlign: 'center', color: theme.colors.muted, marginTop: 16, fontSize: 12 },
 });

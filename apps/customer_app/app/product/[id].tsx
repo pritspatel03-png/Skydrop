@@ -1,4 +1,5 @@
-import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { useState } from 'react';
+import { View, StyleSheet, ScrollView, ActivityIndicator, Pressable, Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,7 +23,8 @@ export default function Product() {
     enabled: !!id && !!hubId,
   });
 
-  const qty = cart.find((c) => c.product_id === id)?.qty ?? 0;
+  const inCart = cart.find((c) => c.product_id === id)?.qty ?? 0;
+  const [pick, setPick] = useState(1);
 
   if (isLoading || !hubId) {
     return (
@@ -48,7 +50,7 @@ export default function Product() {
       <ScrollView contentContainerStyle={styles.content}>
         <BackButton onPress={() => router.back()} />
         <View style={styles.image} />
-        <H1 style={{ fontSize: 24 }}>{p.name}</H1>
+        <H1 style={{ fontSize: 26 }}>{p.name}</H1>
         {p.pack_size ? <Caption>{p.pack_size}</Caption> : null}
         <Body style={{ fontWeight: '700', fontSize: 20 }}>
           {formatPaise(p.price_paise)}{' '}
@@ -79,15 +81,27 @@ export default function Product() {
 
       <View style={styles.footer}>
         {!p.in_stock ? (
-          <Button label="Out of stock" disabled />
-        ) : qty > 0 ? (
-          <View style={styles.stepper}>
-            <Button label="–" size="md" variant="secondary" onPress={() => setQty(p.id, qty - 1)} style={{ flex: 1 }} />
-            <Body style={{ fontWeight: '700', minWidth: 40, textAlign: 'center' }}>{qty}</Body>
-            <Button label="+" size="md" variant="secondary" disabled={qty >= cap} onPress={() => setQty(p.id, qty + 1)} style={{ flex: 1 }} />
-          </View>
+          <Button label="Out of stock" disabled style={{ flex: 1 }} />
         ) : (
-          <Button label="Add to cart" onPress={() => addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise })} />
+          <>
+            <View style={styles.stepper}>
+              <Pressable accessibilityLabel="Remove one" hitSlop={8} onPress={() => setPick((q) => Math.max(1, q - 1))} style={styles.stepBtn}>
+                <Text style={styles.stepTxt}>−</Text>
+              </Pressable>
+              <Text style={styles.stepCount}>{pick}</Text>
+              <Pressable accessibilityLabel="Add one" hitSlop={8} disabled={pick >= cap} onPress={() => setPick((q) => Math.min(cap, q + 1))} style={styles.stepBtn}>
+                <Text style={styles.stepTxt}>+</Text>
+              </Pressable>
+            </View>
+            <Button
+              label={inCart > 0 ? `Update · ${formatPaise(p.price_paise * pick)}` : `Add to cart · ${formatPaise(p.price_paise * pick)}`}
+              style={{ flex: 1 }}
+              onPress={() => {
+                if (inCart > 0) setQty(p.id, pick);
+                else addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise }, pick);
+              }}
+            />
+          </>
         )}
       </View>
     </Screen>
@@ -105,10 +119,19 @@ function Row({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 12, paddingBottom: 32 },
-  image: { height: 200, borderRadius: 18, backgroundColor: '#EFEAE1' },
+  image: { height: 230, borderRadius: 20, backgroundColor: theme.colors.surfaceAlt },
   mrp: { textDecorationLine: 'line-through', color: theme.colors.muted },
   rx: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EEEBFE', borderRadius: 12, padding: 12 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  footer: { padding: 20, paddingTop: 12 },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  footer: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 20, paddingTop: 12,
+    borderTopWidth: 1, borderTopColor: theme.colors.border, backgroundColor: theme.colors.surface,
+  },
+  stepper: {
+    flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: 24,
+    backgroundColor: theme.colors.accent, paddingHorizontal: 4,
+  },
+  stepBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  stepTxt: { fontFamily: theme.fonts.bold, fontSize: 22, color: theme.colors.ink },
+  stepCount: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.ink, minWidth: 22, textAlign: 'center' },
 });

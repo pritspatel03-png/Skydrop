@@ -91,11 +91,23 @@ export default function Checkout() {
 
         <Field label="Notes for the rider (optional)" value={notes} onChangeText={setNotes} placeholder="Call when near the gate" maxLength={200} multiline />
 
-        <Card style={{ gap: 6 }}>
-          <View style={styles.spaceBetween}>
-            <H2 style={{ fontSize: 16 }}>Payment</H2>
-            <Caption style={styles.testBadge}>Demo — no real money</Caption>
+        <H2 style={{ fontSize: 16 }}>Payment</H2>
+        <View style={styles.payCard}>
+          <View style={styles.radioOn}><View style={styles.radioDot} /></View>
+          <View style={{ flex: 1 }}>
+            <Body style={{ fontWeight: '700' }}>Demo payment (test)</Body>
+            <Caption style={{ marginTop: 4 }}>The order is marked paid right away so you can try the full flow.</Caption>
+            <Caption style={styles.testBadge}>Test mode – no real money</Caption>
           </View>
+        </View>
+        <View style={styles.cardSoon}>
+          <View style={styles.radioOff} />
+          <Body style={{ color: theme.colors.muted, flex: 1 }}>Card</Body>
+          <Caption style={styles.soonBadge}>Coming soon</Caption>
+        </View>
+
+        <Card style={{ gap: 6 }}>
+          <H2 style={{ fontSize: 16 }}>Order summary</H2>
           {quote ? (
             <>
               <Row label="Items" value={formatPaise(quote.subtotal_paise)} />
@@ -126,6 +138,7 @@ export default function Checkout() {
           loading={busy}
           onPress={place}
         />
+        <Caption style={{ textAlign: 'center', marginTop: 10 }}>Medicines are checked by a pharmacist before packing.</Caption>
       </View>
     </Screen>
   );
@@ -147,8 +160,14 @@ const styles = StyleSheet.create({
   kicker: { fontWeight: '600' },
   link: { color: theme.colors.primary, fontWeight: '600' },
   spaceBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  testBadge: { color: '#8A5300', backgroundColor: '#FFF1D6', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, fontWeight: '700', overflow: 'hidden' },
+  testBadge: { alignSelf: 'flex-start', marginTop: 8, color: '#8A5300', backgroundColor: '#FFF1D6', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 13, fontWeight: '700', overflow: 'hidden' },
   totalRow: { paddingTop: 6, borderTopWidth: 1, borderTopColor: '#E3DED4' },
+  payCard: { flexDirection: 'row', gap: 12, backgroundColor: theme.colors.surfaceAlt, borderWidth: 2, borderColor: theme.colors.primary, borderRadius: 20, padding: 14 },
+  radioOn: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.primary },
+  radioOff: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#D9D3C8' },
+  cardSoon: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F6F3EE', borderWidth: 1, borderColor: theme.colors.border, borderRadius: 20, padding: 14 },
+  soonBadge: { color: theme.colors.muted, backgroundColor: '#EFEAE1', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 13, fontWeight: '600', overflow: 'hidden' },
   errRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   footer: { padding: 20, paddingTop: 12 },
 });
