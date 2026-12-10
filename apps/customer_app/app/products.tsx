@@ -48,7 +48,7 @@ export default function Products() {
           renderItem={({ item }) => <ProductRow p={item} />}
           onEndReachedThreshold={0.4}
           onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
-          ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator color={theme.colors.primary} style={{ margin: 16 }} /> : null}
+          ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator color={theme.colors.primary} style={{ margin: 16 }} /> : undefined}
         />
       )}
 

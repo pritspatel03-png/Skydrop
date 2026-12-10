@@ -75,7 +75,7 @@ export default function Search() {
           renderItem={({ item }) => <ProductRow p={item} />}
           onEndReachedThreshold={0.4}
           onEndReached={() => results.hasNextPage && !results.isFetchingNextPage && results.fetchNextPage()}
-          ListFooterComponent={results.isFetchingNextPage ? <ActivityIndicator color={theme.colors.primary} style={{ margin: 16 }} /> : null}
+          ListFooterComponent={results.isFetchingNextPage ? <ActivityIndicator color={theme.colors.primary} style={{ margin: 16 }} /> : undefined}
         />
       )}
     </Screen>

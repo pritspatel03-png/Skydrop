@@ -81,7 +81,7 @@ export default function Orders() {
             </View>
           </Pressable>
         )}
-        ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : null}
+        ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator style={{ margin: 16 }} /> : undefined}
       />
     </Screen>
   );

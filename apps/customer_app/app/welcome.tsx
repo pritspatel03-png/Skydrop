@@ -1,8 +1,9 @@
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, H1, Body, Caption, Button, theme } from '@skydrop/ui-native';
 import { useAppStore, type Lang } from '../lib/store';
+import { useT } from '../lib/i18n';
 
 // C02 Welcome and language.
 const LANGS: { code: Lang; label: string }[] = [
@@ -14,12 +15,17 @@ const LANGS: { code: Lang; label: string }[] = [
 export default function Welcome() {
   const router = useRouter();
   const { lang, setLang } = useAppStore();
+  const t = useT();
 
   return (
     <Screen padded={false}>
-      <View style={styles.hero} />
+      <View style={styles.hero}>
+        <Text style={styles.kite}>🪁</Text>
+        <Text style={styles.brand}>SkyDrop</Text>
+        <Text style={styles.heroTagline}>{t('tagline')}</Text>
+      </View>
       <View style={styles.body}>
-        <H1>Choose your language</H1>
+        <H1>{t('chooseLanguage')}</H1>
         <View style={{ gap: 10 }}>
           {LANGS.map((l) => {
             const selected = lang === l.code;
@@ -39,17 +45,26 @@ export default function Welcome() {
             );
           })}
         </View>
-        <Caption>You can change this later in Profile.</Caption>
+        <Caption>{t('changeLater')}</Caption>
         <View style={{ flex: 1 }} />
-        <Button label="Continue" onPress={() => router.push('/login')} />
-        <Caption style={styles.terms}>Privacy and terms</Caption>
+        <Button label={t('continue')} onPress={() => router.push('/login')} />
+        <Caption style={styles.terms}>{t('privacyTerms')}</Caption>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { height: 300, backgroundColor: theme.colors.surfaceAlt },
+  hero: {
+    height: 300,
+    backgroundColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  kite: { fontSize: 72 },
+  brand: { fontSize: 36, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
+  heroTagline: { fontSize: 15, color: '#EAF2FB', textAlign: 'center' },
   body: { flex: 1, padding: 20, gap: 14 },
   option: {
     height: 72,

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { theme } from './theme';
 
@@ -11,7 +11,7 @@ export interface OtpInputProps {
 
 // Six-box code entry. One digit per box with auto-advance and backspace-to-prev.
 export function OtpInput({ value, onChange, length = 6, error = false }: OtpInputProps) {
-  const refs = useRef<(TextInput | null)[]>([]);
+  const refs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
   const digits = Array.from({ length }, (_, i) => value[i] ?? '');
 
   const setDigit = (i: number, char: string) => {

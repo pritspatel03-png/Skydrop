@@ -5,10 +5,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen, H1, Body, Caption, Button, OtpInput, BackButton, theme } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import { requestOtp, verifyOtp } from '../lib/auth';
+import { useT } from '../lib/i18n';
 
 // C04 Enter code -> POST /auth/otp/verify.
 export default function Verify() {
   const router = useRouter();
+  const t = useT();
   const params = useLocalSearchParams<{ request_id: string; phone: string; resend_after: string; dev_otp: string }>();
   const phone = params.phone ?? '';
 
@@ -36,12 +38,12 @@ export default function Verify() {
       if (e instanceof ApiError) {
         if (e.code === 'INVALID_OTP') {
           const left = (e.details?.attempts_left as number | undefined) ?? 0;
-          setError(`Wrong code, ${left} ${left === 1 ? 'try' : 'tries'} left`);
-        } else if (e.code === 'OTP_EXPIRED') setError('That code expired. Request a new one.');
-        else if (e.code === 'TOO_MANY_ATTEMPTS') setError('Too many wrong tries. Request a new code.');
-        else if (e.code === 'OTP_ALREADY_USED') setError('That code was already used. Request a new one.');
+          setError(t('wrongCode', { n: left }));
+        } else if (e.code === 'OTP_EXPIRED') setError(t('expired'));
+        else if (e.code === 'TOO_MANY_ATTEMPTS') setError(t('tooMany'));
+        else if (e.code === 'OTP_ALREADY_USED') setError(t('alreadyUsed'));
         else setError(e.message);
-      } else setError('Could not verify. Please try again.');
+      } else setError(t('couldNotVerify'));
     } finally {
       setBusy(false);
     }
@@ -64,20 +66,20 @@ export default function Verify() {
     <Screen>
       <View style={{ gap: 14 }}>
         <BackButton onPress={() => router.back()} />
-        <H1>Enter the code</H1>
+        <H1>{t('enterCode')}</H1>
         <Body style={{ color: theme.colors.muted }}>
-          Sent to {phone}{'  '}
+          {t('sentTo', { phone })}{'  '}
           <Caption style={styles.edit} onPress={() => router.back()}>
-            Edit
+            {t('edit')}
           </Caption>
         </Body>
         {devOtp ? (
           <View style={styles.devBanner}>
             <Ionicons name="construct-outline" size={16} color="#7a5b00" />
-            <Caption style={styles.devText}>Dev code: {devOtp}</Caption>
+            <Caption style={styles.devText}>{t('devCode', { code: devOtp })}</Caption>
           </View>
         ) : null}
-        <Caption style={styles.label}>6-digit code</Caption>
+        <Caption style={styles.label}>{t('sixDigit')}</Caption>
         <OtpInput
           value={code}
           onChange={(c) => {
@@ -95,7 +97,7 @@ export default function Verify() {
           <View style={styles.hintRow}>
             <Ionicons name="time-outline" size={18} color={theme.colors.primary} />
             <Caption>
-              {seconds > 0 ? `Resend code in 0:${String(seconds).padStart(2, '0')}` : 'You can resend now'}
+              {seconds > 0 ? t('resendIn', { time: `0:${String(seconds).padStart(2, '0')}` }) : t('canResendNow')}
             </Caption>
           </View>
         )}
@@ -104,10 +106,10 @@ export default function Verify() {
       <View style={{ gap: 10, paddingBottom: 12 }}>
         {seconds <= 0 ? (
           <Pressable onPress={resend}>
-            <Caption style={styles.resend}>Didn&apos;t get the code? Resend</Caption>
+            <Caption style={styles.resend}>{t('didntGet')}</Caption>
           </Pressable>
         ) : null}
-        <Button label={busy ? 'Verifying…' : 'Verify'} disabled={code.length < 6 || busy} loading={busy} onPress={verify} />
+        <Button label={busy ? t('verifying') : t('verify')} disabled={code.length < 6 || busy} loading={busy} onPress={verify} />
       </View>
     </Screen>
   );

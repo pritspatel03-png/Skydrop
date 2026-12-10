@@ -1,26 +1,36 @@
 import { useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Pressable, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, H1, Body, Caption, Button, Field, BackButton, theme } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import { requestOtp } from '../lib/auth';
+import { useT } from '../lib/i18n';
+
+// Allowed countries (matches the API's ALLOWED_PHONE_PREFIXES). The picker only
+// shows when there is more than one.
+const COUNTRIES = [
+  { cc: '+91', flag: '🇮🇳', label: 'India', placeholder: '98250 12345', re: /^[6-9]\d{9}$/ },
+  { cc: '+1', flag: '🇨🇦', label: 'Canada', placeholder: '514 555 0123', re: /^\d{10}$/ },
+];
 
 // C03 Enter mobile number -> POST /auth/otp/request.
 export default function Phone() {
   const router = useRouter();
+  const t = useT();
+  const [country, setCountry] = useState(COUNTRIES[0]);
   const [phone, setPhone] = useState('');
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const digits = phone.replace(/\D/g, '');
-  const valid = /^[6-9]\d{9}$/.test(digits);
+  const valid = country.re.test(digits);
 
   const send = async () => {
     setError(null);
     setBusy(true);
     try {
-      const full = `+91${digits}`;
+      const full = `${country.cc}${digits}`;
       const r = await requestOtp(full);
       router.push({
         pathname: '/verify',
@@ -30,9 +40,9 @@ export default function Phone() {
       setError(
         e instanceof ApiError
           ? e.code === 'INVALID_PHONE'
-            ? 'Enter a valid Indian mobile number.'
+            ? t('invalidPhone')
             : e.message
-          : 'Could not send the code. Please try again.',
+          : t('couldNotSend'),
       );
     } finally {
       setBusy(false);
@@ -43,24 +53,40 @@ export default function Phone() {
     <Screen>
       <View style={{ gap: 16 }}>
         <BackButton onPress={() => router.back()} />
-        <H1>Enter your mobile number</H1>
-        <Body style={{ color: theme.colors.muted }}>
-          We will send a 6-digit code by SMS. No password needed.
-        </Body>
+        <H1>{t('enterMobile')}</H1>
+        <Body style={{ color: theme.colors.muted }}>{t('sendCodeInfo')}</Body>
+        {COUNTRIES.length > 1 ? (
+          <View style={styles.countryRow}>
+            {COUNTRIES.map((c) => {
+              const on = c.cc === country.cc;
+              return (
+                <Pressable
+                  key={c.cc}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => { setCountry(c); setPhone(''); setError(null); }}
+                  style={[styles.countryChip, on && styles.countryChipOn]}
+                >
+                  <Text style={styles.countryText}>{c.flag} {c.label} {c.cc}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
         <Field
-          label="Mobile number"
+          label={t('mobileNumber')}
           value={phone}
           onChangeText={setPhone}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           focused={focused}
           keyboardType="phone-pad"
-          placeholder="98250 12345"
-          left={<Caption style={styles.cc}>+91</Caption>}
+          placeholder={country.placeholder}
+          left={<Caption style={styles.cc}>{country.cc}</Caption>}
           hint={
             <>
               <Ionicons name="lock-closed-outline" size={16} color={theme.colors.muted} />
-              <Caption>We never share your number.</Caption>
+              <Caption>{t('neverShare')}</Caption>
             </>
           }
         />
@@ -73,8 +99,8 @@ export default function Phone() {
       </View>
       <View style={{ flex: 1 }} />
       <View style={{ gap: 10, paddingBottom: 12 }}>
-        <Button label={busy ? 'Sending…' : 'Send code'} disabled={!valid || busy} loading={busy} onPress={send} />
-        <Caption style={styles.help}>Need help?</Caption>
+        <Button label={busy ? t('sending') : t('sendCode')} disabled={!valid || busy} loading={busy} onPress={send} />
+        <Caption style={styles.help}>{t('needHelp')}</Caption>
       </View>
     </Screen>
   );
@@ -94,4 +120,17 @@ const styles = StyleSheet.create({
   },
   errRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   help: { textAlign: 'center', color: theme.colors.primary },
+  countryRow: { flexDirection: 'row', gap: 10 },
+  countryChip: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#E3DED4',
+    backgroundColor: theme.colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countryChipOn: { borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: theme.colors.surfaceAlt },
+  countryText: { fontSize: 15, fontWeight: '600', color: theme.colors.ink },
 });
