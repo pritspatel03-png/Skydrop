@@ -41,7 +41,7 @@ const VN_BASE = 'https://cpaas.messagecentral.com';
 const TIMEOUT_MS = 8000;
 let vnToken: { value: string; expiresAt: number } | null = null;
 
-async function vnFetch(url: string, init: RequestInit): Promise<{ status: number; body: Record<string, unknown> }> {
+async function fetchJson(url: string, init: RequestInit, label: string): Promise<{ status: number; body: Record<string, unknown> }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -54,11 +54,12 @@ async function vnFetch(url: string, init: RequestInit): Promise<{ status: number
     }
     return { status: res.status, body };
   } catch (err) {
-    throw new AppError(502, 'SMS_PROVIDER_ERROR', 'VerifyNow unreachable', { cause: String((err as Error).message ?? err) });
+    throw new AppError(502, 'SMS_PROVIDER_ERROR', `${label} unreachable`, { cause: String((err as Error).message ?? err) });
   } finally {
     clearTimeout(timer);
   }
 }
+const vnFetch = (url: string, init: RequestInit) => fetchJson(url, init, 'VerifyNow');
 
 async function vnToken_(): Promise<string> {
   if (vnToken && vnToken.expiresAt > Date.now()) return vnToken.value;
@@ -122,14 +123,51 @@ const verifyNowProvider: RemoteOtpProvider = {
   },
 };
 
+// --- Twilio Verify (v2) ------------------------------------------------------
+// Provider generates + checks the code. Start: POST /Verifications (To, Channel);
+// stores the returned VE... sid as our verificationId. Check: POST /VerificationCheck
+// (VerificationSid, Code). Twilio deletes the sid once expired/approved/max-attempts,
+// so a later check returns 404 -> we map that to 'expired'.
+const TW_BASE = 'https://verify.twilio.com/v2';
+const twHeaders = () => ({
+  Authorization: 'Basic ' + Buffer.from(`${config.TWILIO_ACCOUNT_SID}:${config.TWILIO_AUTH_TOKEN}`).toString('base64'),
+  'content-type': 'application/x-www-form-urlencoded',
+  accept: 'application/json',
+});
+
+const twilioVerifyProvider: RemoteOtpProvider = {
+  kind: 'remote',
+  async start(phone) {
+    const svc = config.TWILIO_VERIFY_SERVICE_SID;
+    const body = new URLSearchParams({ To: phone.e164, Channel: 'sms' });
+    const { status, body: res } = await fetchJson(`${TW_BASE}/Services/${svc}/Verifications`, { method: 'POST', headers: twHeaders(), body }, 'Twilio');
+    const sid = res.sid != null ? String(res.sid) : undefined;
+    if ((status !== 200 && status !== 201) || !sid) {
+      throw new AppError(502, 'SMS_PROVIDER_ERROR', 'Twilio send failed');
+    }
+    return { verificationId: sid };
+  },
+  async check(verificationId, code) {
+    const svc = config.TWILIO_VERIFY_SERVICE_SID;
+    const body = new URLSearchParams({ VerificationSid: verificationId, Code: code });
+    const { status, body: res } = await fetchJson(`${TW_BASE}/Services/${svc}/VerificationCheck`, { method: 'POST', headers: twHeaders(), body }, 'Twilio');
+    if (status === 404) return 'expired'; // sid deleted: expired, already approved, or max attempts
+    if (status === 200) {
+      const s = res.status as string | undefined;
+      if (s === 'approved') return 'ok';
+      if (s === 'max_attempts_reached') return 'expired';
+      if (s === 'pending') return 'wrong';
+    }
+    throw new AppError(502, 'SMS_PROVIDER_ERROR', `Twilio validate failed (status ${status})`);
+  },
+};
+
 export function getOtpProvider(): OtpProvider {
   switch (config.SMS_PROVIDER) {
     case 'verifynow':
       return verifyNowProvider;
     case 'twilio_verify':
-      // shortcut: Twilio Verify not wired (India launch uses VerifyNow). Same
-      // RemoteOtpProvider shape; add start()/check() against the Verify API when needed.
-      return notConfigured('twilio_verify');
+      return twilioVerifyProvider;
     case 'msg91':
       return notConfigured('msg91');
     default:
