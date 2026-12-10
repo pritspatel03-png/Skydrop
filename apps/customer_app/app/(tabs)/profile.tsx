@@ -30,7 +30,7 @@ export default function Profile() {
   const signOut = async () => {
     setBusy(true);
     await logout();
-    router.replace('/welcome');
+    router.replace('/login');
   };
 
   return (
