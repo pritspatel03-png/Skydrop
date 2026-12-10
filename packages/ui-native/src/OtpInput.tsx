@@ -1,5 +1,5 @@
 import { useRef, type ComponentRef } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { theme } from './theme';
 
 export interface OtpInputProps {
@@ -9,50 +9,45 @@ export interface OtpInputProps {
   error?: boolean;
 }
 
-// Six-box code entry. One digit per box with auto-advance and backspace-to-prev.
+// One hidden full-length input (so paste and SMS autofill deliver the whole code)
+// rendered behind the visual digit boxes. Tapping anywhere focuses the input.
 export function OtpInput({ value, onChange, length = 6, error = false }: OtpInputProps) {
-  const refs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const digits = Array.from({ length }, (_, i) => value[i] ?? '');
-
-  const setDigit = (i: number, char: string) => {
-    const d = char.replace(/\D/g, '').slice(-1);
-    const next = digits.slice();
-    next[i] = d;
-    onChange(next.join('').slice(0, length));
-    if (d && i < length - 1) refs.current[i + 1]?.focus();
-  };
+  const focus = () => inputRef.current?.focus();
 
   return (
-    <View style={styles.row}>
-      {digits.map((d, i) => {
-        const active = i === value.length;
-        return (
-          <TextInput
-            key={i}
-            ref={(r) => {
-              refs.current[i] = r;
-            }}
-            value={d}
-            onChangeText={(t) => setDigit(i, t)}
-            onKeyPress={({ nativeEvent }) => {
-              if (nativeEvent.key === 'Backspace' && !digits[i] && i > 0) refs.current[i - 1]?.focus();
-            }}
-            keyboardType="number-pad"
-            maxLength={1}
-            accessibilityLabel={`Digit ${i + 1}`}
-            style={[
-              styles.box,
-              active && styles.boxActive,
-              error && styles.boxError,
-            ]}
-          />
-        );
-      })}
-    </View>
+    <Pressable style={styles.wrap} onPress={focus}>
+      <View style={styles.row} pointerEvents="none">
+        {digits.map((d, i) => {
+          const active = i === Math.min(value.length, length - 1);
+          return (
+            <View key={i} style={[styles.box, active && styles.boxActive, error && styles.boxError]}>
+              <Text style={styles.digit}>{d}</Text>
+            </View>
+          );
+        })}
+      </View>
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, length))}
+        keyboardType="number-pad"
+        maxLength={length}
+        autoComplete="sms-otp"
+        textContentType="oneTimeCode"
+        importantForAutofill="yes"
+        autoFocus
+        caretHidden
+        accessibilityLabel="One-time code"
+        style={styles.overlay}
+      />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: { position: 'relative' },
   row: { flexDirection: 'row', gap: 8 },
   box: {
     width: 50,
@@ -61,11 +56,12 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#E3DED4',
     backgroundColor: theme.colors.surface,
-    textAlign: 'center',
-    fontSize: 26,
-    fontWeight: '700',
-    color: theme.colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  digit: { fontSize: 26, fontWeight: '700', color: theme.colors.ink },
   boxActive: { borderWidth: 2, borderColor: theme.colors.primary },
   boxError: { borderColor: theme.colors.error },
+  // Full-cover, invisible: receives taps, paste and autofill.
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0, color: 'transparent' },
 });
