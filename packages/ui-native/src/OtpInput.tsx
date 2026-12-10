@@ -62,6 +62,15 @@ const styles = StyleSheet.create({
   digit: { fontSize: 26, fontWeight: '700', color: theme.colors.ink },
   boxActive: { borderWidth: 2, borderColor: theme.colors.primary },
   boxError: { borderColor: theme.colors.error },
-  // Full-cover, invisible: receives taps, paste and autofill.
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0, color: 'transparent' },
+  // Full-cover input: transparent text/caret (boxes behind show the digits) but
+  // kept at opacity 1 — Android can ignore typing on an opacity-0 TextInput.
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    color: 'transparent',
+    backgroundColor: 'transparent',
+  },
 });
