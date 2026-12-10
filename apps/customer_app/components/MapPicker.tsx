@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 interface Props {
@@ -40,6 +41,16 @@ export function MapPicker({ lat, lng, onCenterChange }: Props) {
       source={{ html }}
       originWhitelist={['*']}
       javaScriptEnabled
+      domStorageEnabled
+      mixedContentMode="always"
+      startInLoadingState
+      renderLoading={() => (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator size="large" color="#4C6EF5" />
+        </View>
+      )}
+      onError={(e) => console.log('[MapPicker] load error', e.nativeEvent)}
+      onHttpError={(e) => console.log('[MapPicker] http error', e.nativeEvent.statusCode)}
       onMessage={(e) => {
         const now = Date.now();
         if (now - last.current < 150) return; // coalesce bursts
