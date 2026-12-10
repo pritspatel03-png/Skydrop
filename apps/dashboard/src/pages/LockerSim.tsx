@@ -37,12 +37,13 @@ export function LockerSim() {
   }
 
   return (
-    <div className="flex h-full items-center justify-center bg-background">
-      <div className="w-96 rounded-card bg-white p-6 shadow-lg">
-        <h1 className="text-center text-xl font-bold">Locker</h1>
-        <p className="text-center text-sm text-text/50">Demo handoff — enter the customer's code</p>
+    <div className="flex h-full items-center justify-center bg-d-bg">
+      <div className="w-96 rounded-card border border-d-line bg-d-panel p-6 shadow-lg">
+        <p className="text-center text-[12px] font-bold uppercase tracking-wide text-d-packing">Demo only · /demo/locker</p>
+        <h1 className="mt-1 text-center font-head text-xl font-bold text-d-text">Locker simulator</h1>
+        <p className="text-center text-sm text-d-muted">Enter the customer's collection code</p>
 
-        <select className="mt-4 w-full rounded-button border px-3 py-2" value={dp} onChange={(e) => setDp(e.target.value)}>
+        <select className="mt-4 w-full rounded-button border border-d-line bg-d-raised px-3 py-2 text-d-text" value={dp} onChange={(e) => setDp(e.target.value)}>
           <option value="">Choose drop point…</option>
           {dps.data?.items.map((p) => (
             <option key={p.id} value={p.id}>
@@ -52,7 +53,7 @@ export function LockerSim() {
         </select>
 
         <input
-          className="mt-4 w-full rounded-button border py-3 text-center text-3xl font-mono tracking-[0.3em]"
+          className="mt-4 w-full rounded-button border border-d-line bg-d-raised py-3 text-center text-3xl font-mono tracking-[0.3em] text-d-text"
           value={otp}
           onChange={(e) => setOtp(e.target.value)}
           placeholder="----"
@@ -63,7 +64,7 @@ export function LockerSim() {
             <button
               key={k}
               onClick={() => setOtp((v) => (k === 'C' ? '' : k === '⌫' ? v.slice(0, -1) : (v + k).slice(0, 8)))}
-              className="rounded-button border py-3 text-lg hover:bg-background"
+              className="rounded-button border border-d-line bg-d-raised py-3 text-lg text-d-text hover:bg-white/5"
             >
               {k}
             </button>
@@ -73,13 +74,13 @@ export function LockerSim() {
         <button
           onClick={open}
           disabled={busy || !dp || otp.length < 4}
-          className="mt-4 w-full rounded-button bg-accent py-3 text-lg font-bold text-text disabled:opacity-40"
+          className="mt-4 w-full rounded-button bg-d-marigold py-3 text-lg font-bold text-ink disabled:opacity-40"
         >
           Open
         </button>
 
         {result && (
-          <div className={`mt-4 rounded-card p-4 text-center font-semibold ${result.ok ? 'bg-success/20 text-success' : 'bg-error/20 text-error'}`}>
+          <div className={`mt-4 rounded-card p-4 text-center font-semibold ${result.ok ? 'bg-d-deliveredBg text-d-delivered' : 'bg-d-holdBg text-d-hold'}`}>
             {result.ok ? '✓ ' : '✕ '}
             {result.text}
           </div>

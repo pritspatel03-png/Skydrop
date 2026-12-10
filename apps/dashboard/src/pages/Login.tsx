@@ -54,51 +54,52 @@ export function Login() {
   }
 
   return (
-    <div className="flex h-full items-center justify-center bg-background">
-      <div className="w-80 rounded-card bg-white p-6 shadow">
-        <h1 className="text-xl font-bold text-primary">SkyDrop Ops</h1>
-        <p className="mt-1 text-sm text-text/60">Dispatchers and admins only.</p>
+    <div className="flex h-full items-center justify-center bg-d-bg">
+      <div className="w-96 rounded-card border border-d-line bg-d-panel p-7 shadow-lg">
+        <h1 className="font-head text-base font-extrabold text-d-text">SkyDrop Ops</h1>
 
         {!requestId ? (
-          <form onSubmit={sendOtp} className="mt-4 space-y-3">
-            <label className="block text-sm font-medium">Phone</label>
+          <form onSubmit={sendOtp} className="mt-5 space-y-3">
+            <p className="text-[12px] font-bold uppercase tracking-wide text-d-muted">Step 1 · Phone</p>
+            <h2 className="font-head text-2xl font-bold text-d-text">Sign in to the dashboard</h2>
+            <p className="text-sm text-d-muted">For dispatchers and admins. We'll send a 6-digit code.</p>
+            <label className="block pt-1 text-sm font-semibold text-d-text">Staff mobile number</label>
             <input
-              className="w-full rounded-button border px-3 py-2"
+              className="w-full rounded-button border border-d-line bg-d-raised px-3 py-3 text-d-text placeholder:text-d-muted/60 focus:border-d-link focus:outline-none"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+919812345678"
+              placeholder="+91 98250 12345"
               autoFocus
             />
-            <button disabled={busy} className="w-full rounded-button bg-primary py-2 font-semibold text-white disabled:opacity-50">
+            {error && <p className="text-sm font-semibold text-d-hold">{error}</p>}
+            <button disabled={busy} className="w-full rounded-button bg-d-marigold py-3 font-bold text-ink disabled:opacity-50">
               {busy ? 'Sending…' : 'Send code'}
             </button>
           </form>
         ) : (
-          <form onSubmit={verify} className="mt-4 space-y-3">
+          <form onSubmit={verify} className="mt-5 space-y-3">
+            <p className="text-[12px] font-bold uppercase tracking-wide text-d-muted">Step 2 · Code</p>
+            <h2 className="font-head text-2xl font-bold text-d-text">Enter the code</h2>
+            <p className="text-sm text-d-muted">
+              Sent to {phone} · <button type="button" className="text-d-link" onClick={() => setRequestId(null)}>Change</button>
+            </p>
             {devOtp && (
-              <div className="rounded border border-warning/40 bg-warning/10 p-2 text-sm">
-                Dev OTP: <span className="font-mono font-bold">{devOtp}</span>
-              </div>
+              <p className="text-sm font-semibold text-d-packing">Dev mode · your code is <span className="font-mono">{devOtp}</span></p>
             )}
-            <label className="block text-sm font-medium">Enter code</label>
             <input
-              className="w-full rounded-button border px-3 py-2 tracking-widest"
+              className="w-full rounded-button border border-d-line bg-d-raised px-3 py-3 text-center text-xl tracking-[0.4em] text-d-text focus:border-d-link focus:outline-none"
               value={otp}
               onChange={(e) => setOtp(e.target.value)}
-              placeholder="6-digit code"
+              placeholder="------"
               inputMode="numeric"
               autoFocus
             />
-            <button disabled={busy} className="w-full rounded-button bg-primary py-2 font-semibold text-white disabled:opacity-50">
-              {busy ? 'Verifying…' : 'Verify'}
-            </button>
-            <button type="button" className="w-full text-sm text-text/60" onClick={() => setRequestId(null)}>
-              Use a different number
+            {error && <p className="text-sm font-semibold text-d-hold">{error}</p>}
+            <button disabled={busy} className="w-full rounded-button bg-d-marigold py-3 font-bold text-ink disabled:opacity-50">
+              {busy ? 'Verifying…' : 'Verify and sign in'}
             </button>
           </form>
         )}
-
-        {error && <p className="mt-3 text-sm text-error">{error}</p>}
       </div>
     </div>
   );

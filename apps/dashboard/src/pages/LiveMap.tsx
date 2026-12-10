@@ -171,19 +171,19 @@ export function LiveMap() {
     <div className="relative h-full w-full">
       <div ref={ref} data-testid="live-map" className="h-full w-full" />
       {selected && (
-        <div className="absolute right-3 top-3 w-64 rounded-card bg-white p-4 shadow-lg">
+        <div className="absolute right-3 top-3 w-64 rounded-card border border-d-line bg-d-panel p-4 shadow-lg">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold">{selected.id}</h2>
-            <button className="text-text/50" onClick={() => setSelected(null)}>
+            <h2 className="font-head font-bold text-d-text">{selected.id}</h2>
+            <button className="text-d-muted" onClick={() => setSelected(null)}>
               ✕
             </button>
           </div>
           <div className="mt-2 space-y-1 text-sm">
             <Row label="Phase" value={selected.phase ?? selected.status ?? '—'} />
             <div>
-              <div className="text-text/50">Battery</div>
-              <div className="h-2 w-full rounded bg-background">
-                <div className="h-2 rounded bg-success" style={{ width: `${selected.battery ?? 0}%` }} />
+              <div className="text-d-muted">Battery</div>
+              <div className="h-2 w-full rounded bg-d-raised">
+                <div className="h-2 rounded bg-d-delivered" style={{ width: `${selected.battery ?? 0}%` }} />
               </div>
             </div>
             <Row label="Speed" value={selected.speed != null ? `${selected.speed.toFixed(1)} m/s` : '—'} />
@@ -191,7 +191,7 @@ export function LiveMap() {
             <Row label="Order" value={selected.order ?? '—'} />
             <Row label="ETA" value={selected.eta_s != null ? `${Math.ceil(selected.eta_s / 60)} min` : '—'} />
           </div>
-          <p className="mt-3 text-[11px] text-text/40">Simulated data</p>
+          <p className="mt-3 text-[11px] text-d-muted/70">Simulated data</p>
         </div>
       )}
     </div>
@@ -201,8 +201,8 @@ export function LiveMap() {
 function Row({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex justify-between">
-      <span className="text-text/50">{label}</span>
-      <span className="font-medium">{value}</span>
+      <span className="text-d-muted">{label}</span>
+      <span className="font-medium text-d-text">{value}</span>
     </div>
   );
 }

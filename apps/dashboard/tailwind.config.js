@@ -9,13 +9,14 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      colors: tokens.colors,
+      colors: { ...tokens.colors, d: tokens.dashboard },
       borderRadius: {
         card: `${tokens.radius.card}px`,
         button: `${tokens.radius.button}px`,
       },
       fontFamily: {
-        sans: [tokens.font.family, 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        head: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
       },
     },
   },

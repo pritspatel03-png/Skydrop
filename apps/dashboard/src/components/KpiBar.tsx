@@ -6,8 +6,8 @@ import { useWs } from '../lib/useWs';
 function Kpi({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col">
-      <span className="text-lg font-bold leading-none text-text">{value}</span>
-      <span className="text-[11px] uppercase tracking-wide text-text/50">{label}</span>
+      <span className="text-[11px] text-d-muted">{label}</span>
+      <span className="text-xl font-bold leading-tight text-d-text">{value}</span>
     </div>
   );
 }
@@ -23,10 +23,11 @@ export function KpiBar() {
   // Faster refresh: refetch when ops channel reports a status/kpi change.
   useWs(['ops'], () => q.refetch());
 
-  if (!q.data) return <div className="flex-1 text-sm text-text/40">Loading KPIs…</div>;
+  if (!q.data) return <div className="flex-1 text-sm text-d-muted">Loading KPIs…</div>;
   const k = q.data;
   return (
     <div className="flex flex-1 items-center gap-6">
+      <span className="font-head text-lg font-bold">Live ops</span>
       <Kpi label="Orders today" value={k.orders_total} />
       <Kpi label="Delivered" value={k.delivered} />
       <Kpi label="In flight" value={k.drones_in_flight} />

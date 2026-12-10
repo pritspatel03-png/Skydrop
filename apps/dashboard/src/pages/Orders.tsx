@@ -7,10 +7,10 @@ import { useWs } from '../lib/useWs';
 
 const STATUSES = ['placed', 'paid', 'accepted', 'packing', 'ready', 'in_flight', 'arrived', 'delivered', 'cancelled', 'failed', 'on_hold'];
 const STATUS_COLOR: Record<string, string> = {
-  placed: 'bg-text/10', paid: 'bg-primary/15 text-primary', accepted: 'bg-primary/15 text-primary',
-  packing: 'bg-warning/20 text-warning', ready: 'bg-warning/20 text-warning', in_flight: 'bg-primary/20 text-primary',
-  arrived: 'bg-accent/20 text-accent', delivered: 'bg-success/20 text-success', cancelled: 'bg-text/10',
-  failed: 'bg-error/20 text-error', on_hold: 'bg-error/20 text-error',
+  placed: 'bg-d-placedBg text-d-placed', paid: 'bg-d-placedBg text-d-placed', accepted: 'bg-d-placedBg text-d-placed',
+  packing: 'bg-d-packingBg text-d-packing', ready: 'bg-d-packingBg text-d-packing', in_flight: 'bg-d-flightBg text-d-flight',
+  arrived: 'bg-d-deliveredBg text-d-delivered', delivered: 'bg-d-deliveredBg text-d-delivered', cancelled: 'bg-d-raised text-d-muted',
+  failed: 'bg-d-holdBg text-d-hold', on_hold: 'bg-d-holdBg text-d-hold',
 };
 
 export function Orders() {
@@ -66,18 +66,18 @@ export function Orders() {
             <button
               key={s}
               onClick={() => toggleStatus(s)}
-              className={`rounded-full px-2 py-1 text-xs ${selected.has(s) ? 'ring-2 ring-primary' : ''} ${STATUS_COLOR[s] ?? 'bg-text/10'}`}
+              className={`rounded-full px-2 py-1 text-xs ${selected.has(s) ? 'ring-2 ring-d-marigold' : ''} ${STATUS_COLOR[s] ?? 'bg-d-raised text-d-muted'}`}
             >
               {s} {counts[s] != null ? `(${counts[s]})` : ''}
             </button>
           ))}
-          <input className="ml-auto rounded-button border px-2 py-1 text-sm" placeholder="order id / phone last 4" defaultValue={q} onBlur={(e) => setParam('q', e.target.value.trim())} />
-          <input type="date" className="rounded-button border px-2 py-1 text-sm" value={from.slice(0, 10)} onChange={(e) => setParam('from', e.target.value ? `${e.target.value}T00:00:00Z` : '')} />
-          <input type="date" className="rounded-button border px-2 py-1 text-sm" value={to.slice(0, 10)} onChange={(e) => setParam('to', e.target.value ? `${e.target.value}T23:59:59Z` : '')} />
+          <input className="ml-auto rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text placeholder:text-d-muted/60" placeholder="order id / phone last 4" defaultValue={q} onBlur={(e) => setParam('q', e.target.value.trim())} />
+          <input type="date" className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text" value={from.slice(0, 10)} onChange={(e) => setParam('from', e.target.value ? `${e.target.value}T00:00:00Z` : '')} />
+          <input type="date" className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text" value={to.slice(0, 10)} onChange={(e) => setParam('to', e.target.value ? `${e.target.value}T23:59:59Z` : '')} />
         </div>
 
         <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase text-text/50">
+          <thead className="text-xs uppercase text-d-muted">
             <tr>
               {['Order', 'Created', 'Age', 'Status', 'Pri', 'Hub', 'Drop point', 'Weight', 'Drone', 'ETA', 'Hold'].map((h) => (
                 <th key={h} className="px-2 py-1">{h}</th>
@@ -86,7 +86,7 @@ export function Orders() {
           </thead>
           <tbody>
             {query.data?.items.map((o: OpsOrder) => (
-              <tr key={o.id} className="cursor-pointer border-t hover:bg-white" onClick={() => setOpenId(o.id)}>
+              <tr key={o.id} className="cursor-pointer border-t border-d-rowLine hover:bg-white/5" onClick={() => setOpenId(o.id)}>
                 <td className="px-2 py-1 font-mono text-xs">{o.id}</td>
                 <td className="px-2 py-1">{new Date(o.created_at).toLocaleTimeString()}</td>
                 <td className="px-2 py-1">{o.age_min}m</td>
@@ -97,12 +97,12 @@ export function Orders() {
                 <td className="px-2 py-1">{o.total_weight_g} g</td>
                 <td className="px-2 py-1 font-mono text-xs">{o.drone_id ?? '—'}</td>
                 <td className="px-2 py-1">{o.eta_at ? new Date(o.eta_at).toLocaleTimeString() : '—'}</td>
-                <td className="px-2 py-1 text-error">{o.hold_reason ?? ''}</td>
+                <td className="px-2 py-1 text-d-hold">{o.hold_reason ?? ''}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {query.data && query.data.items.length === 0 && <p className="mt-6 text-center text-text/50">No orders match these filters.</p>}
+        {query.data && query.data.items.length === 0 && <p className="mt-6 text-center text-d-muted">No orders match these filters.</p>}
       </div>
 
       {openId && <OrderDrawer id={openId} onClose={() => setOpenId(null)} />}
@@ -114,19 +114,19 @@ function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) });
   const timeline = useQuery({ queryKey: ['timeline', id], queryFn: () => getTimeline(id) });
   return (
-    <div className="w-96 overflow-auto border-l bg-white p-4">
+    <div className="w-96 overflow-auto border-l border-d-line bg-d-panel p-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-mono text-sm font-bold">{id}</h2>
-        <button className="text-text/50" onClick={onClose}>✕</button>
+        <h2 className="font-mono text-sm font-bold text-d-text">{id}</h2>
+        <button className="text-d-muted" onClick={onClose}>✕</button>
       </div>
-      {order.data && <p className="mt-1 text-sm">{order.data.status_label}</p>}
-      <h3 className="mt-4 text-xs uppercase text-text/50">Timeline</h3>
+      {order.data && <p className="mt-1 text-sm text-d-text">{order.data.status_label}</p>}
+      <h3 className="mt-4 text-xs uppercase text-d-muted">Timeline</h3>
       <ol className="mt-2 space-y-2">
         {timeline.data?.items.map((e, i) => (
-          <li key={i} className="text-sm">
+          <li key={i} className="text-sm text-d-text">
             <span className="font-medium">{e.status}</span>
-            <span className="ml-2 text-text/50">{new Date(e.at).toLocaleString()}</span>
-            {e.note && <div className="text-xs text-text/50">{e.note}</div>}
+            <span className="ml-2 text-d-muted">{new Date(e.at).toLocaleString()}</span>
+            {e.note && <div className="text-xs text-d-muted">{e.note}</div>}
           </li>
         ))}
       </ol>

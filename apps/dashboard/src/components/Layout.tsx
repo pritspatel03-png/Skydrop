@@ -10,14 +10,14 @@ export function Layout() {
   const setHub = useAuth((s) => s.setHub);
 
   return (
-    <div className="flex h-full bg-background text-text">
+    <div className="flex h-full bg-d-bg text-d-text">
       <Sidebar />
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="flex items-center justify-between gap-4 border-b bg-white px-4 py-2">
+        <header className="flex items-center justify-between gap-4 border-b border-d-line bg-d-panel px-4 py-2">
           <KpiBar />
           <div className="flex items-center gap-3">
             <select
-              className="rounded-button border px-2 py-1 text-sm"
+              className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
               value={hubId ?? ''}
               onChange={(e) => setHub(e.target.value || null)}
               title="Hub filter"
@@ -29,9 +29,9 @@ export function Layout() {
             <div className="flex items-center gap-2">
               <div className="text-right text-xs leading-tight">
                 <div className="font-semibold">{user?.name ?? user?.phone ?? 'User'}</div>
-                <div className="text-text/50 capitalize">{user?.role}</div>
+                <div className="text-d-muted capitalize">{user?.role}</div>
               </div>
-              <button onClick={() => logout()} className="rounded-button border px-2 py-1 text-sm hover:bg-background">
+              <button onClick={() => logout()} className="rounded-button border border-d-line px-2 py-1 text-sm text-d-muted hover:bg-white/5 hover:text-d-text">
                 Logout
               </button>
             </div>

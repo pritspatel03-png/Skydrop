@@ -8,3 +8,9 @@ body,
   height: 100%;
   margin: 0;
 }
+
+body {
+  background: #0a1320;
+  color: #e8eef7;
+  font-family: 'Inter', system-ui, sans-serif;
+}
