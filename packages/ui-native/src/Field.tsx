@@ -29,7 +29,7 @@ export function Field({ label, hint, focused, left, style, ...rest }: FieldProps
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  label: { fontSize: 14, fontWeight: '600', color: theme.colors.ink },
+  label: { fontFamily: theme.fonts.semibold, fontSize: 14, color: theme.colors.ink },
   box: {
     minHeight: 56,
     borderRadius: theme.radius.input,
@@ -42,6 +42,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   boxFocused: { borderColor: theme.colors.primary },
-  input: { flex: 1, fontSize: 16, color: theme.colors.ink },
+  input: { flex: 1, fontFamily: theme.fonts.regular, fontSize: 16, color: theme.colors.ink },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

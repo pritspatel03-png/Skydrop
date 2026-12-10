@@ -6,7 +6,7 @@ import { Screen, H1, Body, Caption, BackButton, theme } from '@skydrop/ui-native
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore, cartCount, cartSubtotalPaise } from '../lib/store';
 import { getProducts, type ProductListItem } from '../lib/catalog';
-import { ProductRow } from './(tabs)/home';
+import { ProductRow } from '../components/ProductRow';
 
 // C07 Product list for a category.
 export default function Products() {

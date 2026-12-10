@@ -81,6 +81,7 @@ export default function Phone() {
           focused={focused}
           keyboardType="phone-pad"
           placeholder={country.placeholder}
+          style={styles.phoneInput}
           left={<Caption style={styles.cc}>{country.cc}</Caption>}
           hint={
             <>
@@ -106,19 +107,20 @@ export default function Phone() {
 }
 
 const styles = StyleSheet.create({
+  phoneInput: { fontFamily: theme.fonts.semibold, fontSize: 20 },
   cc: {
     height: 32,
     paddingHorizontal: 10,
     borderRadius: 16,
     backgroundColor: theme.colors.surface,
     color: theme.colors.ink,
-    fontWeight: '600',
+    fontFamily: theme.fonts.semibold,
     fontSize: 16,
     textAlignVertical: 'center',
     lineHeight: 32,
   },
   errRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  help: { textAlign: 'center', color: theme.colors.primary },
+  help: { textAlign: 'center', color: theme.colors.primary, textDecorationLine: 'underline' },
   countryRow: { flexDirection: 'row', gap: 10 },
   countryChip: {
     flex: 1,

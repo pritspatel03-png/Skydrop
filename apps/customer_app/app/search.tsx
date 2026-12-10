@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen, Body, Caption, Field, BackButton, theme } from '@skydrop/ui-native';
 import { useAppStore } from '../lib/store';
 import { getCategories, getProducts, type ProductListItem } from '../lib/catalog';
-import { ProductRow } from './(tabs)/home';
+import { ProductRow } from '../components/ProductRow';
 
 // C-search: debounced typo-tolerant search with cursor-paged infinite scroll.
 export default function Search() {

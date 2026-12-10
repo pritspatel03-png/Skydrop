@@ -1,14 +1,27 @@
 import { useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, RefreshControl, ActivityIndicator, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { Screen, H1, H2, Body, Caption, Card, theme } from '@skydrop/ui-native';
+import { MapPin, ChevronDown, Search, Mic, FileText, Pill, FlaskConical, ShoppingBasket, Baby } from 'lucide-react-native';
+import { Screen, H1, H2, Caption, theme } from '@skydrop/ui-native';
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore, cartCount, cartSubtotalPaise } from '../../lib/store';
-import { getCategories, getProducts, type ProductListItem } from '../../lib/catalog';
+import { getCategories, getProducts } from '../../lib/catalog';
 
-// C06 Home: categories + popular products for the chosen hub.
+// Icons + accent colour for the first four categories (C06 grid).
+const CAT_STYLE = [
+  { Icon: Pill, color: theme.modes.walk },
+  { Icon: FlaskConical, color: theme.modes.drone },
+  { Icon: ShoppingBasket, color: theme.modes.bike },
+  { Icon: Baby, color: theme.colors.error },
+];
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+// C06 Home.
 export default function Home() {
   const router = useRouter();
   const drop = useAppStore((s) => s.defaultDropPoint);
@@ -30,6 +43,8 @@ export default function Home() {
   const count = cartCount(cart);
   const total = cartSubtotalPaise(cart);
   const area = drop?.name?.split(',')[0] ?? 'Choose drop point';
+  const firstName = user?.name?.split(' ')[0] ?? 'there';
+  const initial = (user?.name ?? 'S').charAt(0).toUpperCase();
 
   return (
     <Screen padded={false}>
@@ -38,61 +53,90 @@ export default function Home() {
         refreshControl={
           <RefreshControl
             refreshing={products.isFetching && !products.isLoading}
-            onRefresh={() => {
-              categories.refetch();
-              products.refetch();
-            }}
+            onRefresh={() => { categories.refetch(); products.refetch(); }}
           />
         }
       >
+        {/* location + avatar */}
         <View style={styles.headerRow}>
           <Pressable style={styles.locChip} onPress={() => router.push('/drop-point')}>
-            <Ionicons name="location" size={16} color={theme.colors.primary} />
-            <Body style={{ fontWeight: '600', fontSize: 14 }} numberOfLines={1}>{area}</Body>
-            <Ionicons name="chevron-down" size={14} color={theme.colors.ink} />
+            <MapPin size={16} color={theme.colors.primary} strokeWidth={2} />
+            <Text style={styles.locText} numberOfLines={1}>{area}</Text>
+            <ChevronDown size={16} color={theme.colors.ink} strokeWidth={2} />
           </Pressable>
-          <View style={styles.etaChip}>
-            <Ionicons name="time-outline" size={14} color={theme.colors.ink} />
-            <Caption style={{ fontWeight: '600', color: theme.colors.ink }}>About 10 min</Caption>
-          </View>
+          <Pressable style={styles.avatar} onPress={() => router.push('/profile')} accessibilityLabel="Profile">
+            <Text style={styles.avatarText}>{initial}</Text>
+          </Pressable>
         </View>
 
-        <H1>Hello {user?.name ?? 'there'}</H1>
+        <H1>{greeting()}, {firstName}</H1>
 
+        {/* search */}
         <Pressable style={styles.search} onPress={() => router.push('/search')}>
-          <Ionicons name="search" size={20} color={theme.colors.muted} />
-          <Caption style={{ fontSize: 16, flex: 1 }}>Search medicines, tests, essentials</Caption>
+          <Search size={20} color={theme.colors.muted} strokeWidth={2} />
+          <Text style={styles.searchText} numberOfLines={1}>Search medicines, tests, essentials</Text>
+          <Mic size={20} color={theme.colors.muted} strokeWidth={2} />
         </Pressable>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {categories.data?.items.map((c) => (
-            <Pressable
-              key={c.id}
-              style={styles.catChip}
-              onPress={() => router.push({ pathname: '/products', params: { category: c.id, title: c.name } })}
-            >
-              <Caption style={{ fontWeight: '600', color: theme.colors.ink }}>{c.name}</Caption>
-            </Pressable>
-          ))}
-        </ScrollView>
+        {/* upload prescription */}
+        <Pressable style={styles.rxCard} onPress={() => router.push('/search')}>
+          <View style={styles.rxIcon}>
+            <FileText size={24} color="#FFFFFF" strokeWidth={2} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rxTitle}>Upload prescription</Text>
+            <Text style={styles.rxSub}>Pharmacist checks every order</Text>
+          </View>
+        </Pressable>
 
-        <H2>Popular near you</H2>
+        {/* category grid */}
+        <View style={styles.grid}>
+          {(categories.data?.items ?? []).slice(0, 4).map((c, i) => {
+            const { Icon, color } = CAT_STYLE[i] ?? CAT_STYLE[0];
+            return (
+              <Pressable
+                key={c.id}
+                style={styles.catCard}
+                onPress={() => router.push({ pathname: '/products', params: { category: c.id, title: c.name } })}
+              >
+                <Icon size={26} color={color} strokeWidth={2} />
+                <Text style={styles.catName}>{c.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* order again */}
+        <View style={styles.sectionHead}>
+          <H2>Order again</H2>
+          <Pressable onPress={() => router.push('/search')}>
+            <Text style={styles.seeAll}>See all</Text>
+          </Pressable>
+        </View>
         {products.isLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 20 }} />
         ) : products.error ? (
           <Caption style={{ color: theme.colors.muted }}>Could not load products. Pull to retry.</Caption>
         ) : (
-          products.data?.items.map((p) => <ProductRow key={p.id} p={p} />)
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+            {(products.data?.items ?? []).slice(0, 8).map((p) => (
+              <Pressable key={p.id} style={styles.tile} onPress={() => router.push(`/product/${p.id}`)}>
+                <View style={styles.tileImg} />
+                <Text style={styles.tileName} numberOfLines={2}>{p.name}</Text>
+                <Text style={styles.tilePrice}>{formatPaise(p.price_paise)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
         )}
       </ScrollView>
 
       {count > 0 ? (
         <View style={styles.footer}>
           <Pressable style={styles.cartBar} onPress={() => router.push('/cart')}>
-            <Body style={{ color: '#fff' }}>
-              <Body style={{ color: '#fff', fontWeight: '700' }}>{count} items</Body> · {formatPaise(total)}
-            </Body>
-            <Body style={{ color: theme.colors.accent, fontWeight: '700' }}>View cart →</Body>
+            <Text style={{ color: '#fff', fontFamily: theme.fonts.semibold, fontSize: 15 }}>
+              {count} items · {formatPaise(total)}
+            </Text>
+            <Text style={{ color: theme.colors.accent, fontFamily: theme.fonts.bold, fontSize: 15 }}>View cart ›</Text>
           </Pressable>
         </View>
       ) : null}
@@ -100,77 +144,41 @@ export default function Home() {
   );
 }
 
-export function ProductRow({ p }: { p: ProductListItem }) {
-  const router = useRouter();
-  const cart = useAppStore((s) => s.cart);
-  const addToCart = useAppStore((s) => s.addToCart);
-  const setQty = useAppStore((s) => s.setQty);
-  const qty = cart.find((c) => c.product_id === p.id)?.qty ?? 0;
-
-  return (
-    <Card style={styles.productRow}>
-      <Pressable style={styles.thumb} onPress={() => router.push(`/product/${p.id}`)} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Pressable onPress={() => router.push(`/product/${p.id}`)}>
-          <Body style={{ fontWeight: '600' }}>{p.name}</Body>
-        </Pressable>
-        {p.pack_size ? <Caption>{p.pack_size}</Caption> : null}
-        {p.needs_prescription ? <Caption style={{ color: theme.modes.drone, fontWeight: '700' }}>Prescription needed</Caption> : null}
-        <View style={styles.priceRow}>
-          <Body style={{ fontWeight: '700', fontSize: 17 }}>{formatPaise(p.price_paise)}</Body>
-          {!p.in_stock ? (
-            <Caption style={{ color: theme.colors.error, fontWeight: '700' }}>Out of stock</Caption>
-          ) : qty > 0 ? (
-            <View style={styles.stepper}>
-              <Pressable onPress={() => setQty(p.id, qty - 1)} style={styles.stepBtn}>
-                <Body style={styles.stepTxt}>–</Body>
-              </Pressable>
-              <Body style={{ fontWeight: '700', width: 22, textAlign: 'center' }}>{qty}</Body>
-              <Pressable
-                onPress={() => qty < p.available_qty && setQty(p.id, qty + 1)}
-                style={styles.stepBtn}
-              >
-                <Body style={styles.stepTxt}>+</Body>
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable
-              onPress={() => addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise })}
-              style={styles.addBtn}
-            >
-              <Body style={{ fontWeight: '600', color: theme.colors.ink }}>Add</Body>
-            </Pressable>
-          )}
-        </View>
-      </View>
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 32, gap: 14 },
+  content: { padding: 20, paddingBottom: 32, gap: 16 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   locChip: {
-    height: 36, paddingHorizontal: 12, borderRadius: 18, maxWidth: '70%',
+    height: 36, paddingHorizontal: 12, borderRadius: 18, maxWidth: '75%',
     backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border,
     flexDirection: 'row', alignItems: 'center', gap: 6,
   },
-  etaChip: {
-    height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: theme.colors.surfaceAlt,
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-  },
+  locText: { fontFamily: theme.fonts.semibold, fontSize: 14, color: theme.colors.ink },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.primary },
   search: {
-    height: 50, borderRadius: 25, backgroundColor: theme.colors.surface, borderWidth: 1.5,
-    borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16,
+    height: 50, borderRadius: 25, backgroundColor: theme.colors.surface, borderWidth: 1,
+    borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16,
   },
-  catChip: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#EFEAE1', justifyContent: 'center' },
-  productRow: { flexDirection: 'row', gap: 12 },
-  thumb: { width: 76, height: 76, borderRadius: 14, backgroundColor: '#EFEAE1' },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  addBtn: { height: 40, paddingHorizontal: 20, borderRadius: 20, backgroundColor: theme.colors.accent, justifyContent: 'center' },
-  stepper: { height: 40, borderRadius: 20, backgroundColor: theme.colors.accent, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-  stepBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
-  stepTxt: { fontSize: 18, fontWeight: '700', color: theme.colors.ink },
+  searchText: { flex: 1, fontFamily: theme.fonts.regular, fontSize: 16, color: theme.colors.muted },
+  rxCard: {
+    backgroundColor: theme.colors.surfaceAlt, borderRadius: 20, padding: 16,
+    flexDirection: 'row', alignItems: 'center', gap: 14,
+  },
+  rxIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#1E6BF0', alignItems: 'center', justifyContent: 'center' },
+  rxTitle: { fontFamily: theme.fonts.heading, fontSize: 18, color: theme.colors.ink },
+  rxSub: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.colors.muted, marginTop: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  catCard: {
+    width: '48%', minHeight: 92, borderRadius: 20, backgroundColor: theme.colors.surface,
+    borderWidth: 1, borderColor: theme.colors.border, padding: 14, justifyContent: 'space-between', gap: 24,
+  },
+  catName: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.ink },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  seeAll: { fontFamily: theme.fonts.semibold, fontSize: 14, color: theme.colors.primary, textDecorationLine: 'underline' },
+  tile: { width: 108, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 16, padding: 8, gap: 6 },
+  tileImg: { height: 56, borderRadius: 10, backgroundColor: '#EFEAE1' },
+  tileName: { fontFamily: theme.fonts.semibold, fontSize: 13, color: theme.colors.ink },
+  tilePrice: { fontFamily: theme.fonts.regular, fontSize: 13, color: theme.colors.muted },
   footer: { padding: 20, paddingTop: 12 },
   cartBar: {
     height: 56, borderRadius: 28, backgroundColor: theme.colors.ink, flexDirection: 'row',
