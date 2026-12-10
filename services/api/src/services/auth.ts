@@ -77,8 +77,11 @@ export async function requestOtp(input: {
     expiresAt: new Date(Date.now() + OTP_TTL_S * 1000), ip, userAgent,
   };
 
-  // Test numbers always use the fixed local code (never a real provider call).
-  if (provider.kind === 'remote' && !isTest) {
+  // In dev mode (OTP_DEV_MODE=true) or for test numbers, never call the real SMS
+  // provider: generate a local code (returned as dev_otp) instead, so Twilio/
+  // VerifyNow credits aren't spent during development.
+  const useLocal = isTest || config.OTP_DEV_MODE;
+  if (provider.kind === 'remote' && !useLocal) {
     let verificationId: string;
     try {
       ({ verificationId } = await provider.start(parsed));
@@ -93,9 +96,10 @@ export async function requestOtp(input: {
 
   const otp = isTest ? '123456' : crypto.randomInt(100000, 1000000).toString();
   await prisma.otpRequest.create({ data: { ...base, otpHash: hmacOtp(otp), providerRef: null } });
-  if (!isTest) {
+  // Real SMS only outside dev/test and when the provider can actually send (local kind).
+  if (!useLocal && provider.kind === 'local') {
     try {
-      await (provider as { send: (p: string, m: string) => Promise<void> }).send(phone, `Your SkyDrop code is ${otp}. Valid 5 minutes.`);
+      await provider.send(phone, `Your SkyDrop code is ${otp}. Valid 5 minutes.`);
     } catch (err) {
       if (err instanceof AppError) throw err;
       throw new AppError(502, 'SMS_PROVIDER_ERROR', 'Could not send the OTP SMS');
