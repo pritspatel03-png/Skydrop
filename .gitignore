@@ -36,6 +36,7 @@ venv/
 # Data (big files are not committed)
 data/raw/
 data/processed/
+data/osrm/        # OSRM graph + pbf, built by make osrm-build (S3-ML-07)
 
 # Kit archive (extracted into the repo; not committed)
 skydrop-claude-kit.zip

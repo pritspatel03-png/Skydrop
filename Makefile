@@ -1,6 +1,6 @@
 # SkyDrop dev targets. Windows without `make`: run the command shown under each target.
 
-.PHONY: up down logs migrate seed test demo-reset
+.PHONY: up down logs migrate seed test demo-reset osrm-build
 
 up:            ## docker compose up -d --build
 	docker compose up -d --build
@@ -22,3 +22,6 @@ test:          ## npm test across workspaces + python tests
 
 demo-reset:    ## (not implemented yet — comes in Sprint 6, S6-DA-01)
 	@echo "demo-reset: not implemented yet"
+
+osrm-build:    ## bash data/scripts/osrm_prepare.sh (build Ahmedabad routing graph)
+	bash data/scripts/osrm_prepare.sh

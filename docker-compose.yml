@@ -50,16 +50,30 @@ services:
       redis:
         condition: service_healthy
 
+  osrm:
+    # Self-hosted road routing (S3-ML-07). Graph built by data/scripts/osrm_prepare.sh
+    # into ./data/osrm. car profile = two-wheeler proxy. RAM: see docs/osrm-routing.md.
+    image: osrm/osrm-backend
+    command: osrm-routed --algorithm mld --max-table-size 2000 /data/ahmedabad.osrm
+    volumes:
+      - ./data/osrm:/data
+    ports:
+      - '5000:5000'
+
   ml:
     build:
       context: ./services/ml
     env_file: .env
+    environment:
+      OSRM_URL: http://osrm:5000
+      REDIS_URL: redis://redis:6379
     expose:
       - '8100'
     ports:
       - '8100:8100' # exposed for local curl; in staging keep internal only
     depends_on:
       - redis
+      - osrm
 
   simulator:
     build:
