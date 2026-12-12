@@ -135,11 +135,9 @@ def save_hour_plot(cells: pd.DataFrame) -> None:
     fig.savefig(PLOT, dpi=110); plt.close(fig)
 
 
-def write(cells: pd.DataFrame, clusters: list[dict], lo, hi, metrics: dict) -> None:
-    import psycopg2
-    with psycopg2.connect(db_url()) as conn, conn.cursor() as cur:
-        cur.execute('INSERT INTO ml_runs (job, status, "startedAt") VALUES (\'hotspots\',\'running\', now()) RETURNING id')
-        run_id = cur.fetchone()[0]
+def write_tables(conn, cells: pd.DataFrame, clusters: list[dict], lo, hi) -> None:
+    """Replace hotspot_cells + hotspot_clusters (no ml_runs — caller logs the run)."""
+    with conn.cursor() as cur:
         cur.execute("DELETE FROM hotspot_cells"); cur.execute("DELETE FROM hotspot_clusters")
         pf, pt = lo.date().isoformat(), hi.date().isoformat()
         cur.executemany(
@@ -151,27 +149,40 @@ def write(cells: pd.DataFrame, clusters: list[dict], lo, hi, metrics: dict) -> N
             'INSERT INTO hotspot_clusters (center,"radiusM",orders,"generatedAt")'
             " VALUES (ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography,%s,%s,now())",
             [(c["lng"], c["lat"], c["radius_m"], c["orders"]) for c in clusters])
-        cur.execute('UPDATE ml_runs SET status=\'done\', "finishedAt"=now(), metrics=%s, "modelVersion"=\'hotspots-v1\''
-                    " WHERE id=%s", (json.dumps(metrics), run_id))
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--days", type=int, default=30)
-    days = ap.parse_args().days
-    t0 = time.time()
+def hotspots_job(conn, days: int = 30) -> dict:
+    """Compute hotspots and replace the tables; return metrics. No ml_runs here —
+    the caller (CLI or nightly) owns the ml_runs row. Model version 'hotspots-v1'."""
     df, lo, hi = load_orders(days)
     cells = cell_counts(df)
     clusters = dbscan_clusters(df)
     areas = top_areas(df)
     save_hour_plot(cells)
-    metrics = {"period_from": lo.date().isoformat(), "period_to": hi.date().isoformat(),
-               "orders": len(df), "n_cells": int(cells["cell"].nunique()),
-               "n_clusters": len(clusters), "top_areas": areas, "plot": str(PLOT)}
-    write(cells, clusters, lo, hi, metrics)
+    write_tables(conn, cells, clusters, lo, hi)
+    return {"period_from": lo.date().isoformat(), "period_to": hi.date().isoformat(),
+            "orders": len(df), "n_cells": int(cells["cell"].nunique()),
+            "n_clusters": len(clusters), "top_areas": areas, "plot": str(PLOT),
+            "model_version": "hotspots-v1"}
+
+
+def main() -> None:
+    import psycopg2
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--days", type=int, default=30)
+    days = ap.parse_args().days
+    t0 = time.time()
+    with psycopg2.connect(db_url()) as conn:
+        with conn.cursor() as cur:
+            cur.execute('INSERT INTO ml_runs (job,status,"startedAt") VALUES (\'hotspots\',\'running\',now()) RETURNING id')
+            run_id = cur.fetchone()[0]
+        m = hotspots_job(conn, days)
+        with conn.cursor() as cur:
+            cur.execute('UPDATE ml_runs SET status=\'done\',"finishedAt"=now(),metrics=%s,"modelVersion"=\'hotspots-v1\' WHERE id=%s',
+                        (json.dumps(m), run_id))
     dt = time.time() - t0
-    print(f"hotspots: {len(df):,} orders, {metrics['n_cells']} cells, {len(clusters)} clusters in {dt:.1f}s")
-    print("top areas:", ", ".join(f"{a['area']} {a['share_pct']}%" for a in areas))
+    print(f"hotspots: {m['orders']:,} orders, {m['n_cells']} cells, {m['n_clusters']} clusters in {dt:.1f}s")
+    print("top areas:", ", ".join(f"{a['area']} {a['share_pct']}%" for a in m["top_areas"]))
     if dt > 60:
         print("WARNING: hotspots job exceeded the 1-minute budget", file=sys.stderr)
 

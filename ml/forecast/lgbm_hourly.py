@@ -59,17 +59,21 @@ def train_quantile(tr, alpha):
     return m
 
 
+def train_models(tr):
+    """Point (Poisson) + 0.1/0.9 quantile models. Reused by the nightly job."""
+    point = lgb.LGBMRegressor(objective="poisson", n_estimators=600, learning_rate=0.05,
+                              num_leaves=31, min_child_samples=40, verbose=-1)
+    point.fit(tr[FEATS], tr["orders"], categorical_feature=CAT)
+    return point, train_quantile(tr, 0.1), train_quantile(tr, 0.9)
+
+
 def main() -> None:
     df = load()
     hi = df["ts_hour"].max()
     split = hi - pd.Timedelta(days=HOLDOUT_DAYS)
     tr, te = df[df["ts_hour"] < split], df[df["ts_hour"] >= split]
 
-    point = lgb.LGBMRegressor(objective="poisson", n_estimators=600, learning_rate=0.05,
-                              num_leaves=31, min_child_samples=40, verbose=-1)
-    point.fit(tr[FEATS], tr["orders"], categorical_feature=CAT)
-    lo = train_quantile(tr, 0.1)
-    up = train_quantile(tr, 0.9)
+    point, lo, up = train_models(tr)
 
     y = te["orders"].to_numpy()
     pred = np.clip(point.predict(te[FEATS]), 0, None)

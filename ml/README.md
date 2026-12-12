@@ -34,3 +34,22 @@ One row = one (scope, key, ts_hour). Columns:
 | `orders_roll_mean_24h`, `orders_roll_mean_7d` | mean of the **past** 24 h / 7 d (current hour excluded) |
 
 All lag/rolling features are past-only (shifted before rolling); `ml/tests/test_build_hourly.py` proves changing a target hour never alters an earlier feature. **Simulated data.**
+
+## Nightly job (S3-ML-05)
+
+`ml/jobs/run_nightly.py --jobs hotspots,demand` refreshes the hotspot tables and
+writes the next 7 days of `demand_forecast` (city + each hub, hourly, with 80%
+interval) plus a per-4h staffing suggestion in the run's `ml_runs.metrics`. Each
+job is isolated — one failing marks its `ml_runs` row `failed`, alerts the `ops`
+channel and leaves the old forecast in place, while the others still run. The
+demand write is idempotent (replace by scope + ts_hour + model_version), so a
+re-run replaces rather than duplicates.
+
+Schedule it at **02:00 IST** with a host cron line:
+
+```
+30 20 * * *  cd /path/to/skydrop && .venv/bin/python ml/jobs/run_nightly.py --jobs hotspots,demand   # 20:30 UTC = 02:00 IST
+```
+
+The dashboard "Run now" button (S3x-11) calls **`POST /api/v1/ml/runs`** (admin
+only; body `{ "jobs": ["hotspots","demand"] }`), which triggers the same CLI.

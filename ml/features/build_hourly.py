@@ -115,10 +115,10 @@ def calendar_features(ts: pd.Series) -> pd.DataFrame:
 # ---------------------------------------------------------------- weather ----
 def synthetic_weather(hours: pd.DatetimeIndex) -> pd.DataFrame:
     """Deterministic climatology fallback (SYNTHETIC-DATA.md) — no network."""
-    h, doy = hours.hour.values, hours.dayofyear.values
+    h = np.asarray(hours.hour); doy = np.asarray(hours.dayofyear); month = np.asarray(hours.month)
     season = np.cos((doy - 135) / 365 * 2 * np.pi)  # peak heat mid-May
     temp = 29 - 6 * season + 5 * np.sin((h - 15) / 24 * 2 * np.pi)
-    monsoon = ((hours.month >= 6) & (hours.month <= 9)).astype(float).values
+    monsoon = ((month >= 6) & (month <= 9)).astype(float)
     precip = np.clip(monsoon * (0.6 + 0.8 * np.sin(h / 24 * 2 * np.pi)), 0, None)
     wind = 8 + 3 * np.sin((h - 15) / 24 * 2 * np.pi) + 4 * monsoon
     return pd.DataFrame({

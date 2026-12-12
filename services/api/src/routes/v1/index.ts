@@ -10,6 +10,7 @@ import { cartRouter } from './cart.js';
 import { ordersRouter } from './orders.js';
 import { opsRouter } from './ops.js';
 import { hubRouter } from './hub.js';
+import { mlRouter } from './ml.js';
 
 export const v1Router = Router();
 
@@ -24,3 +25,4 @@ v1Router.use(cartRouter);
 v1Router.use(ordersRouter);
 v1Router.use('/ops', opsRouter);
 v1Router.use('/hub', hubRouter);
+v1Router.use('/ml', mlRouter);
