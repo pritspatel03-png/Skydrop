@@ -68,7 +68,7 @@ const SIM_CUSTOMER = { id: 'usr_sim_customer', phone: '+910000000001', name: 'Si
 async function loadStatic(staging = false) {
   console.log('Static seed: truncating…');
   const tables = `order_items, order_events, orders, inventory, inventory_movements,
-     drones, drop_points, products, categories${staging ? '' : ', users'}`;
+     drones, drop_points, hubs, products, categories${staging ? '' : ', users'}`;
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
 
   const categories = readCsv(SEED, 'categories.csv');

@@ -1,5 +1,12 @@
-import 'dotenv/config';
+import { config as loadEnv } from 'dotenv';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+
+// Load the repo-root .env regardless of cwd (seed.ts does the same), so the API
+// hits the seeded DB whether launched from the root or from services/api. In
+// prod the file is absent and injected process.env is used unchanged.
+loadEnv({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../../.env') });
 
 // Validated at start-up. Missing/invalid values stop the app with a clear message.
 const schema = z.object({
