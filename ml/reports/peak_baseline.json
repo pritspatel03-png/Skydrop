@@ -1,0 +1,48 @@
+{
+  "model": "same-weekday-hour mean, trailing 8 weeks",
+  "holdout_14d": {
+    "mae": 1.5742,
+    "mape": 50.15,
+    "wape": 36.34,
+    "n": 337
+  },
+  "backtest_4x7d": {
+    "folds": [
+      {
+        "from": "2026-11-24",
+        "mae": 1.5454,
+        "mape": 48.05,
+        "wape": 35.32,
+        "n": 168
+      },
+      {
+        "from": "2026-11-17",
+        "mae": 1.6116,
+        "mape": 52.45,
+        "wape": 37.4,
+        "n": 168
+      },
+      {
+        "from": "2026-11-10",
+        "mae": 1.9249,
+        "mape": 65.91,
+        "wape": 45.74,
+        "n": 168
+      },
+      {
+        "from": "2026-11-03",
+        "mae": 1.689,
+        "mape": 38.74,
+        "wape": 33.82,
+        "n": 168
+      }
+    ],
+    "mean": {
+      "mae": 1.6927,
+      "mape": 51.2875,
+      "wape": 38.07
+    }
+  },
+  "data_source": "simulated",
+  "too_regular": false
+}
