@@ -230,10 +230,9 @@ def _data_card_s3(cfg, mismatch_rate, cash_fail, prepaid_fail) -> None:
         f"Ratings: on-time {cfg['rating_on_time']}, ~15 min late {cfg['rating_late']}.\n"
         "- Hidden truth in data/truth/s3_da_01_truth.json (evaluation only; models must not read it).\n"
     )
-    from synthetic_s3 import S3_CARD_MARKER
+    from synthetic_s3 import S3_CARD_MARKER, replace_section
     existing = card.read_text(encoding="utf-8") if card.exists() else ""
-    existing = existing.split(S3_CARD_MARKER)[0].rstrip() + "\n"  # drop any prior S3 section
-    card.write_text(existing + section, encoding="utf-8")
+    card.write_text(replace_section(existing, S3_CARD_MARKER, section), encoding="utf-8")
 
 
 def _vec_haversine(lat, lng, lats, lngs):
@@ -300,16 +299,20 @@ def _plots(orders_df: pd.DataFrame) -> None:
 
 
 def _readme(cfg, n_orders: int, per_day: float) -> None:
-    with (ROOT / "data" / "README.md").open("a", encoding="utf-8") as fh:
-        fh.write(
-            "\n## Synthetic orders (S1-DA-05)\n"
-            f"- Window {cfg['start_date']}..{cfg['end_date']}, seed {cfg['seed']} (reproducible).\n"
-            f"- {n_orders:,} orders (~{per_day:.0f}/day). data_source='simulated' on every row.\n"
-            "- Assumptions: cell rate = pop + pharmacies + hospitals (weighted); two daily peaks "
-            "(08-10, 19-22); weekend +30% groceries; monsoon +25% medicines; Diwali week +50% "
-            "groceries; heavy rain (>=7.6 mm/h) drops ~15% of that hour's orders; orders over "
-            "2.5 kg are dropped; prescription items excluded from synthetic history.\n"
-        )
+    from synthetic_s3 import replace_section
+    marker = "\n## Synthetic orders (S1-DA-05)"
+    path = ROOT / "data" / "README.md"
+    section = (
+        marker + "\n"
+        f"- Window {cfg['start_date']}..{cfg['end_date']}, seed {cfg['seed']} (reproducible).\n"
+        f"- {n_orders:,} orders (~{per_day:.0f}/day). data_source='simulated' on every row.\n"
+        "- Assumptions: cell rate = pop + pharmacies + hospitals (weighted); two daily peaks "
+        "(08-10, 19-22); weekend +30% groceries; monsoon +25% medicines; Diwali week +50% "
+        "groceries; heavy rain (>=7.6 mm/h) drops ~15% of that hour's orders; orders over "
+        "2.5 kg are dropped; prescription items excluded from synthetic history.\n"
+    )
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    path.write_text(replace_section(text, marker, section), encoding="utf-8")
 
 
 if __name__ == "__main__":

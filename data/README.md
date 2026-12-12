@@ -15,3 +15,9 @@ Keep big files out of git; only small seeds under `seed/` are committed.
 - Window 2026-06-01..2026-11-30, seed 42 (reproducible).
 - 19,347 orders (~106/day). data_source='simulated' on every row.
 - Assumptions: cell rate = pop + pharmacies + hospitals (weighted); two daily peaks (08-10, 19-22); weekend +30% groceries; monsoon +25% medicines; Diwali week +50% groceries; heavy rain (>=7.6 mm/h) drops ~15% of that hour's orders; orders over 2.5 kg are dropped; prescription items excluded from synthetic history.
+
+## Medicine master & Jan Aushadhi (S3-DA-02)
+- `data/seed/medicine_master.csv`: brand->salt->strength->form->schedule (otc/H/H1/X), is_jan_aushadhi, ja_drug_code, mrp. Team-curated from public brand/salt references for a student project; not a regulatory source.
+- **Schedule X / narcotic / psychotropic** rows are kept ONLY to block them: product_id is empty and they are never sellable.
+- `data/seed/jan_aushadhi.csv`: representative sample of the PMBI product list (janaushadhi.gov.in), download_date 2026-12-12. The real list is public; this sample mirrors its shape (generic, drug code, MRP). Replace with the official CSV for production, keeping its licence/attribution.
+- Synthetic prescriptions use **fake doctor and patient names only** (seeded); no real patient data is used anywhere.

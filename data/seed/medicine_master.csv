@@ -1,0 +1,119 @@
+product_id,brand,salt,strength,form,schedule,is_jan_aushadhi,ja_drug_code,mrp_paise_per_unit,data_source
+SKD0001,Paracetamol 500mg,Paracetamol,500 mg,tablet,otc,True,JA0051,2900,simulated
+SKD0002,Paracetamol 650mg,Paracetamol,650 mg,tablet,otc,False,,3400,simulated
+SKD0003,Ibuprofen 400mg,Ibuprofen,400 mg,tablet,otc,False,,4000,simulated
+SKD0004,Aspirin 75mg,Aspirin,75 mg,tablet,otc,False,,2300,simulated
+SKD0005,Cetirizine 10mg,Cetirizine,10 mg,tablet,otc,True,JA0301,3200,simulated
+SKD0006,Antacid suspension,Magnesium hydroxide + Aluminium hydroxide,fixed-dose,suspension,otc,False,,10900,simulated
+SKD0007,ORS powder lemon,Oral rehydration salts (WHO),20.5 g/L,powder,otc,False,,2500,simulated
+SKD0008,Cough syrup,Guaifenesin + Dextromethorphan,fixed-dose,syrup,otc,False,,9800,simulated
+SKD0009,Multivitamin tablets,Multivitamin,once-daily,tablet,otc,False,,17200,simulated
+SKD0010,Vitamin C 500mg,Ascorbic acid (Vitamin C),500 mg,tablet,otc,False,,6900,simulated
+SKD0011,Calcium + D3,Calcium carbonate + Cholecalciferol,500 mg + 250 IU,tablet,otc,False,,12600,simulated
+SKD0012,Iron + folic acid,Ferrous sulfate + Folic acid,60 mg + 0.5 mg,tablet,otc,True,JA0510,10400,simulated
+SKD0013,Antifungal cream,Clotrimazole,1% w/w,cream,otc,False,,8600,simulated
+SKD0014,Pain relief gel,Diclofenac diethylamine,1.16% w/w,gel,otc,False,,14400,simulated
+SKD0015,Antiseptic throat lozenges,Amylmetacresol + Dichlorobenzyl alcohol,0.6 mg + 1.2 mg,lozenge,otc,False,,4600,simulated
+SKD0016,Electral energy drink powder,Electrolyte + glucose,per sachet,powder,otc,False,,15500,simulated
+SKD0017,Nasal decongestant drops,Xylometazoline,0.1% w/v,drops,otc,False,,6300,simulated
+SKD0018,Eye drops lubricant,Carboxymethylcellulose,0.5% w/v,drops,otc,False,,8000,simulated
+SKD0019,Digestive enzyme syrup,Fungal diastase + Pepsin,fixed-dose,syrup,otc,False,,12600,simulated
+SKD0020,Glucose powder,Dextrose (glucose),per serving,powder,otc,False,,10400,simulated
+SKD0021,Hand sanitizer gel,Isopropyl alcohol,70% v/v,gel,otc,False,,6900,simulated
+SKD0022,Thermometer digital,(device),digital,device,otc,False,,20700,simulated
+SKD0023,Antacid tablets,Calcium carbonate,500 mg,tablet,otc,False,,4000,simulated
+SKD0024,Loperamide 2mg,Loperamide,2 mg,tablet,otc,False,,3400,simulated
+SKD0025,Domperidone 10mg,Domperidone,10 mg,tablet,H,False,,4400,simulated
+SKD0026,Povidone iodine gargle,Povidone-iodine,2% w/v,gargle,otc,False,,9200,simulated
+SKD0027,Zinc tablets,Zinc sulfate,20 mg,tablet,otc,False,,5800,simulated
+SKD0028,Probiotic sachets,Lactobacillus (probiotic),per sachet,sachet,otc,False,,13800,simulated
+SKD0029,Saline nasal spray,Sodium chloride,0.65% w/v,spray,otc,False,,10400,simulated
+SKD0030,Cold balm,Menthol + Camphor + Eucalyptus,fixed-dose,balm,otc,False,,7500,simulated
+SKD0031,Antacid gas relief,Simethicone + Antacid,fixed-dose,tablet,otc,False,,3700,simulated
+SKD0032,Dextromethorphan syrup,Dextromethorphan,10 mg/5 mL,syrup,otc,False,,10900,simulated
+SKD0033,Clotrimazole dusting powder,Clotrimazole,1% w/w,powder,otc,False,,9800,simulated
+SKD0034,Oral rehydration tablets,Oral rehydration salts,per tablet,tablet,otc,False,,5200,simulated
+SKD0035,Antiseptic liquid,Chlorhexidine + Cetrimide,fixed-dose,liquid,otc,False,,8000,simulated
+SKD0036,Amoxicillin 500mg,Amoxicillin,500 mg,capsule,H1,True,JA0112,8000,simulated
+SKD0037,Azithromycin 500mg,Azithromycin,500 mg,tablet,H1,True,JA0133,9800,simulated
+SKD0038,Metformin 500mg,Metformin,500 mg,tablet,H,True,JA0205,4600,simulated
+SKD0039,Amlodipine 5mg,Amlodipine,5 mg,tablet,H,True,JA0221,4000,simulated
+SKD0040,Atorvastatin 10mg,Atorvastatin,10 mg,tablet,H,True,JA0240,7500,simulated
+SKD0041,Telmisartan 40mg,Telmisartan,40 mg,tablet,H,True,JA0258,8600,simulated
+SKD0042,Pantoprazole 40mg,Pantoprazole,40 mg,tablet,H,True,JA0277,9200,simulated
+SKD0043,Levothyroxine 50mcg,Levothyroxine,50 mcg,tablet,H,True,JA0402,13800,simulated
+SKD0044,Montelukast 10mg,Montelukast,10 mg,tablet,H,False,,10400,simulated
+SKD0045,Insulin pen refill,"Insulin (human, regular)",100 IU/mL,cartridge,H,False,,40200,simulated
+,Crocin 500,Paracetamol,500 mg,tablet,otc,True,JA0051,200,simulated
+,Dolo 650,Paracetamol,650 mg,tablet,otc,False,,250,simulated
+,Calpol 500,Paracetamol,500 mg,tablet,otc,True,JA0051,210,simulated
+,Combiflam,Ibuprofen + Paracetamol,400 mg + 325 mg,tablet,otc,False,,300,simulated
+,Brufen 400,Ibuprofen,400 mg,tablet,otc,False,,280,simulated
+,Disprin,Aspirin,325 mg,tablet,otc,False,,120,simulated
+,Ecosprin 75,Aspirin,75 mg,tablet,H,False,,90,simulated
+,Cetzine,Cetirizine,10 mg,tablet,otc,True,JA0301,150,simulated
+,Alerid,Cetirizine,10 mg,tablet,otc,True,JA0301,150,simulated
+,Avil 25,Pheniramine,25 mg,tablet,otc,False,,110,simulated
+,Allegra 120,Fexofenadine,120 mg,tablet,H,False,,900,simulated
+,Montair LC,Montelukast + Levocetirizine,10 mg + 5 mg,tablet,H,True,JA0301,1400,simulated
+,Montek 10,Montelukast,10 mg,tablet,H,False,,1200,simulated
+,Augmentin 625,Amoxicillin + Clavulanic acid,500 mg + 125 mg,tablet,H1,False,,1800,simulated
+,Mox 500,Amoxicillin,500 mg,capsule,H1,True,JA0112,700,simulated
+,Azithral 500,Azithromycin,500 mg,tablet,H1,True,JA0133,1100,simulated
+,Azee 500,Azithromycin,500 mg,tablet,H1,True,JA0133,1050,simulated
+,Cifran 500,Ciprofloxacin,500 mg,tablet,H1,True,JA0352,600,simulated
+,Taxim-O 200,Cefixime,200 mg,tablet,H1,False,,1300,simulated
+,Doxt-SL,Doxycycline + Lactobacillus,100 mg,capsule,H1,False,,900,simulated
+,Metrogyl 400,Metronidazole,400 mg,tablet,H,True,JA0361,350,simulated
+,Pan 40,Pantoprazole,40 mg,tablet,H,True,JA0277,900,simulated
+,Pan-D,Pantoprazole + Domperidone,40 mg + 30 mg,capsule,H,False,,1100,simulated
+,Omez 20,Omeprazole,20 mg,capsule,H,True,JA0318,500,simulated
+,Rantac 150,Ranitidine,150 mg,tablet,otc,False,,300,simulated
+,Digene,Antacid + Simethicone,fixed-dose,tablet,otc,False,,180,simulated
+,Gelusil,Antacid + Simethicone,fixed-dose,tablet,otc,False,,170,simulated
+,Domstal 10,Domperidone,10 mg,tablet,H,False,,320,simulated
+,Perinorm,Metoclopramide,10 mg,tablet,H,False,,250,simulated
+,Eldoper,Loperamide,2 mg,capsule,otc,False,,140,simulated
+,Glycomet 500,Metformin,500 mg,tablet,H,True,JA0205,300,simulated
+,Glucophage 500,Metformin,500 mg,tablet,H,True,JA0205,350,simulated
+,Amaryl 1,Glimepiride,1 mg,tablet,H,True,JA0415,450,simulated
+,Janumet 50/500,Sitagliptin + Metformin,50 mg + 500 mg,tablet,H,False,,2400,simulated
+,Amlong 5,Amlodipine,5 mg,tablet,H,True,JA0221,280,simulated
+,Amlokind 5,Amlodipine,5 mg,tablet,H,True,JA0221,260,simulated
+,Telma 40,Telmisartan,40 mg,tablet,H,True,JA0258,900,simulated
+,Telma-H,Telmisartan + Hydrochlorothiazide,40 mg + 12.5 mg,tablet,H,False,,1000,simulated
+,Losar 50,Losartan,50 mg,tablet,H,True,JA0431,650,simulated
+,Concor 5,Bisoprolol,5 mg,tablet,H,False,,850,simulated
+,Atorva 10,Atorvastatin,10 mg,tablet,H,True,JA0240,700,simulated
+,Rosuvas 10,Rosuvastatin,10 mg,tablet,H,False,,900,simulated
+,Thyronorm 50,Levothyroxine,50 mcg,tablet,H,True,JA0402,1300,simulated
+,Eltroxin 50,Levothyroxine,50 mcg,tablet,H,True,JA0402,1250,simulated
+,Shelcal 500,Calcium + Vitamin D3,500 mg + 250 IU,tablet,otc,True,JA0523,1000,simulated
+,Zincovit,Multivitamin + Zinc,once-daily,tablet,otc,False,,1100,simulated
+,Becosules,Vitamin B-complex + C,once-daily,capsule,otc,False,,500,simulated
+,Limcee 500,Ascorbic acid,500 mg,tablet,otc,True,JA0540,300,simulated
+,Dexorange,Iron + Folic acid + B12,fixed-dose,syrup,otc,False,,1500,simulated
+,Benadryl,Diphenhydramine,fixed-dose,syrup,otc,False,,1200,simulated
+,Ascoril LS,Ambroxol + Levosalbutamol + Guaifenesin,fixed-dose,syrup,H,False,,1300,simulated
+,Grilinctus,Cough suppressant syrup,fixed-dose,syrup,otc,False,,1100,simulated
+,Vicks Action 500,Paracetamol + Phenylephrine + Caffeine,fixed-dose,tablet,otc,False,,350,simulated
+,Sinarest,Paracetamol + CPM + Phenylephrine,fixed-dose,tablet,otc,False,,400,simulated
+,Cheston Cold,Cetirizine + Paracetamol + Phenylephrine,fixed-dose,tablet,otc,False,,400,simulated
+,Otrivin,Xylometazoline,0.1% w/v,drops,otc,False,,950,simulated
+,Candid cream,Clotrimazole,1% w/w,cream,otc,False,,850,simulated
+,Betadine,Povidone-iodine,5% w/v,solution,otc,False,,1300,simulated
+,Volini gel,Diclofenac + Methyl salicylate,fixed-dose,gel,otc,False,,1500,simulated
+,Moov,Diclofenac + Mint,fixed-dose,cream,otc,False,,1400,simulated
+,Electral,Oral rehydration salts (WHO),21.8 g/L,powder,otc,False,,220,simulated
+,Enterogermina,Bacillus clausii (probiotic),per vial,suspension,otc,False,,1800,simulated
+,Liv.52,Herbal hepatoprotective,once-daily,tablet,otc,False,,1200,simulated
+,Unienzyme,Fungal diastase + Papain + Charcoal,fixed-dose,tablet,otc,False,,600,simulated
+,Wikoryl,Paracetamol + CPM + Phenylephrine,fixed-dose,tablet,otc,False,,380,simulated
+,Fentora,Fentanyl,100 mcg,lozenge,X,False,,0,simulated
+,Morcontin,Morphine,10 mg,tablet,X,False,,0,simulated
+,Inj Pethidine,Pethidine,50 mg/mL,injection,X,False,,0,simulated
+,Addwize,Methylphenidate,10 mg,tablet,X,False,,0,simulated
+,Tenuate,Diethylpropion,25 mg,tablet,X,False,,0,simulated
+,Pentothal,Thiopental (barbiturate),500 mg,injection,X,False,,0,simulated
+,Neuronox,Amobarbital (barbiturate),100 mg,tablet,X,False,,0,simulated
+,Secobarb,Secobarbital (barbiturate),100 mg,capsule,X,False,,0,simulated

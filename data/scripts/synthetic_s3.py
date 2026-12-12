@@ -25,6 +25,17 @@ sys.path.insert(0, str(_ROOT / "services" / "ml"))
 from app.routing import travel_time  # noqa: E402  (OSRM helper + fallback)
 
 S3_CARD_MARKER = "\n## S3-DA-01 synthetic upgrade"
+
+
+def replace_section(text: str, marker: str, section: str) -> str:
+    """Idempotently replace the '## ...' section starting at marker (section must
+    start with marker). Preserves any following sections; appends if absent."""
+    i = text.find(marker)
+    if i == -1:
+        return text.rstrip() + "\n" + section
+    j = text.find("\n## ", i + len(marker))
+    tail = text[j:] if j != -1 else ""
+    return text[:i].rstrip() + "\n" + section + tail
 VEHICLES = ("bike", "ev_scooter", "walker")
 PERSONAS = ("student", "family", "elderly", "office")
 _COMPLAINTS = [
