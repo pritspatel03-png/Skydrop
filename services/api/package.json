@@ -13,6 +13,8 @@
     "test": "vitest run",
     "seed": "tsx prisma/seed.ts",
     "seed:staging": "tsx prisma/seed.ts --staging",
+    "seed:hub-demo": "tsx prisma/seedHubDemo.ts",
+    "demo:hold": "tsx prisma/demoHold.ts",
     "staff:add": "tsx prisma/staff.ts add",
     "staff:list": "tsx prisma/staff.ts list",
     "staff:remove": "tsx prisma/staff.ts remove",

@@ -111,6 +111,99 @@ async function assignAndFly(orderId: string): Promise<void> {
   });
 }
 
+// --- Manual hub-staff flow (S3-BE-02) --------------------------------------
+// Assign a drone at accept: reserve an idle drone (battery >= min) by marking it
+// 'assigned' and creating a planned flight that links order <-> drone. Returns
+// the drone, or null when none is free (caller returns a queue_reason).
+export async function assignDroneAtAccept(
+  orderId: string,
+  hubId: string,
+  dropPointId: string,
+): Promise<{ id: string; name: string; battery_pct: number } | null> {
+  const flightId = newId('flt');
+  return prisma.$transaction(async (tx) => {
+    const drones = await tx.$queryRawUnsafe<{ id: string; name: string; batteryPct: number }[]>(
+      `SELECT id, name, "batteryPct" FROM drones
+       WHERE "hubId"=$1 AND status='idle' AND "batteryPct" >= $2 AND health='ok'
+       ORDER BY "batteryPct" DESC LIMIT 1 FOR UPDATE SKIP LOCKED`,
+      hubId, config.DISPATCH_MIN_BATTERY,
+    );
+    if (!drones.length) return null;
+    const drone = drones[0];
+    const [hub] = await tx.$queryRawUnsafe<PointRow[]>(
+      `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM hubs WHERE id=$1`, hubId);
+    const [drop] = await tx.$queryRawUnsafe<PointRow[]>(
+      `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM drop_points WHERE id=$1`, dropPointId);
+    const [dist] = await tx.$queryRawUnsafe<{ m: number }[]>(
+      `SELECT ST_Distance(h.location, d.location) AS m FROM hubs h, drop_points d WHERE h.id=$1 AND d.id=$2`,
+      hubId, dropPointId);
+    const distanceKm = Number(dist?.m ?? 0) / 1000;
+    const plannedS = Math.round((Number(dist?.m ?? 0) / 15) + 19 + 30);
+    await tx.$executeRawUnsafe(
+      `INSERT INTO flights (id,"orderId","droneId",route,"returnRoute","distanceKm","plannedDurationS","cruiseAltM",status,phase,"createdAt")
+       VALUES ($1,$2,$3, ST_GeogFromText($4), ST_GeogFromText($5), $6, $7, 55, 'planned','assigned', now())`,
+      flightId, orderId, drone.id,
+      `SRID=4326;LINESTRING(${hub.lng} ${hub.lat}, ${drop.lng} ${drop.lat})`,
+      `SRID=4326;LINESTRING(${drop.lng} ${drop.lat}, ${hub.lng} ${hub.lat})`,
+      distanceKm, plannedS,
+    );
+    await tx.$executeRawUnsafe(`UPDATE drones SET status='assigned', "updatedAt"=now() WHERE id=$1`, drone.id);
+    return { id: drone.id, name: drone.name, battery_pct: Number(drone.batteryPct) };
+  });
+}
+
+// Release a drone assigned at accept (order rejected before loading).
+export async function releaseAssignedDrone(orderId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const flights = await tx.$queryRawUnsafe<{ id: string; droneId: string }[]>(
+      `SELECT id, "droneId" FROM flights WHERE "orderId"=$1 AND status='planned'`, orderId);
+    for (const f of flights) {
+      await tx.$executeRawUnsafe(`UPDATE drones SET status='idle', "updatedAt"=now() WHERE id=$1 AND status='assigned'`, f.droneId);
+      await tx.$executeRawUnsafe(`UPDATE flights SET status='aborted', "abortReason"='order rejected', "endedAt"=now() WHERE id=$1`, f.id);
+    }
+  });
+}
+
+// Launch the planned flight at loaded: flip the flight to in_progress, send the
+// drone out, move the order to in_flight, and start the sim. Returns the flight
+// block for the response. The order_event (hub_staff) is written by the caller.
+export async function launchAssignedFlight(orderId: string, droneId: string) {
+  const launched = await prisma.$transaction(async (tx) => {
+    const [f] = await tx.$queryRawUnsafe<{ id: string; plannedDurationS: number }[]>(
+      `SELECT id, "plannedDurationS" FROM flights WHERE "orderId"=$1 AND "droneId"=$2 AND status='planned' ORDER BY "createdAt" DESC LIMIT 1`,
+      orderId, droneId);
+    if (!f) return null;
+    const [hub] = await tx.$queryRawUnsafe<PointRow[]>(
+      `SELECT ST_Y(h.location::geometry) AS lat, ST_X(h.location::geometry) AS lng FROM hubs h JOIN orders o ON o."hubId"=h.id WHERE o.id=$1`, orderId);
+    const [drop] = await tx.$queryRawUnsafe<PointRow[]>(
+      `SELECT ST_Y(d.location::geometry) AS lat, ST_X(d.location::geometry) AS lng FROM drop_points d JOIN orders o ON o."dropPointId"=d.id WHERE o.id=$1`, orderId);
+    await tx.$executeRawUnsafe(
+      `UPDATE flights SET status='in_progress', phase='takeoff', "startedAt"=now() WHERE id=$1`, f.id);
+    await tx.$executeRawUnsafe(
+      `UPDATE drones SET status='in_flight_out', "flightsCount"="flightsCount"+1, "updatedAt"=now() WHERE id=$1`, droneId);
+    await tx.order.update({ where: { id: orderId }, data: { status: 'in_flight', loadedAt: new Date() } });
+    return { flightId: f.id, plannedS: f.plannedDurationS, hub, drop };
+  });
+  if (!launched) return null;
+
+  await driver.startFlight({
+    flight_id: launched.flightId,
+    drone_id: droneId,
+    start: { lat: launched.hub.lat, lng: launched.hub.lng },
+    waypoints: [{ lat: launched.drop.lat, lng: launched.drop.lng, alt_m: 55 }],
+    return_waypoints: [{ lat: launched.hub.lat, lng: launched.hub.lng, alt_m: 55 }],
+    cruise_speed_mps: 15,
+    lower_seconds: 30,
+  });
+  await publish(`order:${orderId}`, { type: 'order_status', order_id: orderId, status: 'in_flight', at: new Date().toISOString() });
+  const etaAt = new Date(Date.now() + (launched.plannedS ?? 0) * 1000).toISOString();
+  return {
+    id: launched.flightId,
+    eta_at: etaAt,
+    route: { type: 'LineString', coordinates: [[launched.hub.lng, launched.hub.lat], [launched.drop.lng, launched.drop.lat]] },
+  };
+}
+
 // Called when a drone becomes idle again (from telemetry ingest): start the
 // next queued order, priority first (FIFO within a priority class).
 export async function pumpQueue(): Promise<void> {
