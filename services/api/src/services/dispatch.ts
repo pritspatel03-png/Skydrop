@@ -4,6 +4,7 @@ import { config } from '../lib/config.js';
 import { newId } from '../lib/ids.js';
 import { publish } from '../lib/events.js';
 import { simClient, type SimDriver } from '../lib/simClient.js';
+import { publishHubOrder } from './hubEvents.js';
 
 // Injectable so the order->delivered flow can be integration-tested in-process.
 let driver: SimDriver = simClient;
@@ -34,6 +35,8 @@ export async function setOrderStatus(
 export async function onOrderPaid(orderId: string): Promise<void> {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order || order.status !== 'paid') return;
+  // Tell the hub tablet immediately (S3-BE-03), whether or not it auto-accepts.
+  await publishHubOrder('new', orderId);
   const hub = await prisma.hub.findUnique({ where: { id: order.hubId } });
   if (!hub?.autoAccept) return;
 

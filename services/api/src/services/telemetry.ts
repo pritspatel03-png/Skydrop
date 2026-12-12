@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import { redis } from '../lib/redis.js';
 import { publish } from '../lib/events.js';
 import { setOrderStatus, pumpQueue } from './dispatch.js';
+import { publishDroneReturned } from './hubEvents.js';
 
 export interface TelemetryMsg {
   flight_id: string;
@@ -99,6 +100,7 @@ export async function handleTelemetry(msg: TelemetryMsg): Promise<void> {
     m.completed = true;
     await prisma.flight.update({ where: { id: msg.flight_id }, data: { status: 'completed', phase: msg.phase, endedAt: new Date() } });
     await prisma.$executeRawUnsafe(`UPDATE drones SET status='idle', "updatedAt"=now() WHERE id=$1`, msg.drone_id);
+    await publishDroneReturned(m.hubId, msg.drone_id);
     meta.delete(msg.flight_id);
     await pumpQueue();
   }

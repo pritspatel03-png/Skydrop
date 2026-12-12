@@ -3,6 +3,7 @@ import { AppError } from '../lib/errors.js';
 import type { AuthUser } from '../middleware/auth.js';
 import { assertOrderAccess } from '../middleware/rbac.js';
 import type { Lang } from '../lib/lang.js';
+import { publishHubOrder } from './hubEvents.js';
 
 const nameCol = { en: 'nameEn', gu: 'nameGu', hi: 'nameHi' } as const;
 
@@ -162,5 +163,6 @@ export async function cancelOrder(user: AuthUser, orderId: string, reason: strin
     });
   });
 
+  await publishHubOrder('cancelled', order.id);
   return { id: order.id, status: 'cancelled', refund: { status: wasPaid ? 'initiated' : 'not_needed' } };
 }

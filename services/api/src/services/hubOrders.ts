@@ -5,6 +5,7 @@ import { assertOrderAccess } from '../middleware/rbac.js';
 import type { Lang } from '../lib/lang.js';
 import { config } from '../lib/config.js';
 import { assignDroneAtAccept, releaseAssignedDrone, launchAssignedFlight } from './dispatch.js';
+import { publishHubOrder } from './hubEvents.js';
 
 const nameCol = { en: 'nameEn', gu: 'nameGu', hi: 'nameHi' } as const;
 export const PACK_TOLERANCE_G = 50; // default weight tolerance (ticket S3-BE-02)
@@ -98,6 +99,7 @@ export async function acceptHubOrder(user: AuthUser, orderId: string) {
               note: drone ? `assigned ${drone.id}` : 'no drone free' },
     });
   });
+  if (drone) await publishHubOrder('drone_assigned', order.id, { assigned_drone: drone });
   return {
     id: order.id,
     status: 'accepted',
@@ -136,6 +138,7 @@ export async function rejectHubOrder(user: AuthUser, orderId: string, reason: st
       data: { orderId: order.id, status: 'cancelled', actorType: 'hub_staff', actorUserId: user.id, note: reason },
     });
   });
+  await publishHubOrder('cancelled', order.id);
   return { id: order.id, status: 'cancelled', refund: { status: wasPaid ? 'initiated' : 'not_needed' } };
 }
 

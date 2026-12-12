@@ -71,8 +71,12 @@ export function attachWebSocket(server: Server): WebSocketServer {
         ws.send(JSON.stringify({ type: 'pong' }));
       } else if (kind === 'subscribe' && msg.channel) {
         void canSubscribe(user, msg.channel).then((ok) => {
-          if (ok) client.channels.add(msg.channel!);
-          else ws.send(JSON.stringify({ type: 'error', code: 'FORBIDDEN_CHANNEL', channel: msg.channel }));
+          if (ok) {
+            client.channels.add(msg.channel!);
+            ws.send(JSON.stringify({ type: 'subscribed', channel: msg.channel }));
+          } else {
+            ws.send(JSON.stringify({ type: 'error', code: 'FORBIDDEN_CHANNEL', channel: msg.channel }));
+          }
         });
       } else if (kind === 'unsubscribe' && msg.channel) {
         client.channels.delete(msg.channel);
