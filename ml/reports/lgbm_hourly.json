@@ -1,0 +1,18 @@
+{
+  "model": "LightGBM poisson, direct 7-day (lag_168 + roll_7d + calendar + weather)",
+  "eval_window": {
+    "from": "2026-11-17",
+    "to": "2026-12-01",
+    "days": 14
+  },
+  "mae": 1.0712,
+  "mape": 48.23,
+  "baseline_mae": 1.0749,
+  "baseline_mape": 50.23,
+  "mae_improvement_pct": 0.3,
+  "interval_coverage_80_pct": 83.8,
+  "kept": "baseline",
+  "note": "baseline kept: model improved MAE by only 0.3% (<10%)",
+  "prophet": "not run (optional; heavy install) \u2014 LightGBM is the shipped model",
+  "data_source": "simulated"
+}
