@@ -1,0 +1,7 @@
+# ML pipeline (Sprint 3 ML tickets). Install into the repo .venv:
+#   .venv/Scripts/python -m pip install -r ml/requirements-ml.txt
+# On this machine set PIP_CERT / SSL_CERT_FILE to the proxy CA bundle (see memory).
+# Core (pandas/numpy/pyarrow/h3/requests) come via data/scripts/requirements-data.txt.
+psycopg2-binary>=2.9   # read orders straight from Postgres (S3-ML-01)
+lightgbm>=4.3          # demand model (S3-ML-04)
+scikit-learn>=1.4      # metrics / baselines
