@@ -29,3 +29,40 @@ heavy_rain_multiplier: 0.85
 max_order_weight_g: 2500          # drop orders heavier than one drone payload
 priority_prob: 0.08
 location: { lat: 23.03, lng: 72.58 }
+
+# --- S3-DA-01 upgrade (riders, legs, payment, addresses, batches) ---
+# All team assumptions, tuned so the labels have patterns to learn.
+riders_per_hub: [4, 8]
+rider_ev_share: 0.4               # ev_scooter vs bike
+shift_windows: [[7, 15], [15, 23]]
+hour_speed_factor:
+  slow_hours: [8, 9, 18, 19, 20]  # rush hours: travel takes longer
+  slow_factor: 1.25
+rain_speed_penalty: 1.25          # heavy-rain hour -> ~20% slower (x1.25 time)
+pack_min_base: 2.0
+pack_min_per_item: 1.0            # +1 min per extra item (guide)
+pack_min_max: 8.0
+wait_min_max: 10.0
+handover_min: [0.5, 3.0]
+
+prepaid_share: 0.70               # 70% prepaid, 30% cash (non-drone)
+base_fail: 0.03                   # baseline delivery-failure rate
+fail_mult_cash: 2.2
+fail_mult_new_user: 1.8
+fail_mult_late_night: 1.6
+fail_mult_mismatch: 2.0
+
+n_users: 400
+persona_mix: { student: 0.25, family: 0.35, elderly: 0.20, office: 0.20 }
+chronic_share: 0.15               # extra chance of a chronic-refill persona
+address_mismatch_share: 0.12      # ~12% pins moved 150-500 m (Swiggy trick)
+mismatch_dist_m: [150, 500]
+
+batch_expiry_months: [6, 24]
+batch_short_expiry_share: 0.05    # 5% expire within 60 days
+lab_sample_share: 0.03            # optional lab-sample requests
+lab_deadline_h: [2, 4]
+
+rating_on_time: 4.6
+rating_late: 3.2                  # ~15 min late
+complaint_share: 0.02

@@ -59,3 +59,15 @@ Regenerate with `data/scripts/05_generate_orders.py` (config in
   any real flight claim.
 - Weather effect is a simple multiplier, not a trained relationship.
 - Safe to share publicly precisely because it is fully synthetic.
+
+## S3-DA-01 synthetic upgrade (riders, legs, payment, addresses, batches)
+All assumptions are team estimates, tuned so the Plan-B models have signal; data_source='simulated' on every row.
+- Riders: 4-8 per hub, 40% ev_scooter, shifts [[7, 15], [15, 23]].
+- Leg times: pack 2.0-8.0 min (+1.0/item), wait up to 10.0 min, travel = OSRM time x rush/rain/noise, handover 0.5-3.0 min; legs sum to the total.
+- Rush hours [8, 9, 18, 19, 20] x1.25; heavy rain x1.25 travel time.
+- Payment: 70% prepaid / rest cash; base failure 3%, x2.2 cash, x1.8 new user, x1.6 late night, x2.0 address mismatch (observed: cash 9% vs prepaid 4%).
+- Addresses: 12% pins moved 150-500 m (observed 12%).
+- Personas: {'student': 0.25, 'family': 0.35, 'elderly': 0.2, 'office': 0.2}, chronic share 15%.
+- Inventory batches: expiry 6-24 months, 5% under 60 days; qty per product = 80 + base_daily_demand (matches the API seed).
+- Lab samples: 3% of orders, deadline 2-4 h. Ratings: on-time 4.6, ~15 min late 3.2.
+- Hidden truth in data/truth/s3_da_01_truth.json (evaluation only; models must not read it).

@@ -168,7 +168,72 @@ def main() -> None:
           f"{len(items_df):,} items.")
     _plots(orders_df)
     _readme(cfg, len(orders_df), per_day)
+
+    _generate_s3(orders_df, items_df, products, drops, cells, weather, cfg, start)
     print("Done. Plots: docs/orders_hourly.png, docs/orders_weekday.png")
+
+
+def _generate_s3(orders_df, items_df, products, drops, cells, weather, cfg, start) -> None:
+    """S3-DA-01: riders, legs, payment/failure, addresses, batches, lab, ratings."""
+    import json as _json
+
+    from synthetic_s3 import generate_s3_tables
+
+    hubs = pd.read_csv(SEED / "hubs.csv")
+    tables, truth = generate_s3_tables(
+        orders_df, items_df, products, hubs, drops, cells, weather, cfg, start)
+    for name, df in tables.items():
+        df.to_parquet(PROCESSED / f"{name}.parquet", index=False)
+        df.to_csv(PROCESSED / f"{name}.csv", index=False)
+    truth_dir = ROOT / "data" / "truth"
+    truth_dir.mkdir(parents=True, exist_ok=True)
+    (truth_dir / "s3_da_01_truth.json").write_text(_json.dumps(truth, indent=2))
+
+    legs = tables["order_leg_times"]
+    deliv = tables["order_delivery"]
+    cash_fail = deliv.loc[deliv["is_cash"], "delivery_failed"].mean()
+    prepaid_fail = deliv.loc[~deliv["is_cash"], "delivery_failed"].mean()
+    mismatch_rate = tables["addresses"]["mismatch_flag"].mean()
+    print(f"S3-DA-01: {len(tables['riders'])} riders, {len(legs)} legs, "
+          f"{len(tables['inventory_batches'])} batches, {len(tables['lab_samples'])} lab samples.")
+    print(f"  mismatch rate {mismatch_rate:.1%}; "
+          f"failure cash {cash_fail:.1%} vs prepaid {prepaid_fail:.1%}.")
+    _data_card_s3(cfg, mismatch_rate, cash_fail, prepaid_fail)
+
+
+def _data_card_s3(cfg, mismatch_rate, cash_fail, prepaid_fail) -> None:
+    card = ROOT / "docs" / "data-card.md"
+    section = (
+        "\n## S3-DA-01 synthetic upgrade (riders, legs, payment, addresses, batches)\n"
+        "All assumptions are team estimates, tuned so the Plan-B models have signal; "
+        "data_source='simulated' on every row.\n"
+        f"- Riders: {cfg['riders_per_hub'][0]}-{cfg['riders_per_hub'][1]} per hub, "
+        f"{cfg['rider_ev_share']:.0%} ev_scooter, shifts {cfg['shift_windows']}.\n"
+        f"- Leg times: pack {cfg['pack_min_base']}-{cfg['pack_min_max']} min "
+        f"(+{cfg['pack_min_per_item']}/item), wait up to {cfg['wait_min_max']} min, "
+        "travel = OSRM time x rush/rain/noise, handover "
+        f"{cfg['handover_min'][0]}-{cfg['handover_min'][1]} min; legs sum to the total.\n"
+        f"- Rush hours {cfg['hour_speed_factor']['slow_hours']} x{cfg['hour_speed_factor']['slow_factor']}; "
+        f"heavy rain x{cfg['rain_speed_penalty']} travel time.\n"
+        f"- Payment: {cfg['prepaid_share']:.0%} prepaid / rest cash; base failure "
+        f"{cfg['base_fail']:.0%}, x{cfg['fail_mult_cash']} cash, x{cfg['fail_mult_new_user']} new user, "
+        f"x{cfg['fail_mult_late_night']} late night, x{cfg['fail_mult_mismatch']} address mismatch "
+        f"(observed: cash {cash_fail:.0%} vs prepaid {prepaid_fail:.0%}).\n"
+        f"- Addresses: {cfg['address_mismatch_share']:.0%} pins moved "
+        f"{cfg['mismatch_dist_m'][0]}-{cfg['mismatch_dist_m'][1]} m (observed {mismatch_rate:.0%}).\n"
+        f"- Personas: {cfg['persona_mix']}, chronic share {cfg['chronic_share']:.0%}.\n"
+        f"- Inventory batches: expiry {cfg['batch_expiry_months'][0]}-{cfg['batch_expiry_months'][1]} "
+        f"months, {cfg['batch_short_expiry_share']:.0%} under 60 days; qty per product = "
+        "80 + base_daily_demand (matches the API seed).\n"
+        f"- Lab samples: {cfg['lab_sample_share']:.0%} of orders, deadline "
+        f"{cfg['lab_deadline_h'][0]}-{cfg['lab_deadline_h'][1]} h. "
+        f"Ratings: on-time {cfg['rating_on_time']}, ~15 min late {cfg['rating_late']}.\n"
+        "- Hidden truth in data/truth/s3_da_01_truth.json (evaluation only; models must not read it).\n"
+    )
+    from synthetic_s3 import S3_CARD_MARKER
+    existing = card.read_text(encoding="utf-8") if card.exists() else ""
+    existing = existing.split(S3_CARD_MARKER)[0].rstrip() + "\n"  # drop any prior S3 section
+    card.write_text(existing + section, encoding="utf-8")
 
 
 def _vec_haversine(lat, lng, lats, lngs):
