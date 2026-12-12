@@ -14,6 +14,7 @@ const fonts = {
 
 export const theme = {
   colors: tokens.colors,
+  hub: tokens.hub, // Patang palette for the counter-style hub app (S3-UI-01)
   modes: tokens.modes,
   radius: tokens.radius,
   spacing: tokens.spacing,

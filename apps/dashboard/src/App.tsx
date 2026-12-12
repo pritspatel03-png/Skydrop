@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { LiveMap } from './pages/LiveMap';
 import { Orders } from './pages/Orders';
 import { LockerSim } from './pages/LockerSim';
+import { Gallery } from './pages/Gallery';
 import { Placeholder } from './pages/Placeholder';
 import { Login } from './pages/Login';
 import { navItems } from './nav';
@@ -32,6 +33,7 @@ export function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/demo/locker" element={<LockerSim />} />
+          <Route path="/dev/gallery/:id" element={<Gallery />} />
           <Route
             element={
               <RequireAuth>
