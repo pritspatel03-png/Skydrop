@@ -25,6 +25,15 @@ export function Layout() {
               <option value="">All hubs</option>
               {/* Hub list is seeded; dispatcher can type-filter by id for now. */}
             </select>
+            <a
+              href={`${import.meta.env.BASE_URL}model-card-demand.md`}
+              target="_blank"
+              rel="noreferrer"
+              title="All ML results are from simulated data — open the demand model card"
+              className="text-xs text-d-muted underline hover:text-d-text"
+            >
+              About this data
+            </a>
             <HealthBadge />
             <div className="flex items-center gap-2">
               <div className="text-right text-xs leading-tight">
