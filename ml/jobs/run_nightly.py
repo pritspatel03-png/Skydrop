@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 for sub in ("hotspots", "forecast", "features"):
     sys.path.insert(0, str(ROOT / "ml" / sub))
 from build_hotspots import hotspots_job, db_url  # noqa: E402
-from lgbm_hourly import load as load_features, train_models, FEATS  # noqa: E402
+from lgbm_hourly import load as load_features, train_models, FEATS, _metrics as eval_metrics, HOLDOUT_DAYS  # noqa: E402
 from build_hourly import calendar_features, synthetic_weather  # noqa: E402
 
 MODEL_VERSION = "lgbm_hourly_v1"
@@ -96,7 +96,17 @@ def _staffing(f: pd.DataFrame, cost: dict) -> dict:
 
 def demand_job(conn) -> dict:
     hist = load_features()
-    point, lo, up = train_models(hist)
+    # Hold out the last 14 days to score the model (for the insights API), then
+    # use that same model to forecast the future — a 7-day-ahead direct model is
+    # barely affected by the held-out fortnight.
+    hi = hist["ts_hour"].max()
+    split = hi - pd.Timedelta(days=HOLDOUT_DAYS)
+    tr, te = hist[hist["ts_hour"] < split], hist[hist["ts_hour"] >= split]
+    point, lo, up = train_models(tr)
+    mm, bm = eval_metrics(te["orders"].to_numpy(), np.clip(point.predict(te[FEATS]), 0, None)), eval_metrics(te["orders"].to_numpy(), te["baseline"].to_numpy())
+    evaluation = {"mae": mm["mae"], "mape": mm["mape"], "baseline_mae": bm["mae"], "baseline_mape": bm["mape"],
+                  "eval_window": f"{split.date()}..{hi.date()}"}
+
     f = _future_frame(hist)
     f["predicted"] = np.clip(point.predict(f[FEATS]), 0, None)
     f["lower"] = np.clip(lo.predict(f[FEATS]), 0, None)
@@ -105,7 +115,7 @@ def demand_job(conn) -> dict:
     staffing = _staffing(f, _cost_assumptions(conn))
     return {"model_version": MODEL_VERSION, "horizon_h": HORIZON_H, "rows": len(f),
             "series": int(f.groupby(["scope", "key"]).ngroups),
-            "origin": hist["ts_hour"].max().isoformat(), "staffing": staffing}
+            "origin": hist["ts_hour"].max().isoformat(), "eval": evaluation, "staffing": staffing}
 
 
 JOBS = {"hotspots": lambda conn: hotspots_job(conn), "demand": demand_job}
