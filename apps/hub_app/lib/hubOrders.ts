@@ -1,0 +1,42 @@
+import { api } from './api';
+
+// Shapes from GET /hub/orders (S3-BE-02). Kept local like the customer app's
+// own interfaces; only the fields the board renders.
+export interface AssignedDrone {
+  id: string;
+  name: string;
+  battery_pct: number;
+}
+export interface HubOrderSummary {
+  id: string;
+  created_at: string;
+  age_min: number;
+  status: string;
+  priority: boolean;
+  items_count: number;
+  total_weight_g: number;
+  drop_point_name: string | null;
+  assigned_drone: AssignedDrone | null;
+  needs_prescription: boolean;
+}
+export interface HubOrdersResponse {
+  items: HubOrderSummary[];
+  counts: { new: number; packing: number; ready: number; in_flight: number };
+}
+
+export type RejectReason = 'out_of_stock' | 'prescription_invalid' | 'hub_closing' | 'other';
+
+export function listHubOrders(status: string) {
+  return api.get<HubOrdersResponse>(`/api/v1/hub/orders?status=${encodeURIComponent(status)}`);
+}
+
+export function acceptHubOrder(orderId: string) {
+  return api.post<{ id: string; status: string; assigned_drone: AssignedDrone | null; queue_reason: string | null }>(
+    `/api/v1/hub/orders/${orderId}/accept`,
+    {},
+  );
+}
+
+export function rejectHubOrder(orderId: string, reason: RejectReason, note?: string) {
+  return api.post<{ id: string; status: string }>(`/api/v1/hub/orders/${orderId}/reject`, { reason, note });
+}

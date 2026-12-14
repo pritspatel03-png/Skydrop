@@ -1,42 +1,232 @@
-import { useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { Screen, theme, Card } from '@skydrop/ui-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { theme, sound, haptics } from '@skydrop/ui-native';
+import { ApiError } from '@skydrop/shared';
+import {
+  HubHeader, StatusCounter, OrderCard, HubButton, HubAlert, HubEmptyState,
+  WaitingChip, CenterDialog, ReasonRadio, HubToast,
+} from '../components/hub';
+import { Field } from '@skydrop/ui-native';
+import { useHubStore } from '../lib/store';
+import {
+  listHubOrders, acceptHubOrder, rejectHubOrder,
+  type HubOrderSummary, type RejectReason,
+} from '../lib/hubOrders';
+import { useHubSocket, type HubMsg } from '../lib/useHubSocket';
 
-const TABS = ['New', 'Packing', 'Ready', 'In flight'] as const;
+const h = theme.hub;
 
-// Orders board stub. Tabs for the four states; two columns on a wide (tablet)
-// screen, one column on a phone.
+const TABS = [
+  { key: 'new', label: 'New' },
+  { key: 'packing', label: 'Packing' },
+  { key: 'ready', label: 'Ready' },
+  { key: 'in_flight', label: 'In flight' },
+] as const;
+type TabKey = (typeof TABS)[number]['key'];
+
+const REASONS: { key: RejectReason; label: string }[] = [
+  { key: 'out_of_stock', label: 'Out of stock' },
+  { key: 'prescription_invalid', label: 'Prescription invalid' },
+  { key: 'hub_closing', label: 'Hub closing' },
+  { key: 'other', label: 'Other' },
+];
+
+function nowIST() {
+  return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+}
+
+// S3-FE-01 incoming orders board: live counts, new-order alert, accept/reject.
 export default function Orders() {
-  const [active, setActive] = useState<(typeof TABS)[number]>('New');
+  const router = useRouter();
+  const qc = useQueryClient();
   const { width } = useWindowDimensions();
   const twoCols = width >= 700;
+  const hubId = useHubStore((s) => s.user?.hub_id ?? null);
+
+  const [tab, setTab] = useState<TabKey>('new');
+  const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<string | null>(null);
+  const [clock, setClock] = useState(nowIST());
+  const [rejecting, setRejecting] = useState<HubOrderSummary | null>(null);
+  const [actingId, setActingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const query = useQuery({
+    queryKey: ['hub-orders', tab],
+    queryFn: () => listHubOrders(tab),
+    refetchInterval: 30_000, // safety net if the socket drops
+  });
+
+  useEffect(() => {
+    const id = setInterval(() => setClock(nowIST()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Live: a new paid order dings + pulses; any change refetches the board.
+  const onMessage = (m: HubMsg) => {
+    if (m.type !== 'hub_order') return;
+    if (m.event === 'new' && m.order?.id) {
+      sound.play('newOrder');
+      haptics.success();
+      setNewIds((s) => new Set(s).add(m.order!.id as string));
+      setToast(m.order.priority ? 'New priority order' : 'New order');
+      setTimeout(() => setToast(null), 4000);
+    }
+    void qc.invalidateQueries({ queryKey: ['hub-orders'] });
+  };
+
+  useHubSocket(hubId, onMessage, () => void query.refetch());
+
+  const counts = query.data?.counts;
+  const items = query.data?.items ?? [];
+
+  const act = async (fn: () => Promise<unknown>, id: string) => {
+    setActingId(id);
+    setActionError(null);
+    try {
+      await fn();
+      await qc.invalidateQueries({ queryKey: ['hub-orders'] });
+      setNewIds((s) => { const n = new Set(s); n.delete(id); return n; });
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : 'Action failed — try again.');
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const columns = useMemo(() => {
+    if (!twoCols) return [items];
+    const left: HubOrderSummary[] = [];
+    const right: HubOrderSummary[] = [];
+    items.forEach((o, i) => (i % 2 === 0 ? left : right).push(o));
+    return [left, right];
+  }, [items, twoCols]);
 
   return (
-    <Screen>
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+    <View style={{ flex: 1, backgroundColor: h.bgScreen, padding: 20, gap: 16 }}>
+      <HubHeader title="Incoming orders" open clock={clock} />
+
+      <View style={{ flexDirection: 'row', gap: 12 }}>
         {TABS.map((t) => (
-          <Pressable
-            key={t}
-            onPress={() => setActive(t)}
-            style={{
-              minHeight: 56,
-              justifyContent: 'center',
-              paddingHorizontal: 16,
-              borderRadius: theme.radius.button,
-              backgroundColor: active === t ? theme.colors.primary : 'transparent',
-            }}
-          >
-            <Text style={{ color: active === t ? '#fff' : theme.colors.text, fontWeight: '600' }}>
-              {t}
-            </Text>
-          </Pressable>
+          <StatusCounter
+            key={t.key}
+            label={t.label}
+            value={counts?.[t.key] ?? 0}
+            selected={tab === t.key}
+            onPress={() => setTab(t.key)}
+          />
         ))}
       </View>
-      <View style={{ flexDirection: twoCols ? 'row' : 'column', gap: 12, flexWrap: 'wrap' }}>
-        <Card style={twoCols ? { flex: 1, minWidth: 280 } : undefined}>
-          <Text>{active}: no orders yet (Sprint 3)</Text>
-        </Card>
+
+      {actionError ? <HubAlert kind="error">{actionError}</HubAlert> : null}
+
+      {query.isLoading ? (
+        <Text style={{ fontSize: 18, color: h.slate }}>Loading orders…</Text>
+      ) : query.isError ? (
+        <HubAlert kind="error">
+          Could not load orders. <Text onPress={() => void query.refetch()} style={{ fontWeight: '800' }}>Retry</Text>
+        </HubAlert>
+      ) : items.length === 0 ? (
+        <HubEmptyState
+          title="Nothing here yet"
+          body={tab === 'new' ? 'New paid orders will appear here the moment they arrive.' : 'No orders in this state right now.'}
+        />
+      ) : (
+        <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            {columns.map((col, ci) => (
+              <View key={ci} style={{ flex: 1, gap: 12 }}>
+                {col.map((o) => (
+                  <OrderCard
+                    key={o.id}
+                    id={`#${o.id.replace(/^ord_/, '')}`}
+                    meta={`${o.age_min} min ago`}
+                    variant={newIds.has(o.id) ? 'new' : o.priority ? 'priority' : 'default'}
+                    lines={[
+                      `${o.items_count} items · ${(o.total_weight_g / 1000).toFixed(2)} kg`,
+                      o.drop_point_name ?? 'Drop point',
+                    ]}
+                  >
+                    {o.assigned_drone ? (
+                      <Text style={{ fontSize: 15, color: h.slate }}>
+                        🛸 {o.assigned_drone.name} · {o.assigned_drone.battery_pct}%
+                      </Text>
+                    ) : o.status === 'accepted' || o.status === 'packing' ? (
+                      <WaitingChip label="Waiting for drone" />
+                    ) : null}
+
+                    {tab === 'new' ? (
+                      <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <View style={{ flex: 1 }}>
+                          <HubButton
+                            label={actingId === o.id ? '…' : 'Accept'}
+                            variant={actingId ? 'disabled' : 'primary'}
+                            onPress={() => void act(() => acceptHubOrder(o.id), o.id)}
+                          />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <HubButton label="Reject" variant="outline" onPress={() => setRejecting(o)} />
+                        </View>
+                      </View>
+                    ) : tab === 'packing' ? (
+                      <HubButton label="Open pick list" variant="primary" onPress={() => router.push(`/orders/${o.id}/pack`)} />
+                    ) : tab === 'ready' ? (
+                      <HubButton label="Load drone" variant="primary" onPress={() => router.push(`/orders/${o.id}/load`)} />
+                    ) : null}
+                  </OrderCard>
+                ))}
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      )}
+
+      {toast ? <HubToast title={toast} note="tap a card to pack" /> : null}
+
+      <RejectDialog
+        order={rejecting}
+        busy={!!actingId}
+        onClose={() => setRejecting(null)}
+        onConfirm={(reason, note) => {
+          const o = rejecting!;
+          setRejecting(null);
+          void act(() => rejectHubOrder(o.id, reason, note), o.id);
+        }}
+      />
+    </View>
+  );
+}
+
+function RejectDialog({ order, busy, onClose, onConfirm }: {
+  order: HubOrderSummary | null;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (reason: RejectReason, note?: string) => void;
+}) {
+  const [reason, setReason] = useState<RejectReason | null>(null);
+  const [note, setNote] = useState('');
+  useEffect(() => { setReason(null); setNote(''); }, [order?.id]);
+  if (!order) return null;
+  return (
+    <CenterDialog visible title={`Reject #${order.id.replace(/^ord_/, '')}?`} onClose={onClose}>
+      <View style={{ gap: 10 }}>
+        {REASONS.map((r) => (
+          <ReasonRadio key={r.key} label={r.label} selected={reason === r.key} onPress={() => setReason(r.key)} />
+        ))}
       </View>
-    </Screen>
+      <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. last strip damaged" />
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flex: 1 }}><HubButton label="Cancel" variant="outline" onPress={onClose} /></View>
+        <View style={{ flex: 1 }}>
+          <HubButton
+            label="Reject order"
+            variant={reason && !busy ? 'destructive' : 'disabled'}
+            onPress={() => reason && onConfirm(reason, note.trim() || undefined)}
+          />
+        </View>
+      </View>
+    </CenterDialog>
   );
 }

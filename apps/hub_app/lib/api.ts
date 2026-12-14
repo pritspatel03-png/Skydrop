@@ -1,11 +1,18 @@
 import Constants from 'expo-constants';
 import { ApiClient } from '@skydrop/shared';
+import { useHubStore } from './store';
+import { refreshSession, onUnauthorized } from './auth';
 
 const baseUrl =
   (Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ?? 'http://localhost:8000';
+export const apiBaseUrl = baseUrl;
 
-// Token wiring (expo-secure-store) arrives with OTP login in Sprint 1 (S1-FE-01).
-export const api = new ApiClient({ baseUrl, getToken: () => null });
+export const api = new ApiClient({
+  baseUrl,
+  getToken: () => useHubStore.getState().accessToken,
+  refresh: () => refreshSession(),
+  onUnauthorized,
+});
 
 export interface Health {
   status: string;
