@@ -40,3 +40,42 @@ export function acceptHubOrder(orderId: string) {
 export function rejectHubOrder(orderId: string, reason: RejectReason, note?: string) {
   return api.post<{ id: string; status: string }>(`/api/v1/hub/orders/${orderId}/reject`, { reason, note });
 }
+
+// --- S3-FE-02 pick list + pack ---
+export interface PickItem {
+  product_id: string;
+  name: string;
+  qty: number;
+  shelf: string;
+  weight_g: number;
+}
+export interface PickList {
+  order_id: string;
+  items: PickItem[];
+  expected_weight_g: number;
+  tolerance_g: number;
+  box: { size: string; qr_payload: string };
+  prescription_url: string | null;
+}
+
+export function getPickList(orderId: string) {
+  return api.get<PickList>(`/api/v1/hub/orders/${orderId}/pick-list`);
+}
+
+export function packHubOrder(orderId: string, measuredWeightG: number, pickedProductIds: string[]) {
+  return api.post<{ id: string; status: string; weight_check: string }>(
+    `/api/v1/hub/orders/${orderId}/packed`,
+    { measured_weight_g: measuredWeightG, picked_product_ids: pickedProductIds },
+  );
+}
+
+// --- S3-FE-03 load drone ---
+export interface LoadResult {
+  id: string;
+  status: string;
+  flight: { id: string; eta_at: string | null } | null;
+}
+
+export function loadHubDrone(orderId: string, droneId: string, boxQr: string) {
+  return api.post<LoadResult>(`/api/v1/hub/orders/${orderId}/loaded`, { drone_id: droneId, box_qr: boxQr });
+}

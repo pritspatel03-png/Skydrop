@@ -1,6 +1,182 @@
-import { useLocalSearchParams } from 'expo-router';
-import { Stub } from '../../../components/Stub';
+import { useState } from 'react';
+import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { theme, haptics } from '@skydrop/ui-native';
+import { ApiError, parseKg, kgToG, weightStatus } from '@skydrop/shared';
+import {
+  HubHeader, HubButton, HubAlert, HubEmptyState, PickRow, PackProgress,
+  WeightField, NumPad, CenterDialog, WeightOkChip,
+} from '../../../components/hub';
+import { apiBaseUrl } from '../../../lib/api';
+import { getPickList, packHubOrder, rejectHubOrder } from '../../../lib/hubOrders';
+
+const h = theme.hub;
+
+// S3-FE-02: pick the items, confirm weight within tolerance, mark packed.
 export default function Pack() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <Stub title={`Pack ${id ?? ''}`} />;
+  const orderId = id ?? '';
+  const router = useRouter();
+  const qc = useQueryClient();
+  const { width } = useWindowDimensions();
+  const twoCols = width >= 820;
+
+  const query = useQuery({ queryKey: ['pick-list', orderId], queryFn: () => getPickList(orderId), enabled: !!orderId });
+  const data = query.data;
+
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [weight, setWeight] = useState('');
+  const [viewRx, setViewRx] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const expectedG = data?.expected_weight_g ?? 0;
+  const toleranceG = data?.tolerance_g ?? 50;
+  const measuredG = weight === '' ? null : kgToG(parseKg(weight));
+  const status = weightStatus(expectedG, measuredG, toleranceG);
+  const diffG = measuredG === null ? 0 : measuredG - expectedG;
+
+  const allPicked = !!data && data.items.every((it) => picked.has(it.product_id));
+  const canSubmit = allPicked && status === 'ok';
+
+  const pack = useMutation({
+    mutationFn: () => packHubOrder(orderId, measuredG ?? 0, [...picked]),
+    onSuccess: async () => {
+      haptics.success();
+      await qc.invalidateQueries({ queryKey: ['hub-orders'] });
+      router.replace(`/orders/${orderId}/load`);
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.code === 'WEIGHT_MISMATCH') {
+        const d = e.details as { expected_g?: number; measured_g?: number };
+        const over = (d.measured_g ?? 0) - (d.expected_g ?? 0);
+        setError(`${Math.abs(over)} g too ${over > 0 ? 'heavy' : 'light'} — check the items in the box.`);
+      } else if (e instanceof ApiError && e.code === 'ITEMS_NOT_PICKED') {
+        setError('Some items are not ticked yet.');
+      } else {
+        setError(e instanceof ApiError ? e.message : 'Could not mark packed — try again.');
+      }
+    },
+  });
+
+  const reject = useMutation({
+    mutationFn: () => rejectHubOrder(orderId, 'prescription_invalid'),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['hub-orders'] });
+      router.replace('/orders');
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'Could not reject — try again.'),
+  });
+
+  function toggle(productId: string) {
+    haptics.light();
+    setPicked((s) => {
+      const n = new Set(s);
+      if (n.has(productId)) n.delete(productId);
+      else n.add(productId);
+      return n;
+    });
+  }
+
+  const shortId = `#${orderId.replace(/^ord_/, '')}`;
+  const pickList = (
+    <View style={{ flex: 1, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 20, fontWeight: '700', color: h.ink }}>Pick list</Text>
+        <PackProgress picked={picked.size} total={data?.items.length ?? 0} />
+      </View>
+      {data?.items.map((it) => (
+        <PickRow
+          key={it.product_id}
+          label={`${it.name}  ×${it.qty}`}
+          shelf={it.shelf}
+          ticked={picked.has(it.product_id)}
+          onToggle={() => toggle(it.product_id)}
+        />
+      ))}
+      {data?.prescription_url ? (
+        <View style={{ gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: h.lineStrong, backgroundColor: h.bgCard }}>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: h.ink }}>Prescription</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}><HubButton label="View" variant="outline" onPress={() => setViewRx(true)} /></View>
+            <View style={{ flex: 1 }}><HubButton label="Reject — invalid" variant="destructive" onPress={() => reject.mutate()} /></View>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const weighCol = (
+    <View style={{ flex: 1, gap: 12 }}>
+      <Text style={{ fontSize: 20, fontWeight: '700', color: h.ink }}>Weight check</Text>
+      <Text style={{ fontSize: 16, color: h.slate }}>
+        Expected {(expectedG / 1000).toFixed(2)} kg (±{toleranceG} g)
+      </Text>
+      <WeightField label="Measured weight" value={weight} expectedG={expectedG} />
+      {status === 'ok' ? <WeightOkChip /> : null}
+      {status === 'under' || status === 'over' ? (
+        <HubAlert kind="error">
+          {Math.abs(diffG)} g too {diffG > 0 ? 'heavy' : 'light'} — check the items in the box.
+        </HubAlert>
+      ) : null}
+      <NumPad value={weight} onChange={setWeight} />
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+      <View style={{ padding: 20, gap: 16, flex: 1 }}>
+        <HubHeader title={`Pack ${shortId}`} open clock="" />
+
+        {query.isLoading ? (
+          <Text style={{ fontSize: 18, color: h.slate }}>Loading pick list…</Text>
+        ) : query.isError ? (
+          <HubAlert kind="error">
+            Could not load the pick list.{' '}
+            <Text onPress={() => void query.refetch()} style={{ fontWeight: '800' }}>Retry</Text>
+          </HubAlert>
+        ) : !data || data.items.length === 0 ? (
+          <HubEmptyState title="No items" body="This order has no items to pick." />
+        ) : (
+          <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+            {error ? <View style={{ marginBottom: 12 }}><HubAlert kind="error">{error}</HubAlert></View> : null}
+            <View style={{ flexDirection: twoCols ? 'row' : 'column', gap: 20 }}>
+              {pickList}
+              {weighCol}
+            </View>
+          </ScrollView>
+        )}
+      </View>
+
+      {data && data.items.length > 0 ? (
+        <View style={{ padding: 20, paddingTop: 12, borderTopWidth: 1, borderColor: h.lineStrong, backgroundColor: h.bgScreen }}>
+          {!allPicked ? (
+            <Text style={{ fontSize: 15, color: h.slate, marginBottom: 8 }}>Tick every item to continue.</Text>
+          ) : null}
+          <HubButton
+            label={pack.isPending ? 'Saving…' : 'Packed — ready for drone'}
+            variant={canSubmit && !pack.isPending ? 'primary' : 'disabled'}
+            xl
+            onPress={() => canSubmit && !pack.isPending && pack.mutate()}
+          />
+        </View>
+      ) : null}
+
+      <CenterDialog visible={viewRx} title="Prescription" onClose={() => setViewRx(false)}>
+        {data?.prescription_url ? (
+          <Pressable onPress={() => setViewRx(false)}>
+            <Image
+              source={{ uri: `${apiBaseUrl}${data.prescription_url}` }}
+              style={{ width: '100%', height: 420, borderRadius: 12, backgroundColor: h.bgSand }}
+              resizeMode="contain"
+            />
+          </Pressable>
+        ) : null}
+        <Text style={{ fontSize: 14, color: h.slate }}>
+          A pharmacist must approve prescription items before packing. AI never approves.
+        </Text>
+        <HubButton label="Close" variant="outline" onPress={() => setViewRx(false)} />
+      </CenterDialog>
+    </View>
+  );
 }
