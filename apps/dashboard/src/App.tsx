@@ -8,6 +8,8 @@ import { LockerSim } from './pages/LockerSim';
 import { Gallery } from './pages/Gallery';
 import { Placeholder } from './pages/Placeholder';
 import { Login } from './pages/Login';
+import { Demand } from './pages/Demand';
+import { PeakTime } from './pages/PeakTime';
 import { navItems } from './nav';
 import { useAuth, bootstrap } from './lib/auth';
 
@@ -43,8 +45,10 @@ export function App() {
           >
             <Route path="/" element={<LiveMap />} />
             <Route path="/orders" element={<Orders />} />
+            <Route path="/demand" element={<Demand />} />
+            <Route path="/peak-time" element={<PeakTime />} />
             {navItems
-              .filter((i) => i.path !== '/' && i.path !== '/orders')
+              .filter((i) => !['/', '/orders', '/demand', '/peak-time'].includes(i.path))
               .map((i) => (
                 <Route key={i.path} path={i.path} element={<Placeholder title={i.label} sprint={i.sprint} />} />
               ))}
