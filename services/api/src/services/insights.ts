@@ -85,12 +85,18 @@ export async function demandForecast(q: { scope: 'city' | 'hub'; hub_id?: string
     actual: actualBy.get(hourKeyIST(r.tsHour)) ?? null,
   }));
 
+  // The weekday x hour heatmap is the typical pattern, so it spans the whole
+  // forecast horizon for this scope — not just the (1-2 day) series window.
+  const heatRows = await prisma.$queryRawUnsafe<{ tsHour: Date; predicted: number }[]>(
+    `SELECT "tsHour", predicted FROM demand_forecast
+     WHERE scope='${q.scope}'::"ForecastScope" AND ${hubClause} ORDER BY "tsHour"`);
+
   return {
     data_source: DATA_SOURCE,
     model: (run?.metrics.model_version as string) ?? 'lgbm_hourly_v1',
     metrics: ev,
     series,
-    heatmap: heatmap(rows),
+    heatmap: heatmap(heatRows.length ? heatRows : rows),
   };
 }
 
@@ -127,9 +133,9 @@ function heatmap(rows: { tsHour: Date; predicted: number }[]) {
   const sum = Array.from({ length: 7 }, () => new Array(24).fill(0));
   const cnt = Array.from({ length: 7 }, () => new Array(24).fill(0));
   for (const r of rows) {
-    const d = new Date(r.tsHour);
-    const dow = (d.getUTCDay() + 6) % 7; // Mon=0 (UTC day is fine for relative weekday)
-    const hr = new Date(new Date(r.tsHour).toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })).getHours();
+    const ist = new Date(new Date(r.tsHour).toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    const dow = (ist.getDay() + 6) % 7; // Mon=0, in IST (matches the hour below)
+    const hr = ist.getHours();
     sum[dow][hr] += r.predicted; cnt[dow][hr] += 1;
   }
   const avg = sum.map((row, i) => row.map((v, h) => (cnt[i][h] ? v / cnt[i][h] : 0)));

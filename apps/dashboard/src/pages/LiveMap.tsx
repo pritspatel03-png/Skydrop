@@ -100,12 +100,18 @@ export function LiveMap() {
       map.addSource('drops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'drops', type: 'circle', source: 'drops', paint: { 'circle-radius': 4, 'circle-color': '#1F9D55' } });
       map.addSource('drones', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      // Circle (not a text symbol): the inline raster style ships no glyphs, so a
+      // text-field layer is rejected. Phase colour is carried on each feature.
       map.addLayer({
         id: 'drones',
-        type: 'symbol',
+        type: 'circle',
         source: 'drones',
-        layout: { 'text-field': '▲', 'text-size': 20, 'text-rotate': ['get', 'heading'], 'text-rotation-alignment': 'map', 'text-allow-overlap': true },
-        paint: { 'text-color': ['get', 'color'], 'text-halo-color': '#ffffff', 'text-halo-width': 1 },
+        paint: {
+          'circle-radius': 7,
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+        },
       });
       map.on('click', 'drones', (e) => {
         const id = e.features?.[0]?.properties?.id as string | undefined;

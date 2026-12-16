@@ -1,5 +1,5 @@
 // S3-UI-01 HeatGrid: 7x24 weekday x hour heat cells on the O02 colour scale.
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { heatColor } from '../../lib/heatScale';
 
 const ROWS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -14,8 +14,8 @@ export function HeatGrid({ values }: { values: number[][] }) {
           <div key={h} className="text-center text-[12px] text-d-muted">{h % 3 === 0 ? h : ''}</div>
         ))}
         {ROWS.map((row, r) => (
-          <>
-            <div key={`${row}-label`} className="pr-2 text-right text-[12px] leading-[22px] text-d-muted">{row}</div>
+          <Fragment key={row}>
+            <div className="pr-2 text-right text-[12px] leading-[22px] text-d-muted">{row}</div>
             {Array.from({ length: 24 }, (_, c) => {
               const v = values[r]?.[c] ?? 0;
               const on = sel?.r === r && sel?.c === c;
@@ -29,7 +29,7 @@ export function HeatGrid({ values }: { values: number[][] }) {
                 />
               );
             })}
-          </>
+          </Fragment>
         ))}
       </div>
       {sel && (

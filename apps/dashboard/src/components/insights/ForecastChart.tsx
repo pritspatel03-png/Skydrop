@@ -16,7 +16,7 @@ export function ForecastChart({ series, width = 760, height = 240 }: { series: F
   const nowIdx = series.findIndex((p) => p.actual === null);
 
   return (
-    <svg width={width} height={height} role="img" aria-label="demand forecast">
+    <svg viewBox={`0 0 ${width} ${height}`} width="100%" preserveAspectRatio="xMidYMid meet" className="block max-w-full" role="img" aria-label="demand forecast">
       {[0, 0.25, 0.5, 0.75, 1].map((g) => (
         <line key={g} x1={pad.l} x2={width - pad.r} y1={pad.t + h * g} y2={pad.t + h * g} stroke="#24344D" strokeWidth={1} />
       ))}
