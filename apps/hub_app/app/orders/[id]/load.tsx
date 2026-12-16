@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { theme, haptics, sound, DroneLoader } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import {
-  HubHeader, HubButton, HubAlert, DroneCard, CameraScanner, StepList, ResultPanel,
+  HubButton, HubAlert, DroneCard, CameraScanner, StepList, ResultPanel,
+  HubScreenTopBar, HubTabBar, type HubTab,
 } from '../../../components/hub';
 import { listHubOrders, loadHubDrone, type LoadResult } from '../../../lib/hubOrders';
+import { useHubStore } from '../../../lib/store';
 
 const h = theme.hub;
 
-const STEPS = ['Confirm drone', 'Scan box QR', 'Launch'];
+const STEPS = ['Box packed and weighed', 'Scan the box QR', 'Put box in drone, close latch', 'Launch'];
 
 function etaMinutes(iso: string | null): number | null {
   if (!iso) return null;
@@ -25,8 +27,8 @@ export default function Load() {
   const orderId = id ?? '';
   const router = useRouter();
   const qc = useQueryClient();
-  const { width } = useWindowDimensions();
-  const twoCols = width >= 820;
+  const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
+  const onTab = (k: HubTab) => { if (k !== 'load') router.replace('/orders'); };
 
   // The assigned drone comes from the live board (assigned at accept, S3-BE-02).
   const ready = useQuery({ queryKey: ['hub-orders', 'ready'], queryFn: () => listHubOrders('ready'), enabled: !!orderId });
@@ -67,28 +69,36 @@ export default function Load() {
     load.mutate(boxQr.trim());
   }
 
-  const currentStep = result ? 3 : 1; // 0 = drone done, 1 = scanning
+  const currentStep = 1; // step 0 (packed) done; now scanning the box QR
+
+  const shortId = `SD-${orderId.replace(/^ord_/, '')}`;
 
   if (result) {
     const eta = etaMinutes(result.flight?.eta_at ?? null);
     return (
-      <View style={{ flex: 1, backgroundColor: h.bgScreen, padding: 20, gap: 16 }}>
-        <HubHeader title={`Load #${orderId.replace(/^ord_/, '')}`} open clock="" />
-        <ResultPanel
-          kind="success"
-          title="Drone launched"
-          body={eta ? `Arrives in about ${eta} min — now in the In-flight tab.` : 'Now in the In-flight tab.'}
-        />
-        <HubButton label="Back to board" variant="primary" xl onPress={() => router.replace('/orders')} />
+      <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+        <HubScreenTopBar title={`Load ${shortId}`} sub={bay} onBack={() => router.replace('/orders')} />
+        <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 4, gap: 16 }}>
+          <ResultPanel
+            kind="success"
+            title="Drone launched"
+            body={eta ? `Flying itself to the drop — arrives in about ${eta} min. Order moved to In flight.` : 'Order moved to In flight.'}
+          />
+          {drone ? <DroneCard name={drone.name} bay={bay} batteryPct={drone.battery_pct} state="autonomous" /> : null}
+          <StepList steps={STEPS} current={STEPS.length} />
+        </View>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderColor: h.lineStrong }}>
+          <HubButton label="Next order" variant="primary" xl onPress={() => router.replace('/orders')} />
+        </View>
+        <HubTabBar active="load" onPress={onTab} isPharmacist={isPharmacist} />
       </View>
     );
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 120 }}>
-        <HubHeader title={`Load #${orderId.replace(/^ord_/, '')}`} open clock="" />
-
+      <HubScreenTopBar title={`Load ${shortId}`} sub={bay} onBack={() => router.back()} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, gap: 16, paddingBottom: 24 }} style={{ flex: 1 }}>
         {ready.isLoading ? (
           <View style={{ paddingVertical: 40 }}><DroneLoader label="Loading…" /></View>
         ) : !drone ? (
@@ -96,50 +106,47 @@ export default function Load() {
             No drone is assigned to this order yet. Go back and accept it, then try again.
           </HubAlert>
         ) : (
-          <View style={{ flexDirection: twoCols ? 'row' : 'column', gap: 20 }}>
-            <View style={{ flex: 1, gap: 16 }}>
-              <DroneCard name={drone.name} bay={bay} batteryPct={drone.battery_pct} state="Ready" />
-              <StepList steps={STEPS} current={currentStep} />
-            </View>
+          <View style={{ gap: 16 }}>
+            {error ? <HubAlert kind="error">{error}</HubAlert> : null}
 
-            <View style={{ flex: 1, gap: 12 }}>
-              {error ? <HubAlert kind="error">{error}</HubAlert> : null}
+            {manual ? (
+              <View style={{ gap: 12 }}>
+                <Text style={{ fontSize: 16, color: h.slate }}>Type the code printed under the box QR.</Text>
+                <TextInput
+                  value={code}
+                  onChangeText={setCode}
+                  placeholder="box:ord_000123"
+                  placeholderTextColor={h.slate}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={{
+                    height: 64, borderRadius: 16, paddingHorizontal: 16, fontSize: 22, color: h.ink,
+                    borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard,
+                  }}
+                />
+                <HubButton
+                  label={load.isPending ? 'Launching…' : 'Confirm loaded'}
+                  variant={code.trim() && !load.isPending ? 'primary' : 'disabled'}
+                  xl
+                  onPress={() => code.trim() && !load.isPending && submit(code)}
+                />
+                <HubButton label="Use camera" variant="outline" onPress={() => setManual(false)} />
+              </View>
+            ) : (
+              <View style={{ gap: 12 }}>
+                <CameraScanner hint="Point at the QR on the box" onTypeInstead={() => setManual(true)} />
+                <Text style={{ fontSize: 13, color: h.slate, textAlign: 'center' }}>
+                  Live camera scanning needs the dev build; use “Type code instead” in Expo Go.
+                </Text>
+              </View>
+            )}
 
-              {manual ? (
-                <View style={{ gap: 12 }}>
-                  <Text style={{ fontSize: 16, color: h.slate }}>Type the code printed under the box QR.</Text>
-                  <TextInput
-                    value={code}
-                    onChangeText={setCode}
-                    placeholder="box:ord_000123"
-                    placeholderTextColor={h.slate}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    style={{
-                      height: 64, borderRadius: 16, paddingHorizontal: 16, fontSize: 22, color: h.ink,
-                      borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard,
-                    }}
-                  />
-                  <HubButton
-                    label={load.isPending ? 'Launching…' : 'Confirm loaded'}
-                    variant={code.trim() && !load.isPending ? 'primary' : 'disabled'}
-                    xl
-                    onPress={() => code.trim() && !load.isPending && submit(code)}
-                  />
-                  <HubButton label="Use camera" variant="outline" onPress={() => setManual(false)} />
-                </View>
-              ) : (
-                <View style={{ gap: 12 }}>
-                  <CameraScanner hint="Scan the QR on the box" onTypeInstead={() => setManual(true)} />
-                  <Text style={{ fontSize: 13, color: h.slate, textAlign: 'center' }}>
-                    Live camera scanning needs the dev build; use “Type code instead” in Expo Go.
-                  </Text>
-                </View>
-              )}
-            </View>
+            <DroneCard name={drone.name} bay={bay} batteryPct={drone.battery_pct} state="autonomous" />
+            <StepList steps={STEPS} current={currentStep} />
           </View>
         )}
       </ScrollView>
+      <HubTabBar active="load" onPress={onTab} isPharmacist={isPharmacist} />
     </View>
   );
 }

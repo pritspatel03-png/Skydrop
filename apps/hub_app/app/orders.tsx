@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, Text, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { theme, sound, haptics, DroneLoader, useDronePull, DronePullIndicator } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import {
-  HubHeader, StatusCounter, OrderCard, HubButton, HubAlert, HubEmptyState,
-  WaitingChip, CenterDialog, ReasonRadio, HubToast,
+  StatusCounter, OrderCard, HubButton, HubAlert, HubEmptyState,
+  WaitingChip, ModeTag, CenterDialog, ReasonRadio, HubToast,
+  HubTabBar, type HubTab,
 } from '../components/hub';
 import { Field } from '@skydrop/ui-native';
 import { useHubStore } from '../lib/store';
@@ -45,6 +47,8 @@ export default function Orders() {
   const { width } = useWindowDimensions();
   const twoCols = width >= 700;
   const hubId = useHubStore((s) => s.user?.hub_id ?? null);
+  const staffName = useHubStore((s) => s.user?.name) ?? 'Staff';
+  const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
 
   const [tab, setTab] = useState<TabKey>('new');
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
@@ -107,91 +111,116 @@ export default function Orders() {
     return [left, right];
   }, [items, twoCols]);
 
+  const section: HubTab = tab === 'packing' ? 'pack' : tab === 'ready' ? 'load' : 'orders';
+  const onTab = (k: HubTab) => {
+    if (k === 'orders') setTab('new');
+    else if (k === 'pack') setTab('packing');
+    else if (k === 'load') setTab('ready');
+    else {
+      setToast(k === 'stock' ? 'Stock is coming in Sprint 4' : 'Prescriptions are coming in Sprint 5');
+      setTimeout(() => setToast(null), 2500);
+    }
+  };
+
   return (
-    <View style={{ flex: 1, backgroundColor: h.bgScreen, padding: 20, gap: 16 }}>
-      <HubHeader title="Incoming orders" open clock={clock} />
-
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        {TABS.map((t) => (
-          <StatusCounter
-            key={t.key}
-            label={t.label}
-            value={counts?.[t.key] ?? 0}
-            selected={tab === t.key}
-            onPress={() => setTab(t.key)}
-          />
-        ))}
-      </View>
-
-      {actionError ? <HubAlert kind="error">{actionError}</HubAlert> : null}
-
-      {query.isLoading ? (
-        <View style={{ paddingVertical: 40 }}><DroneLoader label="Loading orders…" /></View>
-      ) : query.isError ? (
-        <HubAlert kind="error">
-          Could not load orders. <Text onPress={() => void query.refetch()} style={{ fontWeight: '800' }}>Retry</Text>
-        </HubAlert>
-      ) : items.length === 0 ? (
-        <HubEmptyState
-          title="Nothing here yet"
-          body={tab === 'new' ? 'New paid orders will appear here the moment they arrive.' : 'No orders in this state right now.'}
-        />
-      ) : (
-        <Animated.ScrollView
-          contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
-          onScroll={pull.scrollHandler}
-          scrollEventThrottle={16}
-          refreshControl={pull.reduced ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.trigger} tintColor={h.marigold} /> : undefined}
-        >
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            {columns.map((col, ci) => (
-              <View key={ci} style={{ flex: 1, gap: 12 }}>
-                {col.map((o) => (
-                  <OrderCard
-                    key={o.id}
-                    id={`#${o.id.replace(/^ord_/, '')}`}
-                    meta={`${o.age_min} min ago`}
-                    variant={newIds.has(o.id) ? 'new' : o.priority ? 'priority' : 'default'}
-                    lines={[
-                      `${o.items_count} items · ${(o.total_weight_g / 1000).toFixed(2)} kg`,
-                      o.drop_point_name ?? 'Drop point',
-                    ]}
-                  >
-                    {o.assigned_drone ? (
-                      <Text style={{ fontSize: 15, color: h.slate }}>
-                        🛸 {o.assigned_drone.name} · {o.assigned_drone.battery_pct}%
-                      </Text>
-                    ) : o.status === 'accepted' || o.status === 'packing' ? (
-                      <WaitingChip label="Waiting for drone" />
-                    ) : null}
-
-                    {tab === 'new' ? (
-                      <View style={{ flexDirection: 'row', gap: 10 }}>
-                        <View style={{ flex: 1 }}>
-                          <HubButton
-                            label={actingId === o.id ? '…' : 'Accept'}
-                            variant={actingId ? 'disabled' : 'primary'}
-                            onPress={() => void act(() => acceptHubOrder(o.id), o.id)}
-                          />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <HubButton label="Reject" variant="outline" onPress={() => setRejecting(o)} />
-                        </View>
-                      </View>
-                    ) : tab === 'packing' ? (
-                      <HubButton label="Open pick list" variant="primary" onPress={() => router.push(`/orders/${o.id}/pack`)} />
-                    ) : tab === 'ready' ? (
-                      <HubButton label="Load drone" variant="primary" onPress={() => router.push(`/orders/${o.id}/load`)} />
-                    ) : null}
-                  </OrderCard>
-                ))}
-              </View>
+    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+      <SafeAreaView edges={['top']} style={{ backgroundColor: h.bgScreen }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 24, fontWeight: '800', color: h.ink, fontFamily: theme.fonts.heading }}>Incoming orders</Text>
+              <Text style={{ fontSize: 14, color: h.slate, marginTop: 2 }}>{clock} · {staffName}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: h.leafTint }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: h.leaf }} />
+              <Text style={{ fontSize: 13, fontWeight: '700', color: h.leaf }}>Open</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {TABS.map((t) => (
+              <StatusCounter key={t.key} label={t.label} value={counts?.[t.key] ?? 0} selected={tab === t.key} onPress={() => setTab(t.key)} />
             ))}
           </View>
-        </Animated.ScrollView>
-      )}
+          {actionError ? <HubAlert kind="error">{actionError}</HubAlert> : null}
+        </View>
+      </SafeAreaView>
+
+      <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 12 }}>
+        {query.isLoading ? (
+          <View style={{ paddingVertical: 40 }}><DroneLoader label="Loading orders…" /></View>
+        ) : query.isError ? (
+          <HubAlert kind="error">
+            Could not load orders. <Text onPress={() => void query.refetch()} style={{ fontWeight: '800' }}>Retry</Text>
+          </HubAlert>
+        ) : items.length === 0 ? (
+          <HubEmptyState
+            title="No orders right now"
+            body={tab === 'new' ? 'New orders pop in here with a sound. Keep this screen open.' : 'No orders in this state right now.'}
+          />
+        ) : (
+          <Animated.ScrollView
+            contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
+            onScroll={pull.scrollHandler}
+            scrollEventThrottle={16}
+            refreshControl={pull.reduced ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.trigger} tintColor={h.marigold} /> : undefined}
+          >
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              {columns.map((col, ci) => (
+                <View key={ci} style={{ flex: 1, gap: 12 }}>
+                  {col.map((o) => (
+                    <OrderCard
+                      key={o.id}
+                      id={`#${o.id.replace(/^ord_/, '')}`}
+                      meta={`${o.age_min} min ago`}
+                      variant={newIds.has(o.id) ? 'new' : o.priority ? 'priority' : 'default'}
+                      lines={[
+                        `${o.items_count} items · ${(o.total_weight_g / 1000).toFixed(2)} kg`,
+                        o.drop_point_name ?? 'Drop point',
+                      ]}
+                    >
+                      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                        {o.assigned_drone ? (
+                          <ModeTag mode="drone" />
+                        ) : o.status === 'accepted' || o.status === 'packing' ? (
+                          <WaitingChip label="Waiting for drone" />
+                        ) : null}
+                        {o.needs_prescription ? (
+                          <View style={{ height: 32, borderRadius: 16, backgroundColor: h.leafTint, paddingHorizontal: 10, justifyContent: 'center' }}>
+                            <Text style={{ color: h.leaf, fontSize: 14, fontWeight: '700' }}>Rx</Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      {tab === 'new' ? (
+                        <View style={{ flexDirection: 'row', gap: 10 }}>
+                          <View style={{ flex: 1 }}>
+                            <HubButton
+                              label={actingId === o.id ? '…' : 'Accept'}
+                              variant={actingId ? 'disabled' : 'primary'}
+                              onPress={() => void act(() => acceptHubOrder(o.id), o.id)}
+                            />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <HubButton label="Reject" variant="outline" onPress={() => setRejecting(o)} />
+                          </View>
+                        </View>
+                      ) : tab === 'packing' ? (
+                        <HubButton label="Open pick list" variant="primary" onPress={() => router.push(`/orders/${o.id}/pack`)} />
+                      ) : tab === 'ready' ? (
+                        <HubButton label="Load drone" variant="primary" onPress={() => router.push(`/orders/${o.id}/load`)} />
+                      ) : null}
+                    </OrderCard>
+                  ))}
+                </View>
+              ))}
+            </View>
+          </Animated.ScrollView>
+        )}
+      </View>
 
       {!pull.reduced ? <DronePullIndicator pull={pull.pull} refreshing={pull.refreshing} /> : null}
+
+      <HubTabBar active={section} onPress={onTab} isPharmacist={isPharmacist} />
 
       {toast ? <HubToast title={toast} note="tap a card to pack" /> : null}
 

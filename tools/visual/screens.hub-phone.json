@@ -1,0 +1,269 @@
+[
+ {
+  "id": "HM-01",
+  "state": "sign-in",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-01--sign-in.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-01?state=sign-in&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-01",
+  "state": "code",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-01--code.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-01?state=code&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-02",
+  "state": "board",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-02--board.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-02?state=board&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-02",
+  "state": "empty-offline",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-02--empty-offline.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-02?state=empty-offline&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-03",
+  "state": "reject",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-03--reject.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-03?state=reject&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-04",
+  "state": "pick",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-04--pick.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-04?state=pick&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-04",
+  "state": "too-heavy",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-04--too-heavy.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-04?state=too-heavy&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-05",
+  "state": "scan",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-05--scan.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-05?state=scan&layout=phone",
+  "mask": [
+   "[data-testid=camera]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-05",
+  "state": "launched",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-05--launched.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-05?state=launched&layout=phone",
+  "mask": [
+   "[data-testid=camera]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-05",
+  "state": "wrong-box",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-05--wrong-box.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-05?state=wrong-box&layout=phone",
+  "mask": [
+   "[data-testid=camera]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-06",
+  "state": "list",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-06--list.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-06?state=list&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-06",
+  "state": "edit",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-06--edit.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-06?state=edit&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-07",
+  "state": "review",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-07--review.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-07?state=review&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-07",
+  "state": "requests",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-07--requests.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-07?state=requests&layout=phone",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-08",
+  "state": "queue",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-08--queue.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-08?state=queue&layout=phone",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-08",
+  "state": "review-photo",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-08--review-photo.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-08?state=review-photo&layout=phone",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ },
+ {
+  "id": "HM-08",
+  "state": "review-lines",
+  "app": "hub",
+  "layout": "phone",
+  "reference": "docs/screens/hub-phone/reference/HM-08--review-lines.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/HM-08?state=review-lines&layout=phone",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": "hub-phone"
+ }
+]

@@ -1,0 +1,56 @@
+// HM-02 bottom tab bar (phone). Orders/Pack/Load/Stock/Rx; Rx only for pharmacists.
+import { View, Text, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { theme } from '@skydrop/ui-native';
+
+const h = theme.hub;
+
+export type HubTab = 'orders' | 'pack' | 'load' | 'stock' | 'rx';
+
+const TABS: { key: HubTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { key: 'orders', label: 'Orders', icon: 'file-tray-full-outline' },
+  { key: 'pack', label: 'Pack', icon: 'cube-outline' },
+  { key: 'load', label: 'Load', icon: 'qr-code-outline' },
+  { key: 'stock', label: 'Stock', icon: 'file-tray-stacked-outline' },
+  { key: 'rx', label: 'Rx', icon: 'document-text-outline' },
+];
+
+export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }: {
+  active: HubTab;
+  onPress: (key: HubTab) => void;
+  badges?: Partial<Record<HubTab, number>>;
+  isPharmacist?: boolean;
+}) {
+  const tabs = TABS.filter((t) => t.key !== 'rx' || isPharmacist);
+  return (
+    <SafeAreaView edges={['bottom']} style={{ backgroundColor: h.ink }}>
+      <View style={{ flexDirection: 'row', height: 64, paddingHorizontal: 4 }}>
+        {tabs.map((t) => {
+          const on = t.key === active;
+          const badge = badges[t.key];
+          return (
+            <Pressable
+              key={t.key}
+              onPress={() => onPress(t.key)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={t.label}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }}
+            >
+              <View style={{ width: 56, height: 32, borderRadius: 16, backgroundColor: on ? h.marigold : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={t.icon} size={22} color={on ? h.ink : '#E8EEF7'} />
+                {badge ? (
+                  <View style={{ position: 'absolute', top: -5, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: h.rose, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{badge}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={{ fontSize: 12, fontWeight: on ? '800' : '600', color: on ? h.marigold : '#E8EEF7' }}>{t.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </SafeAreaView>
+  );
+}

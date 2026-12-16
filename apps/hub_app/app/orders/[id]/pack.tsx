@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { theme, haptics, DroneLoader } from '@skydrop/ui-native';
 import { ApiError, parseKg, kgToG, weightStatus } from '@skydrop/shared';
 import {
-  HubHeader, HubButton, HubAlert, HubEmptyState, PickRow, PackProgress,
-  WeightField, NumPad, CenterDialog, WeightOkChip,
+  HubButton, HubAlert, HubEmptyState, PickRow, PackProgress,
+  WeightField, NumPad, CenterDialog, WeightOkChip, HubTabBar, HubScreenTopBar, type HubTab,
 } from '../../../components/hub';
 import { apiBaseUrl } from '../../../lib/api';
 import { getPickList, packHubOrder, rejectHubOrder } from '../../../lib/hubOrders';
+import { useHubStore } from '../../../lib/store';
 
 const h = theme.hub;
 
@@ -19,8 +20,7 @@ export default function Pack() {
   const orderId = id ?? '';
   const router = useRouter();
   const qc = useQueryClient();
-  const { width } = useWindowDimensions();
-  const twoCols = width >= 820;
+  const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
 
   const query = useQuery({ queryKey: ['pick-list', orderId], queryFn: () => getPickList(orderId), enabled: !!orderId });
   const data = query.data;
@@ -123,11 +123,17 @@ export default function Pack() {
     </View>
   );
 
+  const onTab = (k: HubTab) => { if (k !== 'pack') router.replace('/orders'); };
+
   return (
     <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
-      <View style={{ padding: 20, gap: 16, flex: 1 }}>
-        <HubHeader title={`Pack ${shortId}`} open clock="" />
+      <HubScreenTopBar
+        title={`Pack ${shortId}`}
+        sub={data ? `Target ${(expectedG / 1000).toFixed(2)} kg · ±${toleranceG} g` : 'Pick, weigh, hand over'}
+        onBack={() => router.back()}
+      />
 
+      <View style={{ flex: 1, paddingHorizontal: 16 }}>
         {query.isLoading ? (
           <View style={{ paddingVertical: 40 }}><DroneLoader label="Loading pick list…" /></View>
         ) : query.isError ? (
@@ -138,29 +144,31 @@ export default function Pack() {
         ) : !data || data.items.length === 0 ? (
           <HubEmptyState title="No items" body="This order has no items to pick." />
         ) : (
-          <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-            {error ? <View style={{ marginBottom: 12 }}><HubAlert kind="error">{error}</HubAlert></View> : null}
-            <View style={{ flexDirection: twoCols ? 'row' : 'column', gap: 20 }}>
-              {pickList}
-              {weighCol}
-            </View>
+          <ScrollView contentContainerStyle={{ paddingBottom: 24, gap: 20 }}>
+            {error ? <View style={{ marginTop: 12 }}><HubAlert kind="error">{error}</HubAlert></View> : null}
+            {pickList}
+            {weighCol}
           </ScrollView>
         )}
       </View>
 
       {data && data.items.length > 0 ? (
-        <View style={{ padding: 20, paddingTop: 12, borderTopWidth: 1, borderColor: h.lineStrong, backgroundColor: h.bgScreen }}>
-          {!allPicked ? (
-            <Text style={{ fontSize: 15, color: h.slate, marginBottom: 8 }}>Tick every item to continue.</Text>
-          ) : null}
-          <HubButton
-            label={pack.isPending ? 'Saving…' : 'Packed — ready for drone'}
-            variant={canSubmit && !pack.isPending ? 'primary' : 'disabled'}
-            xl
-            onPress={() => canSubmit && !pack.isPending && pack.mutate()}
-          />
+        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderColor: h.lineStrong, backgroundColor: h.bgScreen }}>
+          <View style={{ flex: 1 }}>
+            <HubButton
+              label={pack.isPending ? 'Saving…' : 'Packed — hand over'}
+              variant={canSubmit && !pack.isPending ? 'primary' : 'disabled'}
+              xl
+              onPress={() => canSubmit && !pack.isPending && pack.mutate()}
+            />
+          </View>
+          <View style={{ width: 120 }}>
+            <HubButton label="Problem" variant="outline" xl onPress={() => router.back()} />
+          </View>
         </View>
       ) : null}
+
+      <HubTabBar active="pack" onPress={onTab} isPharmacist={isPharmacist} />
 
       <CenterDialog visible={viewRx} title="Prescription" onClose={() => setViewRx(false)}>
         {data?.prescription_url ? (

@@ -40,11 +40,11 @@ export function HubAlert({ kind, children }: { kind: 'error' | 'warning' | 'info
 export function StatusCounter({ label, value, selected, onPress }: { label: string; value: number; selected?: boolean; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} style={{
-      flex: 1, backgroundColor: h.bgCard, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 16,
-      borderWidth: 2, borderColor: selected ? h.ink : h.lineStrong,
+      flex: 1, backgroundColor: selected ? h.ink : h.bgCard, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 6,
+      borderWidth: 2, borderColor: selected ? h.ink : h.lineStrong, alignItems: 'center',
     }}>
-      <Text style={{ fontSize: 32, fontWeight: '800', color: h.ink, fontVariant: ['tabular-nums'] }}>{value}</Text>
-      <Text style={{ fontSize: 18, fontWeight: '600', color: h.slate }}>{label}</Text>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: selected ? '#FFFFFF' : h.ink, fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Text style={{ fontSize: 12, fontWeight: '600', color: selected ? '#FFFFFF' : h.slate }}>{label}</Text>
     </Pressable>
   );
 }

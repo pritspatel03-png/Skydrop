@@ -81,7 +81,7 @@ function HubComponents() {
       </View></Row>
       <Row title="HubEmptyState"><HubEmptyState title="No orders yet" body="New orders will appear here." actionLabel="Refresh" /></Row>
       <View style={{ height: 420 }}>
-        <HubLoginLayout slogan="Pack it. Fly it. Done.">
+        <HubLoginLayout slogan="Pack it. Fly it. Done." subtitle="For hub staff and pharmacists">
           <Text style={{ fontSize: 28, fontWeight: '700', color: h.ink }}>Sign in</Text>
           <HubButton label="Send code" />
         </HubLoginLayout>
