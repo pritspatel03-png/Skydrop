@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { theme, haptics } from '@skydrop/ui-native';
+import { theme, haptics, DroneLoader } from '@skydrop/ui-native';
 import { ApiError, parseKg, kgToG, weightStatus } from '@skydrop/shared';
 import {
   HubHeader, HubButton, HubAlert, HubEmptyState, PickRow, PackProgress,
@@ -129,7 +129,7 @@ export default function Pack() {
         <HubHeader title={`Pack ${shortId}`} open clock="" />
 
         {query.isLoading ? (
-          <Text style={{ fontSize: 18, color: h.slate }}>Loading pick list…</Text>
+          <View style={{ paddingVertical: 40 }}><DroneLoader label="Loading pick list…" /></View>
         ) : query.isError ? (
           <HubAlert kind="error">
             Could not load the pick list.{' '}

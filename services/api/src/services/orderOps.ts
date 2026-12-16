@@ -4,6 +4,7 @@ import type { AuthUser } from '../middleware/auth.js';
 import { assertOrderAccess } from '../middleware/rbac.js';
 import type { Lang } from '../lib/lang.js';
 import { publishHubOrder } from './hubEvents.js';
+import { gstPaise } from './cart.js';
 
 const nameCol = { en: 'nameEn', gu: 'nameGu', hi: 'nameHi' } as const;
 
@@ -78,6 +79,7 @@ export async function getOrder(user: AuthUser, orderId: string, lang: Lang) {
     })),
     totals: {
       subtotal_paise: order.subtotalPaise,
+      gst_paise: gstPaise(order.subtotalPaise),
       delivery_fee_paise: order.deliveryFeePaise,
       priority_fee_paise: order.priorityFeePaise,
       total_paise: order.totalPaise,

@@ -7,6 +7,7 @@ import { Screen, H1, Body, Caption, Card, Button, BackButton, theme } from '@sky
 import { formatPaise, formatGrams } from '@skydrop/shared';
 import { useAppStore } from '../../lib/store';
 import { getProduct } from '../../lib/catalog';
+import { ProductImage } from '../../components/ProductImage';
 
 // Product detail. Stepper is capped at min(max_qty_per_order, available_qty).
 export default function Product() {
@@ -49,7 +50,7 @@ export default function Product() {
     <Screen padded={false}>
       <ScrollView contentContainerStyle={styles.content}>
         <BackButton onPress={() => router.back()} />
-        <View style={styles.image} />
+        <ProductImage url={p.image_url} style={styles.image} iconSize={72} />
         <H1 style={{ fontSize: 26 }}>{p.name}</H1>
         {p.pack_size ? <Caption>{p.pack_size}</Caption> : null}
         <Body style={{ fontWeight: '700', fontSize: 20 }}>

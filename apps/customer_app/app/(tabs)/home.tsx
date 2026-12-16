@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, RefreshControl, ActivityIndicator, Text } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, RefreshControl, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, ChevronDown, Search, Mic, FileText, Pill, FlaskConical, ShoppingBasket, Baby } from 'lucide-react-native';
-import { Screen, H1, H2, Caption, theme } from '@skydrop/ui-native';
+import { Screen, H1, H2, Caption, theme, Shimmer, StaggerItem } from '@skydrop/ui-native';
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore, cartCount, cartSubtotalPaise } from '../../lib/store';
 import { getCategories, getProducts } from '../../lib/catalog';
+import { ProductImage } from '../../components/ProductImage';
 
 // Icons + accent colour for the first four categories (C06 grid).
 const CAT_STYLE = [
@@ -114,17 +115,27 @@ export default function Home() {
           </Pressable>
         </View>
         {products.isLoading ? (
-          <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 20 }} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={styles.tile}>
+                <Shimmer style={styles.tileImg} testID={`product-skeleton-${i}`} />
+                <Shimmer style={{ height: 13, width: '90%', marginTop: 6 }} />
+                <Shimmer style={{ height: 13, width: '50%' }} />
+              </View>
+            ))}
+          </ScrollView>
         ) : products.error ? (
           <Caption style={{ color: theme.colors.muted }}>Could not load products. Pull to retry.</Caption>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-            {(products.data?.items ?? []).slice(0, 8).map((p) => (
-              <Pressable key={p.id} style={styles.tile} onPress={() => router.push(`/product/${p.id}`)}>
-                <View style={styles.tileImg} />
-                <Text style={styles.tileName} numberOfLines={2}>{p.name}</Text>
-                <Text style={styles.tilePrice}>{formatPaise(p.price_paise)}</Text>
-              </Pressable>
+            {(products.data?.items ?? []).slice(0, 8).map((p, i) => (
+              <StaggerItem key={p.id} index={i}>
+                <Pressable style={styles.tile} onPress={() => router.push(`/product/${p.id}`)}>
+                  <ProductImage url={p.image_url} style={styles.tileImg} iconSize={26} />
+                  <Text style={styles.tileName} numberOfLines={2}>{p.name}</Text>
+                  <Text style={styles.tilePrice}>{formatPaise(p.price_paise)}</Text>
+                </Pressable>
+              </StaggerItem>
             ))}
           </ScrollView>
         )}
@@ -152,7 +163,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border,
     flexDirection: 'row', alignItems: 'center', gap: 6,
   },
-  locText: { fontFamily: theme.fonts.semibold, fontSize: 14, color: theme.colors.ink },
+  locText: { flexShrink: 1, fontFamily: theme.fonts.semibold, fontSize: 14, color: theme.colors.ink },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.primary },
   search: {

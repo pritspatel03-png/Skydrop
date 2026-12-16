@@ -1,5 +1,6 @@
 export { theme, type Theme, type DeliveryMode } from './theme';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
+export { Logo, type LogoProps, type LogoVariant, type LogoTone } from './Logo';
 export { Card } from './Card';
 export { StatusChip, type OrderStatus } from './StatusChip';
 export { Screen } from './Screen';
@@ -9,3 +10,4 @@ export { Sheet } from './Sheet';
 export { BackButton } from './BackButton';
 export { ModeBadge } from './ModeBadge';
 export { H1, H2, Body, Caption } from './Typography';
+export * from './motion';

@@ -5,6 +5,7 @@ import { refreshSession, onUnauthorized } from './auth';
 
 const baseUrl =
   (Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ?? 'http://localhost:8000';
+export const apiBaseUrl = baseUrl;
 
 export const api = new ApiClient({
   baseUrl,

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-nati
 import { useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'react-native-qrcode-svg';
-import { Screen, Button, theme } from '@skydrop/ui-native';
+import { Screen, Button, DeliveredDrop, theme } from '@skydrop/ui-native';
 import { getOrder, getHandoff, rateOrder } from '../../../lib/orders';
 import { useOrderSocket, type OrderMsg } from '../../../lib/useOrderSocket';
 
@@ -51,27 +51,27 @@ export default function Collect() {
   if (delivered) {
     return (
       <Screen>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-          <View style={styles.tick}><Text style={{ color: '#fff', fontSize: 34 }}>✓</Text></View>
-          <Text style={styles.success}>Delivered</Text>
-          <Text style={styles.sub}>
-            {order.data.delivered_at ? `Collected at ${new Date(order.data.delivered_at).toLocaleTimeString()}` : 'Thank you!'}
-          </Text>
-          {!rated ? (
-            <View style={styles.rateBox}>
-              <Text style={styles.rateLabel}>Rate your delivery</Text>
-              <View style={styles.stars}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Pressable key={n} onPress={() => setStars(n)} hitSlop={6} accessibilityLabel={`${n} stars`}>
-                    <Text style={[styles.star, { color: n <= stars ? theme.colors.accent : '#E3DED4' }]}>★</Text>
-                  </Pressable>
-                ))}
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <DeliveredDrop>
+            <Text style={styles.sub}>
+              {order.data.delivered_at ? `Collected at ${new Date(order.data.delivered_at).toLocaleTimeString()}` : 'Thank you!'}
+            </Text>
+            {!rated ? (
+              <View style={styles.rateBox}>
+                <Text style={styles.rateLabel}>Rate your delivery</Text>
+                <View style={styles.stars}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Pressable key={n} onPress={() => setStars(n)} hitSlop={6} accessibilityLabel={`${n} stars`}>
+                      <Text style={[styles.star, { color: n <= stars ? theme.colors.accent : '#E3DED4' }]}>★</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Button label="Send rating" onPress={submitRating} disabled={stars < 1} />
               </View>
-              <Button label="Send rating" onPress={submitRating} disabled={stars < 1} />
-            </View>
-          ) : (
-            <Text style={styles.sub}>Thanks for the feedback!</Text>
-          )}
+            ) : (
+              <Text style={styles.sub}>Thanks for the feedback!</Text>
+            )}
+          </DeliveredDrop>
         </View>
         <Text style={styles.simNote}>Simulated data</Text>
       </Screen>

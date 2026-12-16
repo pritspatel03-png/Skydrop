@@ -34,9 +34,9 @@ export function OtpInput({ value, onChange, length = 6, error = false }: OtpInpu
         onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, length))}
         keyboardType="number-pad"
         maxLength={length}
-        autoComplete="sms-otp"
-        textContentType="oneTimeCode"
-        importantForAutofill="yes"
+        autoComplete="off"
+        textContentType="none"
+        importantForAutofill="no"
         autoFocus
         caretHidden
         accessibilityLabel="One-time code"

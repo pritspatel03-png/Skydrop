@@ -1,9 +1,10 @@
 import { View, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Body, Caption, Card, theme } from '@skydrop/ui-native';
+import { Body, Caption, Card, theme, Pop } from '@skydrop/ui-native';
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore } from '../lib/store';
 import type { ProductListItem } from '../lib/catalog';
+import { ProductImage } from './ProductImage';
 
 // List row used by the product list and search results (C07 / S1x-03).
 export function ProductRow({ p }: { p: ProductListItem }) {
@@ -15,7 +16,9 @@ export function ProductRow({ p }: { p: ProductListItem }) {
 
   return (
     <Card style={styles.productRow}>
-      <Pressable style={styles.thumb} onPress={() => router.push(`/product/${p.id}`)} />
+      <Pressable onPress={() => router.push(`/product/${p.id}`)}>
+        <ProductImage url={p.image_url} style={styles.thumb} iconSize={30} />
+      </Pressable>
       <View style={{ flex: 1, gap: 4 }}>
         <Pressable onPress={() => router.push(`/product/${p.id}`)}>
           <Body style={{ fontWeight: '600' }}>{p.name}</Body>
@@ -27,7 +30,7 @@ export function ProductRow({ p }: { p: ProductListItem }) {
           {!p.in_stock ? (
             <Caption style={{ color: theme.colors.error, fontWeight: '700' }}>Out of stock</Caption>
           ) : qty > 0 ? (
-            <View style={styles.stepper}>
+            <Pop style={styles.stepper} testID={`cart-stepper-${p.id}`}>
               <Pressable onPress={() => setQty(p.id, qty - 1)} style={styles.stepBtn}>
                 <Body style={styles.stepTxt}>–</Body>
               </Pressable>
@@ -35,7 +38,7 @@ export function ProductRow({ p }: { p: ProductListItem }) {
               <Pressable onPress={() => qty < p.available_qty && setQty(p.id, qty + 1)} style={styles.stepBtn}>
                 <Body style={styles.stepTxt}>+</Body>
               </Pressable>
-            </View>
+            </Pop>
           ) : (
             <Pressable
               onPress={() => addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise })}

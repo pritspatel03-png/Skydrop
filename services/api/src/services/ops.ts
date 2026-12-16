@@ -135,7 +135,7 @@ export async function kpis(date: string | undefined, hubId?: string) {
 
   const droneWhere = hubId ? Prisma.sql`WHERE "hubId" = ${hubId}` : Prisma.empty;
   const [dr] = await prisma.$queryRaw<{ in_flight: number; available: number }[]>`
-    SELECT count(*) FILTER (WHERE status = ANY(${IN_FLIGHT_DRONE}))::int AS in_flight,
+    SELECT count(*) FILTER (WHERE status::text = ANY(${IN_FLIGHT_DRONE}))::int AS in_flight,
            count(*) FILTER (WHERE status = 'idle')::int AS available
     FROM drones ${droneWhere}`;
 

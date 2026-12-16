@@ -13,7 +13,7 @@ describe('dashboard auth gate', () => {
 
   it('redirects to login when signed out', async () => {
     render(<App />);
-    expect(await screen.findByText('SkyDrop Ops')).toBeInTheDocument();
+    expect(await screen.findByTestId('brand-logo')).toBeInTheDocument();
     expect(screen.getByText('Send code')).toBeInTheDocument();
   });
 });

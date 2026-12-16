@@ -14,3 +14,73 @@ body {
   color: #e8eef7;
   font-family: 'Inter', system-ui, sans-serif;
 }
+
+/* Motion (dashboard): all behind prefers-reduced-motion so it's accessible. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Smooth hover/active on interactive elements (rows, buttons, chips, links). */
+  button,
+  a,
+  tr,
+  [role='button'],
+  input,
+  select {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      opacity 150ms ease,
+      transform 120ms ease;
+  }
+
+  /* Order drawer slides in from the right + fades (motion S2-M8, 250ms). */
+  .drawer-in {
+    animation: drawer-in 250ms ease both;
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  /* Panels/rows ease in on first paint. */
+  .fade-in {
+    animation: fade-in 250ms ease both;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* BRAND-01 B-M1 rotor-spin loader. Propellers spin; whole drone hovers. */
+.b-rotor {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: b-rotor-spin 0.45s linear infinite;
+}
+.b-hover {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: b-drone-hover 1.6s ease-in-out infinite;
+}
+@keyframes b-rotor-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes b-drone-hover {
+  0%, 100% { transform: translateY(-3px); }
+  50% { transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-rotor, .b-hover { animation: none; }
+}

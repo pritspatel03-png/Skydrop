@@ -209,7 +209,7 @@ registry.registerPath({
         line_total_paise: z.number(), weight_g: z.number(), available_qty: z.number(),
         ok: z.boolean(), issue: z.string().nullable(),
       })),
-      subtotal_paise: z.number(), delivery_fee_paise: z.number(), priority_fee_paise: z.number(),
+      subtotal_paise: z.number(), gst_paise: z.number(), delivery_fee_paise: z.number(), priority_fee_paise: z.number(),
       total_paise: z.number(), total_weight_g: z.number(), payload_limit_g: z.number(),
       within_payload: z.boolean(), box_size_ok: z.boolean(), needs_prescription: z.boolean(),
       serviceable: z.boolean(), blocking_reasons: z.array(z.string()),

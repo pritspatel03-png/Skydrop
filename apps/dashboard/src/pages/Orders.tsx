@@ -1,9 +1,21 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import {
+  useReactTable, getCoreRowModel, getSortedRowModel, flexRender, createColumnHelper,
+  type SortingState,
+} from '@tanstack/react-table';
+import { formatIST } from '@skydrop/shared';
 import { getOpsOrders, getOrder, getTimeline, type OpsOrder } from '../lib/ops';
 import { useAuth } from '../lib/auth';
 import { useWs } from '../lib/useWs';
+
+// Human age from minutes: 45m · 6h · 11d (synthetic history is days old).
+function fmtAge(min: number): string {
+  if (min < 60) return `${min}m`;
+  if (min < 1440) return `${Math.floor(min / 60)}h`;
+  return `${Math.floor(min / 1440)}d`;
+}
 
 const STATUSES = ['placed', 'paid', 'accepted', 'packing', 'ready', 'in_flight', 'arrived', 'delivered', 'cancelled', 'failed', 'on_hold'];
 const STATUS_COLOR: Record<string, string> = {
@@ -12,6 +24,21 @@ const STATUS_COLOR: Record<string, string> = {
   arrived: 'bg-d-deliveredBg text-d-delivered', delivered: 'bg-d-deliveredBg text-d-delivered', cancelled: 'bg-d-raised text-d-muted',
   failed: 'bg-d-holdBg text-d-hold', on_hold: 'bg-d-holdBg text-d-hold',
 };
+
+const col = createColumnHelper<OpsOrder>();
+const columns = [
+  col.accessor('id', { header: 'Order', cell: (c) => <span className="font-mono text-xs">{c.getValue()}</span> }),
+  col.accessor('created_at', { header: 'Created', cell: (c) => <span className="whitespace-nowrap">{formatIST(c.getValue())}</span> }),
+  col.accessor('age_min', { header: 'Age', cell: (c) => fmtAge(c.getValue()) }),
+  col.accessor('status', { header: 'Status', cell: (c) => <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_COLOR[c.getValue()] ?? ''}`}>{c.getValue()}</span> }),
+  col.accessor('priority', { header: 'Pri', cell: (c) => (c.getValue() ? '⚡' : '') }),
+  col.accessor('hub_name', { header: 'Hub' }),
+  col.accessor('drop_point_name', { header: 'Drop point' }),
+  col.accessor('total_weight_g', { header: 'Weight', cell: (c) => `${c.getValue()} g` }),
+  col.accessor('drone_id', { header: 'Drone', cell: (c) => <span className="font-mono text-xs">{c.getValue() ?? '—'}</span> }),
+  col.accessor('eta_at', { header: 'ETA', cell: (c) => (c.getValue() ? new Date(c.getValue()!).toLocaleTimeString() : '—') }),
+  col.accessor('hold_reason', { header: 'Hold', cell: (c) => <span className="text-d-hold">{c.getValue() ?? ''}</span> }),
+];
 
 export function Orders() {
   const [params, setParams] = useSearchParams();
@@ -58,6 +85,17 @@ export function Orders() {
   const selected = status ? new Set(status.split(',')) : new Set<string>();
   const counts = query.data?.counts_by_status ?? {};
 
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const data = useMemo(() => query.data?.items ?? [], [query.data]);
+  const table = useReactTable({
+    data,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
   return (
     <div className="flex h-full">
       <div className="flex-1 overflow-auto p-4">
@@ -78,26 +116,27 @@ export function Orders() {
 
         <table className="w-full text-left text-sm">
           <thead className="text-xs uppercase text-d-muted">
-            <tr>
-              {['Order', 'Created', 'Age', 'Status', 'Pri', 'Hub', 'Drop point', 'Weight', 'Drone', 'ETA', 'Hold'].map((h) => (
-                <th key={h} className="px-2 py-1">{h}</th>
-              ))}
-            </tr>
+            {table.getHeaderGroups().map((hg) => (
+              <tr key={hg.id}>
+                {hg.headers.map((h) => (
+                  <th
+                    key={h.id}
+                    className="cursor-pointer select-none px-2 py-1 hover:text-d-text"
+                    onClick={h.column.getToggleSortingHandler()}
+                  >
+                    {flexRender(h.column.columnDef.header, h.getContext())}
+                    {{ asc: ' ▲', desc: ' ▼' }[h.column.getIsSorted() as string] ?? ''}
+                  </th>
+                ))}
+              </tr>
+            ))}
           </thead>
           <tbody>
-            {query.data?.items.map((o: OpsOrder) => (
-              <tr key={o.id} className="cursor-pointer border-t border-d-rowLine hover:bg-white/5" onClick={() => setOpenId(o.id)}>
-                <td className="px-2 py-1 font-mono text-xs">{o.id}</td>
-                <td className="px-2 py-1">{new Date(o.created_at).toLocaleTimeString()}</td>
-                <td className="px-2 py-1">{o.age_min}m</td>
-                <td className="px-2 py-1"><span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_COLOR[o.status] ?? ''}`}>{o.status}</span></td>
-                <td className="px-2 py-1">{o.priority ? '⚡' : ''}</td>
-                <td className="px-2 py-1">{o.hub_name}</td>
-                <td className="px-2 py-1">{o.drop_point_name}</td>
-                <td className="px-2 py-1">{o.total_weight_g} g</td>
-                <td className="px-2 py-1 font-mono text-xs">{o.drone_id ?? '—'}</td>
-                <td className="px-2 py-1">{o.eta_at ? new Date(o.eta_at).toLocaleTimeString() : '—'}</td>
-                <td className="px-2 py-1 text-d-hold">{o.hold_reason ?? ''}</td>
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id} className="cursor-pointer border-t border-d-rowLine hover:bg-white/5" onClick={() => setOpenId(row.original.id)}>
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -114,7 +153,7 @@ function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) });
   const timeline = useQuery({ queryKey: ['timeline', id], queryFn: () => getTimeline(id) });
   return (
-    <div className="w-96 overflow-auto border-l border-d-line bg-d-panel p-4">
+    <div className="drawer-in w-96 overflow-auto border-l border-d-line bg-d-panel p-4">
       <div className="flex items-center justify-between">
         <h2 className="font-mono text-sm font-bold text-d-text">{id}</h2>
         <button className="text-d-muted" onClick={onClose}>✕</button>

@@ -3,7 +3,7 @@ seed: 42
 # Six-month window (recent, so Open-Meteo archive has the data). Includes the
 # monsoon (Jul-Sep) and Diwali; the Uttarayan rule is coded but falls outside it.
 start_date: "2026-06-01"
-end_date: "2026-11-30"
+end_date: "2026-12-14"
 target_orders_per_day: 100
 
 # base cell rate = pop*w_pop + pharmacies*w_pharmacies + hospitals*w_hospitals

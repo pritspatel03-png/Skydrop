@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, Text, View, useWindowDimensions } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { theme, sound, haptics } from '@skydrop/ui-native';
+import { theme, sound, haptics, DroneLoader, useDronePull, DronePullIndicator } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import {
   HubHeader, StatusCounter, OrderCard, HubButton, HubAlert, HubEmptyState,
@@ -58,6 +59,8 @@ export default function Orders() {
     queryFn: () => listHubOrders(tab),
     refetchInterval: 30_000, // safety net if the socket drops
   });
+
+  const pull = useDronePull(() => query.refetch()); // B-M3 pull-to-refresh drone
 
   useEffect(() => {
     const id = setInterval(() => setClock(nowIST()), 60_000);
@@ -123,7 +126,7 @@ export default function Orders() {
       {actionError ? <HubAlert kind="error">{actionError}</HubAlert> : null}
 
       {query.isLoading ? (
-        <Text style={{ fontSize: 18, color: h.slate }}>Loading orders…</Text>
+        <View style={{ paddingVertical: 40 }}><DroneLoader label="Loading orders…" /></View>
       ) : query.isError ? (
         <HubAlert kind="error">
           Could not load orders. <Text onPress={() => void query.refetch()} style={{ fontWeight: '800' }}>Retry</Text>
@@ -134,7 +137,12 @@ export default function Orders() {
           body={tab === 'new' ? 'New paid orders will appear here the moment they arrive.' : 'No orders in this state right now.'}
         />
       ) : (
-        <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+        <Animated.ScrollView
+          contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
+          onScroll={pull.scrollHandler}
+          scrollEventThrottle={16}
+          refreshControl={pull.reduced ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.trigger} tintColor={h.marigold} /> : undefined}
+        >
           <View style={{ flexDirection: 'row', gap: 12 }}>
             {columns.map((col, ci) => (
               <View key={ci} style={{ flex: 1, gap: 12 }}>
@@ -180,8 +188,10 @@ export default function Orders() {
               </View>
             ))}
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       )}
+
+      {!pull.reduced ? <DronePullIndicator pull={pull.pull} refreshing={pull.refreshing} /> : null}
 
       {toast ? <HubToast title={toast} note="tap a card to pack" /> : null}
 

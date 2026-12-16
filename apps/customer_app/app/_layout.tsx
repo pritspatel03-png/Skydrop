@@ -1,4 +1,8 @@
+import { useState } from 'react';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
+import { SplashLiftOff } from '@skydrop/ui-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   useFonts,
@@ -21,11 +25,26 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
+  const reduced = useReducedMotion();
+  const [showSplash, setShowSplash] = useState(true);
   if (!loaded) return null;
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <View style={{ flex: 1 }}>
+        {/* Motion #1: screens slide in + fade (250ms); fade only when reduce motion is on. */}
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: reduced ? 'fade' : 'slide_from_right',
+            animationDuration: 250,
+          }}
+        />
+        {/* B-M2: splash lift-off continues from the native splash. */}
+        {showSplash && (
+          <SplashLiftOff backgroundColor="#0E1B2C" tone="light" onDone={() => setShowSplash(false)} />
+        )}
+      </View>
     </QueryClientProvider>
   );
 }

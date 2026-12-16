@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
 import { newId } from '../lib/ids.js';
 import type { Lang } from '../lib/lang.js';
-import { quoteCart } from './cart.js';
+import { quoteCart, gstPaise } from './cart.js';
 import { collectionCode } from '../lib/handoffCode.js';
 import { onOrderPaid } from './dispatch.js';
 
@@ -137,7 +137,8 @@ async function buildResponse(orderId: string, lang: Lang) {
       qty: it.qty, unit_price_paise: it.unitPricePaise,
     })),
     totals: {
-      subtotal_paise: order.subtotalPaise, delivery_fee_paise: order.deliveryFeePaise,
+      subtotal_paise: order.subtotalPaise, gst_paise: gstPaise(order.subtotalPaise),
+      delivery_fee_paise: order.deliveryFeePaise,
       priority_fee_paise: order.priorityFeePaise, total_paise: order.totalPaise,
     },
     total_weight_g: order.totalWeightG,

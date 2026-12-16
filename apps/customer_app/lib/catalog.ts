@@ -21,7 +21,7 @@ export interface QuoteLine {
   line_total_paise: number; weight_g: number; available_qty: number; ok: boolean; issue: string | null;
 }
 export interface Quote {
-  hub_id: string; lines: QuoteLine[]; subtotal_paise: number; delivery_fee_paise: number;
+  hub_id: string; lines: QuoteLine[]; subtotal_paise: number; gst_paise: number; delivery_fee_paise: number;
   priority_fee_paise: number; total_paise: number; total_weight_g: number; payload_limit_g: number;
   within_payload: boolean; box_size_ok: boolean; needs_prescription: boolean; serviceable: boolean;
   blocking_reasons: string[]; estimate: { drone_eta_min: number; bike_eta_min: number | null };

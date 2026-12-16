@@ -20,6 +20,7 @@ export const theme = {
   spacing: tokens.spacing,
   font: { ...tokens.font, family: fonts.regular, heading: fonts.heading, families: fonts },
   fonts,
+  motion: tokens.motion,
   // Spacing scale on the 8px grid: space(2) = 16.
   space: (n: number) => n * tokens.spacing.grid,
 } as const;

@@ -2,7 +2,8 @@ import type { ExpoConfig } from 'expo/config';
 
 // Hub app. Orientation 'default' so it works in tablet landscape and phone
 // portrait (staff may use a tablet at the counter).
-const config: ExpoConfig = {
+// cast: newArchEnabled is valid at runtime but missing from this @expo/config-types version.
+const config = {
   name: 'SkyDrop Hub',
   slug: 'skydrop-hub',
   scheme: 'skydrophub',
@@ -10,8 +11,22 @@ const config: ExpoConfig = {
   orientation: 'default',
   userInterfaceStyle: 'light',
   newArchEnabled: true,
+  icon: './assets/icon.png',
+  splash: {
+    image: './assets/splash-icon.png',
+    resizeMode: 'contain',
+    backgroundColor: '#FF9F1C',
+  },
   android: {
     package: 'com.skydrop.hub',
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      monochromeImage: './assets/monochrome-icon.png',
+      backgroundColor: '#FF9F1C',
+    },
+  },
+  web: {
+    favicon: './assets/favicon.png',
   },
   plugins: ['expo-router', 'expo-font', 'expo-secure-store'],
   experiments: {
@@ -20,6 +35,6 @@ const config: ExpoConfig = {
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8000',
   },
-};
+} as ExpoConfig;
 
 export default config;

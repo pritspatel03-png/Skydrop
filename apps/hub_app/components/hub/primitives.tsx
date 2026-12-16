@@ -1,6 +1,6 @@
 // S3-UI-01 hub primitives: buttons, alerts, tags, counters, progress bars.
 import { Pressable, Text, View, type ViewProps, type ViewStyle } from 'react-native';
-import { theme } from '@skydrop/ui-native';
+import { theme, AnimatedBar } from '@skydrop/ui-native';
 
 const h = theme.hub;
 
@@ -79,19 +79,13 @@ export function WeightOkChip() {
 export function PackProgress({ picked, total }: { picked: number; total: number }) {
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ height: 10, borderRadius: 5, backgroundColor: h.bgSand, overflow: 'hidden' }}>
-        <View style={{ height: 10, borderRadius: 5, backgroundColor: h.sky, width: `${total ? (picked / total) * 100 : 0}%` }} />
-      </View>
+      <AnimatedBar progress={total ? picked / total : 0} color={h.sky} trackColor={h.bgSand} height={10} />
       <Text style={{ color: h.slate, fontSize: 15 }}>{picked} of {total} picked</Text>
     </View>
   );
 }
 
 export function PayloadBar({ weightG, maxG }: { weightG: number; maxG: number }) {
-  const pct = Math.min(100, maxG ? (weightG / maxG) * 100 : 0);
-  return (
-    <View style={{ height: 16, borderRadius: 8, backgroundColor: h.bgSand, overflow: 'hidden' }}>
-      <View style={{ height: 16, borderRadius: 8, backgroundColor: h.droneText, width: `${pct}%` }} />
-    </View>
-  );
+  const progress = Math.min(1, maxG ? weightG / maxG : 0);
+  return <AnimatedBar progress={progress} color={h.droneText} trackColor={h.bgSand} height={16} />;
 }

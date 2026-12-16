@@ -42,6 +42,12 @@ describe('S1-BE-07 cart totals (pure, AC3)', () => {
     expect(q.priority_fee_paise).toBe(DEFAULT_SETTINGS.priorityFeePaise);
     expect(q.total_paise).toBe(1000 + DEFAULT_SETTINGS.deliveryFeePaise + DEFAULT_SETTINGS.priorityFeePaise);
   });
+
+  it('GST is the 5% inclusive component of the subtotal and does not change the total', () => {
+    const q = computeQuote({ ...base, products, items: [{ product_id: 'b', qty: 2 }] }); // subtotal 5000
+    expect(q.gst_paise).toBe(Math.round((5000 * 5) / 105)); // 238
+    expect(q.total_paise).toBe(5000 + DEFAULT_SETTINGS.deliveryFeePaise); // GST not added on top
+  });
 });
 
 const HUB = 'hub_cq';

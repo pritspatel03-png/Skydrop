@@ -2,12 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { getKpis } from '../lib/ops';
 import { useAuth } from '../lib/auth';
 import { useWs } from '../lib/useWs';
+import { CountUp } from '../motion/CountUp';
 
+// M10: numeric KPIs count up to their value; non-numeric ('—') render as-is.
 function Kpi({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col">
       <span className="text-[11px] text-d-muted">{label}</span>
-      <span className="text-xl font-bold leading-tight text-d-text">{value}</span>
+      <span className="text-xl font-bold leading-tight text-d-text">
+        {typeof value === 'number' ? <CountUp to={value} /> : value}
+      </span>
     </div>
   );
 }

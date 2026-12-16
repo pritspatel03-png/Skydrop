@@ -84,6 +84,33 @@ Per ticket (general motions 1-10 above + these):
 - S2-FE-07 KPI cards → 10, S2-M8
 - S2-FE-08 locker simulator → 3, 4, 7, S2-M9
 
+## Sprint 3 motions (hub app, demand and peak-time screens)
+
+Hub app = React Native tablet (Reanimated, expo-haptics, expo-av for the alert sound). Dashboard = CSS / Web Animations API (deck.gl transitions for the map). Same tokens. Hub staff wear gloves and are busy: motions are short and never block a tap.
+
+| # | Moment | Screens | Spec | How to build |
+| --- | --- | --- | --- | --- |
+| S3-M1 | New order arrives | Order board (S3x-03) | Card slides in from the top of the New column (−24 px + fade, 250 ms); its marigold border pulses twice (opacity 1 → 0.4 → 1, 600 ms each) then stays; "New" counter bumps (scale 1 → 1.15 → 1, 300 ms). Toast slides up from the bottom 24 px, stays 4 s. Sound "ding" + heavy haptic once (not repeated within 3 s) | `entering={SlideInUp.duration(250)}`; border opacity `withRepeat(withTiming(..),4,true)`; `expo-av` short sound; `Haptics.notificationAsync(Success)` |
+| S3-M2 | Card moves column | Accept → Packing, Packed → Ready, Loaded → In flight | Card fades out of its column (150 ms) while the target column's counter bumps; it appears at the top of the target column with a slide (250 ms). Other cards close the gap with a layout animation | `exiting={FadeOut.duration(150)}`, `entering={FadeInDown.duration(250)}`, `itemLayoutAnimation={LinearTransition}` |
+| S3-M3 | Cancelled live | Order board | Cancelled card shows a rose "Cancelled" tag for 2 s, then collapses (height → 0 + fade, 250 ms) | keyed tag + `Layout` collapse |
+| S3-M4 | Pick tick | Pack (H02, S3x-05) | Row fill turns sand → leaf tint (150 ms), check box pops (scale 0.8 → 1, 150 ms), light haptic; when the last item is ticked the "Packed" button wakes up (disabled → marigold cross-fade 250 ms) | `withTiming` on background; `Haptics.impactAsync(Light)` |
+| S3-M5 | Weight result | Pack | Entered weight in range: green "Weight OK" chip pops in (motion #7 small, 300 ms). Out of range: field shakes ±8 px 3× (motion #4, 400 ms) + error haptic, error card slides down 250 ms | reuse `useShake`, `FadeInDown` |
+| S3-M6 | Scan box | Load (S3x-06) | Scan line moves up and down inside the frame (1.6 s loop, ease-in-out); on a read the frame corners snap inward 8 px and turn leaf (150 ms) before the result | Reanimated loop; stop the loop when a code is read; no loop with reduce motion (static line) |
+| S3-M7 | Launch | Load success (S3x-07) | Check pops (motion #7), success haptic; the drone icon in the side panel lifts 12 px and fades (600 ms) to suggest take-off | `withSequence` translateY + opacity |
+| S3-M8 | Wrong box | Load error (S3x-08) | Error panel fades in 150 ms; the X pops; error haptic; "Scan again" button gets focus | `FadeIn` + motion #7 with rose |
+| S3-M9 | Hotspot hour play | Demand (O02) | Play button steps the hour every 1 s; hexagon colours cross-fade between hours (deck.gl `transitions: {getFillColor: 300}`); slider thumb glides. Pause on any user input. Prefetch all 24 hours so each step is under 500 ms | deck.gl H3HexagonLayer `transitions`; `setInterval` 1000 ms with cleanup |
+| S3-M10 | Forecast chart draw | Peak time (S3x-10) | On load / scope change: band fades in (250 ms), forecast line draws left to right (600 ms, `stroke-dashoffset`), actual dots pop in one by one (20 ms apart); heatmap cells fade in by row (40 ms apart); hovered cell gets a 2 px outline at once (no animation) | SVG `stroke-dasharray/offset` transition; CSS `animation-delay` per row |
+| S3-M11 | Data refreshed | Peak time, Demand | When `generated_at` changes (job ran) the "Updated" chip flashes `#13233D` → transparent (1.5 s, same as S2-M8) and KPI numbers count to the new values (400 ms) | Web Animations API |
+
+Reduce motion: no slides, pulses, line drawing, scan-line movement or hour cross-fades; changes are instant or a 150 ms fade; the alert SOUND and haptics stay (they are information, not decoration), and the scan line stays visible but still.
+
+Per ticket:
+- S3-FE-01 hub login + order board → 1, 3, S3-M1, S3-M2, S3-M3, S2-M7 toast, sheet (#2 as centred dialog: fade + scale 0.96 → 1, 250 ms)
+- S3-FE-02 pick and pack → 1, 3, S3-M4, S3-M5
+- S3-FE-03 scan and load → 1, 3, S3-M6, S3-M7, S3-M8
+- S3-FE-04 demand map → S3-M9, S3-M11, 9 (loading skeleton)
+- S3-FE-05 peak time → 10, S3-M10, S3-M11, 9
+
 ## Reduce motion
 
 - **App:** `useReducedMotion()` from `react-native-reanimated` (or `AccessibilityInfo.isReduceMotionEnabled()`). Put it in one hook, `useMotion()`, in `packages/ui-native` that returns the durations, or zero and fade-only when reduce motion is on.
@@ -108,3 +135,14 @@ Add motion to SkyDrop following docs/motion.md exactly:
 8. Add a Jest test that each component renders with reduce motion on and off.
 Commit with the Jira ref of the ticket you are working on (S0-FE-03 for the shared pieces). When done, list each row of the table in docs/motion.md as done / not done.
 ```
+
+## Brand motions (BRAND-01)
+
+See `docs/motion-brand.md` for the full spec. Status:
+
+| Id | Name | Status |
+|---|---|---|
+| B-M1 | Rotor-spin loader (`<DroneLoader>`, all 3 surfaces) | ✅ built (RN + web), reduced-motion aware |
+| B-M2 | Splash lift-off | ⏳ planned (needs `expo-splash-screen`) |
+| B-M3 | Pull-to-refresh drone | ⏳ planned |
+| B-M4 | Order delivered drop | ⏳ planned |

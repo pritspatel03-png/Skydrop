@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { theme, haptics, sound } from '@skydrop/ui-native';
+import { theme, haptics, sound, DroneLoader } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import {
   HubHeader, HubButton, HubAlert, DroneCard, CameraScanner, StepList, ResultPanel,
@@ -90,7 +90,7 @@ export default function Load() {
         <HubHeader title={`Load #${orderId.replace(/^ord_/, '')}`} open clock="" />
 
         {ready.isLoading ? (
-          <Text style={{ fontSize: 18, color: h.slate }}>Loading…</Text>
+          <View style={{ paddingVertical: 40 }}><DroneLoader label="Loading…" /></View>
         ) : !drone ? (
           <HubAlert kind="warning">
             No drone is assigned to this order yet. Go back and accept it, then try again.

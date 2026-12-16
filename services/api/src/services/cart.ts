@@ -30,6 +30,14 @@ export interface QuoteInput {
 }
 
 // Pure pricing core (no DB) so totals are unit-testable.
+// GST is already included in the MRP (Indian retail). This is the tax component
+// contained in the goods subtotal, shown for transparency; it does not change the total.
+// shortcut: flat 5% (OTC medicine rate), upgrade to per-HSN category rates when products carry an HSN code.
+export const GST_RATE_PCT = 5;
+export function gstPaise(subtotalPaise: number): number {
+  return Math.round((subtotalPaise * GST_RATE_PCT) / (100 + GST_RATE_PCT));
+}
+
 export function computeQuote(input: QuoteInput) {
   const { products, items, priority, serviceable, hubClosed, holds, settings } = input;
   const lines = [];
@@ -76,6 +84,7 @@ export function computeQuote(input: QuoteInput) {
   return {
     lines,
     subtotal_paise: subtotal,
+    gst_paise: gstPaise(subtotal),
     delivery_fee_paise: deliveryFee,
     priority_fee_paise: priorityFee,
     total_paise: subtotal + deliveryFee + priorityFee,

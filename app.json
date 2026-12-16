@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "9b70484e-8b74-4f44-a38b-4903a6d3f057"
+      }
+    },
+    "android": {
+      "package": "com.pritpatel2003.skydrop"
+    }
+  }
+}

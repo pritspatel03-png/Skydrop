@@ -12,6 +12,7 @@ import { Demand } from './pages/Demand';
 import { PeakTime } from './pages/PeakTime';
 import { navItems } from './nav';
 import { useAuth, bootstrap } from './lib/auth';
+import { DroneLoader } from './motion/DroneLoader';
 
 const queryClient = new QueryClient();
 
@@ -19,7 +20,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   const user = useAuth((s) => s.user);
   const ready = useAuth((s) => s.ready);
   const loc = useLocation();
-  if (!ready) return <div className="flex h-full items-center justify-center text-text/50">Loading…</div>;
+  if (!ready) return <div className="flex h-full items-center justify-center"><DroneLoader /></div>;
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
   return <>{children}</>;
 }

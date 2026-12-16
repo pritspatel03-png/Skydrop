@@ -6,6 +6,7 @@ import { StaffingCard } from '../components/insights/StaffingCard';
 import { SimulatedBadge } from '../components/insights/SimulatedBadge';
 import { MetricChip, ScopeSwitch } from '../components/insights/tiles';
 import { DarkEmptyState, JobWarningBanner } from '../components/insights/banners';
+import { DroneLoader } from '../motion/DroneLoader';
 import { getDemandForecast, getStaffing, runNightlyJob, HUBS } from '../lib/insights';
 import { useAuth } from '../lib/auth';
 
@@ -88,7 +89,7 @@ export function PeakTime() {
             {/* Weekday × hour heatmap */}
             <section className="rounded-card border border-d-line bg-d-panel p-4">
               <h2 className="mb-3 font-head text-base font-bold text-d-text">Busiest times (weekday × hour)</h2>
-              {forecast.data ? <HeatGrid values={forecast.data.heatmap.values} /> : <p className="text-d-muted">Loading…</p>}
+              {forecast.data ? <HeatGrid values={forecast.data.heatmap.values} /> : <DroneLoader size={40} />}
             </section>
 
             {/* Next 24h forecast */}
@@ -96,7 +97,7 @@ export function PeakTime() {
               <h2 className="mb-3 font-head text-base font-bold text-d-text">Next 24 hours</h2>
               {forecast.data ? (
                 <ForecastChart series={forecast.data.series} />
-              ) : <p className="text-d-muted">Loading…</p>}
+              ) : <DroneLoader size={40} />}
               <p className="mt-2 text-[12px] text-d-muted">Dashed line = forecast · band = 80% range · dots = actual (past hours)</p>
             </section>
           </div>

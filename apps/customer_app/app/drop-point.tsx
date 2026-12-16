@@ -19,6 +19,7 @@ export default function DropPoint() {
   const setDefaultDropPoint = useAppStore((s) => s.setDefaultDropPoint);
   const [center, setCenter] = useState(CENTER);
   const [selected, setSelected] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ lat: number; lng: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
 
@@ -54,7 +55,13 @@ export default function DropPoint() {
   return (
     <Screen padded={false}>
       <View style={styles.map}>
-        <MapPicker lat={CENTER.lat} lng={CENTER.lng} onCenterChange={(lat, lng) => setCenter({ lat, lng })} />
+        <MapPicker
+          lat={CENTER.lat}
+          lng={CENTER.lng}
+          onCenterChange={(lat, lng) => setCenter({ lat, lng })}
+          points={items.map((o) => ({ id: o.id, lat: o.location.lat, lng: o.location.lng }))}
+          focus={focus}
+        />
         <View style={styles.searchBar} pointerEvents="none">
           <Ionicons name="navigate" size={18} color={theme.colors.muted} />
           <Caption style={{ fontSize: 15, color: theme.colors.ink }}>Drag the map to set your location</Caption>
@@ -85,7 +92,15 @@ export default function DropPoint() {
         ) : (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 4 }} showsVerticalScrollIndicator={false}>
             {items.map((o) => (
-              <DropOption key={o.id} o={o} on={o.id === (selected ?? items[0]?.id)} onPress={() => setSelected(o.id)} />
+              <DropOption
+                key={o.id}
+                o={o}
+                on={o.id === (selected ?? items[0]?.id)}
+                onPress={() => {
+                  setSelected(o.id);
+                  setFocus({ lat: o.location.lat, lng: o.location.lng });
+                }}
+              />
             ))}
           </ScrollView>
         )}

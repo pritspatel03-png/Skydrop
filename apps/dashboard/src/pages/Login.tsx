@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@skydrop/shared';
 import { otpRequest, otpVerify } from '../lib/auth';
+import { Logo } from '../components/Logo';
 
 export function Login() {
   const nav = useNavigate();
@@ -56,7 +57,7 @@ export function Login() {
   return (
     <div className="flex h-full items-center justify-center bg-d-bg">
       <div className="w-96 rounded-card border border-d-line bg-d-panel p-7 shadow-lg">
-        <h1 className="font-head text-base font-extrabold text-d-text">SkyDrop Ops</h1>
+        <Logo variant="ops" tone="light" size={30} />
 
         {!requestId ? (
           <form onSubmit={sendOtp} className="mt-5 space-y-3">

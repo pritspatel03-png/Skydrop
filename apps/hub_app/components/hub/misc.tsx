@@ -1,6 +1,6 @@
 // S3-UI-01 DroneCard + HubLoginLayout.
 import { Text, View, type ViewProps } from 'react-native';
-import { theme } from '@skydrop/ui-native';
+import { theme, Logo } from '@skydrop/ui-native';
 
 const h = theme.hub;
 
@@ -24,7 +24,7 @@ export function HubLoginLayout({ slogan, children }: { slogan: string; children:
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: h.bgScreen }}>
       <View style={{ width: 420, backgroundColor: h.ink, padding: 48, justifyContent: 'center', gap: 20 }}>
-        <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: h.marigold }} />
+        <Logo variant="horizontal" tone="light" size={40} />
         <Text style={{ fontSize: 30, lineHeight: 38, fontWeight: '700', color: '#FFFFFF', fontFamily: theme.fonts.heading }}>{slogan}</Text>
         <Text style={{ fontSize: 16, lineHeight: 24, color: h.navInactive }}>SkyDrop hub — staff only</Text>
       </View>

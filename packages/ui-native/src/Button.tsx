@@ -1,6 +1,11 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { theme } from './theme';
+import { useMotion } from './motion/useMotion';
+import { haptics } from './motion/haptics';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 // primary = marigold fill with INK text (Patang rule); dark = ink fill, white text
 // (e.g. "View cart"); secondary = white with border; danger = red fill, white text.
@@ -45,16 +50,23 @@ export function Button({
 }: ButtonProps) {
   const isDisabled = disabled || loading;
   const height = size === 'lg' ? 52 : 40;
+  // M3: press-to-scale with a light haptic (skipped in reduced mode).
+  const { reduced, d } = useMotion();
+  const scale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
+      onPressIn={() => { if (!reduced && !isDisabled) { scale.value = withTiming(0.96, { duration: d('fast') }); haptics.light(); } }}
+      onPressOut={() => { scale.value = withTiming(1, { duration: d('fast') }); }}
       onPress={onPress}
       style={[
         styles.base,
         { height, backgroundColor: fill[variant], opacity: isDisabled ? 0.55 : 1 },
         variant === 'secondary' && styles.border,
+        pressStyle,
         style,
       ]}
     >
@@ -67,7 +79,7 @@ export function Button({
           {right}
         </View>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

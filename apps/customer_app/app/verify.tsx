@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen, H1, Body, Caption, Button, OtpInput, BackButton, theme } from '@skydrop/ui-native';
+import { Screen, H1, Body, Caption, Button, OtpInput, BackButton, theme, Shake, haptics } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import { requestOtp, verifyOtp } from '../lib/auth';
 import { useT } from '../lib/i18n';
@@ -15,7 +15,6 @@ export default function Verify() {
   const phone = params.phone ?? '';
 
   const [requestId, setRequestId] = useState(params.request_id ?? '');
-  const [devOtp, setDevOtp] = useState(params.dev_otp ?? '');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,6 +25,8 @@ export default function Verify() {
     const t = setTimeout(() => setSeconds((s) => s - 1), 1000);
     return () => clearTimeout(t);
   }, [seconds]);
+
+  useEffect(() => { if (error) haptics.error(); }, [error]); // M4
 
   const verify = async () => {
     setError(null);
@@ -54,7 +55,6 @@ export default function Verify() {
     try {
       const r = await requestOtp(phone);
       setRequestId(r.request_id);
-      setDevOtp(r.dev_otp ?? '');
       setCode('');
       setSeconds(r.resend_after);
     } catch (e) {
@@ -73,21 +73,17 @@ export default function Verify() {
             {t('edit')}
           </Caption>
         </Body>
-        {devOtp ? (
-          <View style={styles.devBanner}>
-            <Ionicons name="construct-outline" size={16} color="#7a5b00" />
-            <Caption style={styles.devText}>{t('devCode', { code: devOtp })}</Caption>
-          </View>
-        ) : null}
         <Caption style={styles.label}>{t('sixDigit')}</Caption>
-        <OtpInput
-          value={code}
-          onChange={(c) => {
-            setCode(c);
-            setError(null);
-          }}
-          error={!!error}
-        />
+        <Shake trigger={error} testID="otp-shake">
+          <OtpInput
+            value={code}
+            onChange={(c) => {
+              setCode(c);
+              setError(null);
+            }}
+            error={!!error}
+          />
+        </Shake>
         {error ? (
           <View style={styles.hintRow}>
             <Ionicons name="alert-circle" size={18} color={theme.colors.error} />
@@ -101,6 +97,9 @@ export default function Verify() {
             </Caption>
           </View>
         )}
+        {params.dev_otp ? (
+          <Caption style={{ color: theme.colors.primary, fontWeight: '600' }}>Dev code: {params.dev_otp}</Caption>
+        ) : null}
       </View>
       <View style={{ flex: 1 }} />
       <View style={{ gap: 10, paddingBottom: 12 }}>
@@ -120,14 +119,4 @@ const styles = StyleSheet.create({
   label: { fontWeight: '600', color: theme.colors.ink, marginTop: 6 },
   hintRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   resend: { textAlign: 'center', color: theme.colors.primary },
-  devBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#FFF4CC',
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  devText: { color: '#7a5b00', fontWeight: '700' },
 });

@@ -16,7 +16,7 @@ export interface OrderDetail {
   hub_id: string;
   drop_point: { id: string; name: string; location: { lat: number; lng: number } };
   items: { product_id: string; name: string; qty: number; unit_price_paise: number }[];
-  totals: { total_paise: number };
+  totals: { subtotal_paise: number; gst_paise: number; delivery_fee_paise: number; priority_fee_paise: number; total_paise: number };
   created_at: string;
   delivered_at: string | null;
   flight: FlightBlock | null;
@@ -43,8 +43,8 @@ export interface Handoff {
 }
 
 export const getOrder = (id: string) => api.get<OrderDetail>(`/api/v1/orders/${id}`, { lang: lang() });
-export const getMyOrders = (cursor?: string) =>
-  api.get<{ items: MyOrder[]; next_cursor: string | null }>(`/api/v1/me/orders?limit=20${cursor ? `&cursor=${cursor}` : ''}`, { lang: lang() });
+export const getMyOrders = (cursor?: string, limit = 20) =>
+  api.get<{ items: MyOrder[]; next_cursor: string | null }>(`/api/v1/me/orders?limit=${limit}${cursor ? `&cursor=${cursor}` : ''}`, { lang: lang() });
 export const getTimeline = (id: string) => api.get<{ items: TimelineEvent[] }>(`/api/v1/orders/${id}/timeline`, { lang: lang() });
 export const cancelOrder = (id: string, reason: string) =>
   api.post<{ status: string; refund: { status: string } }>(`/api/v1/orders/${id}/cancel`, { reason }, { lang: lang() });

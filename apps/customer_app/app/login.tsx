@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, StyleSheet, Pressable, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen, H1, Body, Caption, Button, Field, theme } from '@skydrop/ui-native';
+import { Screen, H1, Body, Caption, Button, Field, Logo, theme } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import { requestOtp } from '../lib/auth';
 import { useT } from '../lib/i18n';
@@ -52,6 +52,7 @@ export default function Phone() {
   return (
     <Screen>
       <View style={{ gap: 16 }}>
+        <Logo variant="horizontal" tone="dark" size={36} style={{ marginBottom: 4 }} />
         <H1>{t('enterMobile')}</H1>
         <Body style={{ color: theme.colors.muted }}>{t('sendCodeInfo')}</Body>
         {COUNTRIES.length > 1 ? (

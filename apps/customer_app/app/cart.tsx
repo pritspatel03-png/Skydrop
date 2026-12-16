@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen, H1, H2, Body, Caption, Card, Button, BackButton, theme } from '@skydrop/ui-native';
+import { Screen, H1, H2, Body, Caption, Card, Button, BackButton, theme, AnimatedBar, SlideBanner, RollingNumber } from '@skydrop/ui-native';
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore } from '../lib/store';
 import { quoteCart, type QuoteLine } from '../lib/catalog';
@@ -31,6 +31,7 @@ export default function Cart() {
         items: debounced.map((c) => ({ product_id: c.product_id, qty: c.qty })),
         priority: false,
       }),
+    placeholderData: keepPreviousData, // keep the last price on screen while re-pricing (no flicker)
   });
 
   if (cart.length === 0) {
@@ -87,8 +88,8 @@ export default function Cart() {
                 {quote.total_weight_g} / {quote.payload_limit_g} g
               </Body>
             </View>
-            <View style={styles.meter}>
-              <View style={[styles.meterFill, { width: `${Math.min(100, pct)}%`, backgroundColor: meterColor }]} />
+            <View>
+              <AnimatedBar progress={Math.min(1, pct / 100)} color={meterColor} trackColor="#EFEAE1" height={14} testID="payload-meter" />
               <View style={styles.meterCap} />
             </View>
             <Caption style={{ color: meterColor, fontWeight: '600' }}>
@@ -110,7 +111,10 @@ export default function Cart() {
             {quote.priority_fee_paise > 0 ? <Row label="Priority" value={formatPaise(quote.priority_fee_paise)} /> : null}
             <View style={[styles.spaceBetween, { marginTop: 2 }]}>
               <Body style={{ fontWeight: '700', fontSize: 17 }}>Total</Body>
-              <Body style={{ fontWeight: '700', fontSize: 17 }}>{formatPaise(quote.total_paise)}</Body>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {isFetching ? <ActivityIndicator size="small" color={theme.colors.primary} /> : null}
+                <RollingNumber value={formatPaise(quote.total_paise)} style={styles.totalValue} testID="cart-total" />
+              </View>
             </View>
           </View>
         ) : isFetching ? (
@@ -147,10 +151,12 @@ function BlockingCard({ reason, lines }: { reason: string; lines: QuoteLine[] })
   else text = reason;
 
   return (
-    <View style={styles.block}>
-      <Ionicons name="warning-outline" size={18} color="#8A5300" style={{ marginTop: 2 }} />
-      <Caption style={{ color: '#8A5300', flex: 1 }}>{text}</Caption>
-    </View>
+    <SlideBanner from="top" testID={`cart-warning-${reason}`}>
+      <View style={styles.block}>
+        <Ionicons name="warning-outline" size={18} color="#8A5300" style={{ marginTop: 2 }} />
+        <Caption style={{ color: '#8A5300', flex: 1 }}>{text}</Caption>
+      </View>
+    </SlideBanner>
   );
 }
 
@@ -173,9 +179,8 @@ const styles = StyleSheet.create({
   stepper: { height: 36, borderRadius: 18, backgroundColor: theme.colors.surfaceAlt, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   stepBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.colors.surface, alignItems: 'center', justifyContent: 'center' },
   stepTxt: { fontSize: 18, fontWeight: '700', color: theme.colors.ink },
-  meter: { height: 14, borderRadius: 7, backgroundColor: '#EFEAE1', justifyContent: 'center' },
-  meterFill: { position: 'absolute', left: 0, height: 14, borderRadius: 7 },
-  meterCap: { position: 'absolute', right: 0, width: 3, height: 22, borderRadius: 2, backgroundColor: theme.colors.ink },
+  meterCap: { position: 'absolute', right: 0, top: -4, width: 3, height: 22, borderRadius: 2, backgroundColor: theme.colors.ink },
+  totalValue: { fontFamily: theme.fonts.bold, fontSize: 17, color: theme.colors.ink },
   block: { flexDirection: 'row', gap: 10, borderRadius: 16, backgroundColor: '#FFF1D6', padding: 12 },
   footer: { padding: 20, paddingTop: 12 },
 });

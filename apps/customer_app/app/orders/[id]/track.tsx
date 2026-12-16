@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import Animated, {
+  useSharedValue, useAnimatedStyle, withTiming, Easing, SlideInDown, FadeIn, useReducedMotion,
+} from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Screen, Button, theme } from '@skydrop/ui-native';
@@ -61,6 +64,20 @@ export default function Track() {
     return Math.min(0.95, 0.5 + 0.45 * (1 - etaS / initialEta.current));
   }, [step, etaS]);
 
+  // Motion: drone puck glides to its position (S2-M3), step bar fills on advance (S2-M2).
+  const reduced = useReducedMotion();
+  const x = useSharedValue(0);
+  const fill = useSharedValue(0);
+  useEffect(() => {
+    x.value = withTiming(progress, { duration: reduced ? 0 : 1000, easing: Easing.linear });
+  }, [progress, reduced]);
+  useEffect(() => {
+    fill.value = 0;
+    fill.value = withTiming(1, { duration: reduced ? 0 : 250 });
+  }, [step, reduced]);
+  const puckStyle = useAnimatedStyle(() => ({ left: `${8 + x.value * 84}%` }));
+  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
+
   if (q.isLoading) return <Screen><ActivityIndicator color={theme.colors.primary} /></Screen>;
   if (q.isError || !q.data) return <Screen><Text style={styles.err}>Could not load this order.</Text></Screen>;
 
@@ -70,9 +87,9 @@ export default function Track() {
     <Screen>
       {/* map stand-in (full MapLibre route needs a dev build) */}
       <View style={styles.map}>
-        <View style={[styles.dronePuck, { left: `${8 + progress * 84}%` }]}>
+        <Animated.View style={[styles.dronePuck, puckStyle]}>
           <View style={styles.diamond} />
-        </View>
+        </Animated.View>
       </View>
 
       <View style={styles.modeRow}>
@@ -82,9 +99,9 @@ export default function Track() {
       </View>
 
       {step >= 4 ? (
-        <Text style={styles.etaBig}>Delivered</Text>
+        <Animated.Text key="done" entering={reduced ? FadeIn : SlideInDown.duration(150)} style={styles.etaBig}>Delivered</Animated.Text>
       ) : etaMin != null ? (
-        <Text style={styles.etaBig}>~{etaMin} min</Text>
+        <Animated.Text key={etaMin} entering={reduced ? FadeIn : SlideInDown.duration(150)} style={styles.etaBig}>~{etaMin} min</Animated.Text>
       ) : (
         <Text style={styles.sub}>Preparing your order…</Text>
       )}
@@ -94,8 +111,14 @@ export default function Track() {
       <View style={styles.stepper}>
         {STEPS.map((label, i) => (
           <View key={label} style={{ flex: 1, gap: 6 }}>
-            <View style={[styles.bar, i < step ? styles.barDone : i === step ? styles.barNow : styles.barNext]} />
-            <Text style={[styles.stepText, i <= step && styles.stepOn]} numberOfLines={1}>{label}</Text>
+            <View style={styles.barTrack}>
+              {i < step ? (
+                <View style={[styles.barFill, styles.barDone, { width: '100%' }]} />
+              ) : i === step ? (
+                <Animated.View style={[styles.barFill, styles.barNow, fillStyle]} />
+              ) : null}
+            </View>
+            <Text style={[styles.stepText, i <= step && styles.stepOn]} numberOfLines={1}>{i < step ? '✓ ' : ''}{label}</Text>
           </View>
         ))}
       </View>
@@ -124,10 +147,10 @@ const styles = StyleSheet.create({
   err: { color: theme.colors.error },
   etaBig: { fontFamily: theme.fonts.headingX, fontSize: 34, color: theme.colors.ink, marginTop: 10 },
   stepper: { flexDirection: 'row', gap: 5, marginTop: 24 },
-  bar: { height: 6, borderRadius: 3 },
+  barTrack: { height: 6, borderRadius: 3, backgroundColor: '#EFEAE1', overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3 },
   barDone: { backgroundColor: theme.colors.success },
   barNow: { backgroundColor: theme.modes.drone },
-  barNext: { backgroundColor: '#EFEAE1' },
   stepText: { fontFamily: theme.fonts.semibold, fontSize: 11, color: theme.colors.muted },
   stepOn: { color: theme.colors.ink },
   simNote: { textAlign: 'center', color: theme.colors.muted, marginTop: 16, fontSize: 12 },

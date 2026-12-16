@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import { navItems } from '../nav';
+import { Logo } from './Logo';
 
 export function Sidebar() {
   return (
     <nav className="w-56 shrink-0 bg-d-panel border-r border-d-line text-d-text h-full p-3 overflow-y-auto">
       <div className="flex items-center gap-2 px-2 py-3">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-d-marigold font-head text-sm font-extrabold text-ink">S</span>
+        <Logo variant="mark" tone="light" size={32} />
         <span className="font-head text-lg font-extrabold">SkyDrop</span>
       </div>
       <ul className="space-y-1">

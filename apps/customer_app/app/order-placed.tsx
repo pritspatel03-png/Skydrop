@@ -1,20 +1,22 @@
+import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen, H1, Body, Caption, Card, Button, ModeBadge, theme } from '@skydrop/ui-native';
+import { Screen, H1, Body, Caption, Card, Button, ModeBadge, theme, Pop, haptics } from '@skydrop/ui-native';
 
 // C14 Order placed.
 export default function OrderPlaced() {
   const router = useRouter();
+  useEffect(() => { haptics.success(); }, []); // M7
   return (
     <Screen padded={false}>
       <View style={styles.hero}>
-        <View style={styles.checkWrap}>
+        <Pop style={styles.checkWrap} testID="order-placed-check">
           <View style={styles.checkRing} />
           <View style={styles.check}>
             <Ionicons name="checkmark" size={38} color="#fff" />
           </View>
-        </View>
+        </Pop>
       </View>
 
       <View style={styles.body}>

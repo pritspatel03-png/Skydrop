@@ -1,14 +1,22 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
+import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { theme } from './theme';
+import { useMotion } from './motion/useMotion';
+import { durations } from './motion/useMotion';
 
 // Presentational bottom sheet: rounded top, grab handle, soft shadow. No drag
-// gesture yet (not needed for the demo flow).
+// gesture yet. M2: springs up on mount (fade when reduce-motion is on).
 export function Sheet({ style, children, ...rest }: ViewProps) {
+  const { reduced } = useMotion();
   return (
-    <View style={[styles.sheet, style]} {...rest}>
+    <Animated.View
+      entering={reduced ? FadeIn.duration(durations.fast) : SlideInDown.springify().damping(18).stiffness(220).mass(1)}
+      style={[styles.sheet, style]}
+      {...rest}
+    >
       <View style={styles.handle} />
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

@@ -12,8 +12,8 @@ Keep big files out of git; only small seeds under `seed/` are committed.
 - Population: WorldPop 2020 1 km aggregated (CC BY 4.0), zonal sum per cell. Total ~ 8,718,946 (compare to published Ahmedabad urban population).
 
 ## Synthetic orders (S1-DA-05)
-- Window 2026-06-01..2026-11-30, seed 42 (reproducible).
-- 19,347 orders (~106/day). data_source='simulated' on every row.
+- Window 2026-06-01..2026-12-14, seed 42 (reproducible).
+- 20,805 orders (~106/day). data_source='simulated' on every row.
 - Assumptions: cell rate = pop + pharmacies + hospitals (weighted); two daily peaks (08-10, 19-22); weekend +30% groceries; monsoon +25% medicines; Diwali week +50% groceries; heavy rain (>=7.6 mm/h) drops ~15% of that hour's orders; orders over 2.5 kg are dropped; prescription items excluded from synthetic history.
 
 ## Medicine master & Jan Aushadhi (S3-DA-02)
