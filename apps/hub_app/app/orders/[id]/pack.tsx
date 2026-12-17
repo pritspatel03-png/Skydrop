@@ -123,7 +123,10 @@ export default function Pack() {
     </View>
   );
 
-  const onTab = (k: HubTab) => { if (k !== 'pack') router.replace('/orders'); };
+  const onTab = (k: HubTab) => {
+    if (k === 'pack') return;
+    router.replace(k === 'stock' ? '/inventory' : k === 'rx' ? '/prescriptions' : '/orders');
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: h.bgScreen }}>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RefreshControl, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, RefreshControl, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
@@ -8,10 +8,9 @@ import { theme, sound, haptics, DroneLoader, useDronePull, DronePullIndicator } 
 import { ApiError } from '@skydrop/shared';
 import {
   StatusCounter, OrderCard, HubButton, HubAlert, HubEmptyState,
-  WaitingChip, ModeTag, CenterDialog, ReasonRadio, HubToast,
+  WaitingChip, ModeTag, ReasonRadio, HubToast,
   HubTabBar, type HubTab,
 } from '../components/hub';
-import { Field } from '@skydrop/ui-native';
 import { useHubStore } from '../lib/store';
 import {
   listHubOrders, acceptHubOrder, rejectHubOrder, shortOrderId,
@@ -30,8 +29,8 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['key'];
 
 const REASONS: { key: RejectReason; label: string }[] = [
-  { key: 'out_of_stock', label: 'Out of stock' },
-  { key: 'prescription_invalid', label: 'Prescription invalid' },
+  { key: 'out_of_stock', label: 'Item out of stock' },
+  { key: 'prescription_invalid', label: 'Prescription not valid' },
   { key: 'hub_closing', label: 'Hub closing' },
   { key: 'other', label: 'Other' },
 ];
@@ -116,10 +115,8 @@ export default function Orders() {
     if (k === 'orders') setTab('new');
     else if (k === 'pack') setTab('packing');
     else if (k === 'load') setTab('ready');
-    else {
-      setToast(k === 'stock' ? 'Stock is coming in Sprint 4' : 'Prescriptions are coming in Sprint 5');
-      setTimeout(() => setToast(null), 2500);
-    }
+    else if (k === 'stock') router.push('/inventory');
+    else router.push('/prescriptions');
   };
 
   return (
@@ -245,27 +242,34 @@ function RejectDialog({ order, busy, onClose, onConfirm }: {
   onConfirm: (reason: RejectReason, note?: string) => void;
 }) {
   const [reason, setReason] = useState<RejectReason | null>(null);
-  const [note, setNote] = useState('');
-  useEffect(() => { setReason(null); setNote(''); }, [order?.id]);
+  useEffect(() => { setReason(null); }, [order?.id]);
   if (!order) return null;
   return (
-    <CenterDialog visible title={`Reject ${shortOrderId(order.id)}?`} onClose={onClose}>
-      <View style={{ gap: 10 }}>
-        {REASONS.map((r) => (
-          <ReasonRadio key={r.key} label={r.label} selected={reason === r.key} onPress={() => setReason(r.key)} />
-        ))}
-      </View>
-      <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. last strip damaged" />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}><HubButton label="Cancel" variant="outline" onPress={onClose} /></View>
-        <View style={{ flex: 1 }}>
-          <HubButton
-            label="Reject order"
-            variant={reason && !busy ? 'destructive' : 'disabled'}
-            onPress={() => reason && onConfirm(reason, note.trim() || undefined)}
-          />
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: h.scrim }} onPress={onClose} />
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: 28, gap: 14 }}>
+        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: h.lineInput }} />
+        <View>
+          <Text style={{ fontSize: 22, fontWeight: '700', color: h.ink, fontFamily: theme.fonts.heading }}>Reject order {shortOrderId(order.id)}?</Text>
+          <Text style={{ fontSize: 14, color: h.slate, marginTop: 4 }}>The customer is told and refunded. Stock goes back on the shelf.</Text>
+        </View>
+        <View style={{ gap: 10 }}>
+          {REASONS.map((r) => (
+            <ReasonRadio key={r.key} label={r.label} selected={reason === r.key} onPress={() => setReason(r.key)} />
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><HubButton label="Keep order" variant="outline" xl onPress={onClose} /></View>
+          <View style={{ flex: 1 }}>
+            <HubButton
+              label="Reject order"
+              variant={reason && !busy ? 'destructive' : 'disabled'}
+              xl
+              onPress={() => reason && onConfirm(reason)}
+            />
+          </View>
         </View>
       </View>
-    </CenterDialog>
+    </Modal>
   );
 }

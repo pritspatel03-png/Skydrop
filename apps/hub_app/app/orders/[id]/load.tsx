@@ -28,7 +28,10 @@ export default function Load() {
   const router = useRouter();
   const qc = useQueryClient();
   const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
-  const onTab = (k: HubTab) => { if (k !== 'load') router.replace('/orders'); };
+  const onTab = (k: HubTab) => {
+    if (k === 'load') return;
+    router.replace(k === 'stock' ? '/inventory' : k === 'rx' ? '/prescriptions' : '/orders');
+  };
 
   // The assigned drone comes from the live board (assigned at accept, S3-BE-02).
   const ready = useQuery({ queryKey: ['hub-orders', 'ready'], queryFn: () => listHubOrders('ready'), enabled: !!orderId });
