@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, Text, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { theme, haptics } from '@skydrop/ui-native';
+import { theme, haptics, SlideBanner } from '@skydrop/ui-native';
 import { HubButton, HubTabBar, HubScreenTopBar, type HubTab } from '../components/hub';
 import { useHubStore } from '../lib/store';
 
@@ -80,15 +80,17 @@ export default function Restock() {
           </ScrollView>
           <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderColor: h.lineStrong }}>
             <View style={{ width: 130 }}><HubButton label="Cancel" variant="outline" xl onPress={() => router.replace('/inventory')} /></View>
-            <View style={{ flex: 1 }}><HubButton label="Send request" variant="primary" xl onPress={() => { setSentId('RR-0043'); setTab('list'); }} /></View>
+            <View style={{ flex: 1 }}><HubButton label="Send request" variant="primary" xl onPress={() => { haptics.success(); setSentId('RR-0043'); setTab('list'); }} /></View>
           </View>
         </>
       ) : (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 }}>
           {sentId ? (
-            <View style={{ backgroundColor: h.leafTint, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: h.leaf }}>✓ {sentId} sent to the supplier desk</Text>
-            </View>
+            <SlideBanner from="top">
+              <View style={{ backgroundColor: h.leafTint, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: h.leaf }}>✓ {sentId} sent to the supplier desk</Text>
+              </View>
+            </SlideBanner>
           ) : null}
           {REQUESTS.map((r) => {
             const b = BADGE[r.status];

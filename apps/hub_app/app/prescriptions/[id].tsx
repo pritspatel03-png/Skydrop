@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { theme } from '@skydrop/ui-native';
+import { theme, Pulse, haptics } from '@skydrop/ui-native';
 import { HubButton, HubScreenTopBar, HubTabBar, type HubTab } from '../../components/hub';
 import { useHubStore } from '../../lib/store';
 import { confTag } from './index';
@@ -59,8 +59,8 @@ export default function RxReview() {
         {MEDS.map((m, i) => {
           const tag = confTag(m.conf);
           const low = m.conf < 60;
-          return (
-            <View key={i} style={{ borderRadius: 16, borderWidth: low ? 3 : 2, borderColor: low ? '#E0A33A' : h.lineStrong, backgroundColor: low ? '#FFF8EB' : h.bgCard, padding: 12, gap: 8 }}>
+          const cardStyle = { borderRadius: 16, borderWidth: low ? 3 : 2, borderColor: low ? '#E0A33A' : h.lineStrong, backgroundColor: low ? '#FFF8EB' : h.bgCard, padding: 12, gap: 8 } as const;
+          const body = (<>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={{ flex: 1, fontSize: 13, fontStyle: 'italic', color: h.slate }} numberOfLines={1}>Read: “{m.read}”</Text>
                 <View style={{ backgroundColor: tag.bg, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 2, marginLeft: 8 }}><Text style={{ fontSize: 14, fontWeight: '800', color: tag.fg }}>{m.conf}%</Text></View>
@@ -84,8 +84,10 @@ export default function RxReview() {
                   <Text style={{ fontSize: 14, color: h.ink }}>Offer generic · <Text style={{ fontWeight: '700', color: h.leaf }}>{m.generic}</Text></Text>
                 </Pressable>
               ) : null}
-            </View>
-          );
+            </>);
+          return low
+            ? <Pulse key={i} color="#E0A33A" count={2} style={cardStyle}>{body}</Pulse>
+            : <View key={i} style={cardStyle}>{body}</View>;
         })}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
@@ -103,7 +105,7 @@ export default function RxReview() {
         <View style={{ width: 102 }}><HubButton label="Need info" variant="outline" xl onPress={() => router.back()} /></View>
         <View style={{ width: 102 }}><HubButton label="Reject" variant="destructive" xl onPress={() => router.back()} /></View>
         <View style={{ flex: 1 }}>
-          <HubButton label={`Approve ${MEDS.length}`} variant={isPharmacist ? 'primary' : 'disabled'} xl onPress={() => isPharmacist && router.replace('/prescriptions')} />
+          <HubButton label={`Approve ${MEDS.length}`} variant={isPharmacist ? 'primary' : 'disabled'} xl onPress={() => { if (isPharmacist) { haptics.success(); router.replace('/prescriptions'); } }} />
         </View>
       </View>
 

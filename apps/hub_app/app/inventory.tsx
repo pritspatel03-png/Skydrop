@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { theme, haptics } from '@skydrop/ui-native';
+import { theme, haptics, SlideBanner } from '@skydrop/ui-native';
 import { HubButton, HubTabBar, type HubTab } from '../components/hub';
 import { useHubStore } from '../lib/store';
 
@@ -110,12 +110,14 @@ export default function Inventory() {
       </ScrollView>
 
       {selected.size > 0 ? (
-        <View style={{ marginHorizontal: 16, marginBottom: 8, backgroundColor: h.ink, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, paddingLeft: 14, paddingRight: 10 }}>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: '#FFFFFF' }}>{selected.size} selected · {units} units</Text>
-          <Pressable onPress={() => router.push('/restock')} style={{ backgroundColor: h.marigold, borderRadius: 16, paddingHorizontal: 14, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: h.ink }}>Add to request</Text>
-          </Pressable>
-        </View>
+        <SlideBanner from="bottom" style={{ marginHorizontal: 16, marginBottom: 8 }}>
+          <View style={{ backgroundColor: h.ink, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, paddingLeft: 14, paddingRight: 10 }}>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: '#FFFFFF' }}>{selected.size} selected · {units} units</Text>
+            <Pressable onPress={() => router.push('/restock')} style={{ backgroundColor: h.marigold, borderRadius: 16, paddingHorizontal: 14, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: h.ink }}>Add to request</Text>
+            </Pressable>
+          </View>
+        </SlideBanner>
       ) : null}
 
       <HubTabBar active="stock" onPress={onTab} badges={{ stock: 4, rx: 3 }} isPharmacist={isPharmacist} />

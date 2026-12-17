@@ -369,12 +369,12 @@
     "section": "Sprint 3 motions (hub app, demand and peak-time screens)",
     "where": "Pack (H02, S3x-05)",
     "spec": "Row fill turns sand → leaf tint (150 ms), check box pops (scale 0.8 → 1, 150 ms), light haptic; when the last item is ticked the \"Packed\" button wakes up (disabled → marigold cross-fade 250 ms)",
-    "build": "`withTiming` on background; `Haptics.impactAsync(Light)`",
+    "build": "`withTiming` on background; `Haptics.impactAsync(Light)` | PickRow tick Pop + light haptic (components/hub/orders.tsx)",
     "apps": [
       "hub"
     ],
     "reducedMotion": "none-or-fade-150",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "S3-M5",

@@ -2,7 +2,7 @@
 import { View, Text, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { theme } from '@skydrop/ui-native';
+import { theme, Pop, haptics } from '@skydrop/ui-native';
 
 const h = theme.hub;
 
@@ -29,23 +29,24 @@ export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }:
         {tabs.map((t) => {
           const on = t.key === active;
           const badge = badges[t.key];
+          const Pill = on ? Pop : View;
           return (
             <Pressable
               key={t.key}
-              onPress={() => onPress(t.key)}
+              onPress={() => { haptics.light(); onPress(t.key); }}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={t.label}
               style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }}
             >
-              <View style={{ width: 56, height: 32, borderRadius: 16, backgroundColor: on ? h.marigold : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              <Pill style={{ width: 56, height: 32, borderRadius: 16, backgroundColor: on ? h.marigold : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={t.icon} size={22} color={on ? h.ink : '#E8EEF7'} />
                 {badge ? (
                   <View style={{ position: 'absolute', top: -5, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: h.rose, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{badge}</Text>
                   </View>
                 ) : null}
-              </View>
+              </Pill>
               <Text style={{ fontSize: 12, fontWeight: on ? '800' : '600', color: on ? h.marigold : '#E8EEF7' }}>{t.label}</Text>
             </Pressable>
           );

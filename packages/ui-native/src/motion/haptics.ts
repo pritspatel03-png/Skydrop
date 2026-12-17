@@ -1,15 +1,12 @@
-// Haptics + sound. These are no-ops until the native modules are installed, so the
-// primitives can call them safely today. Metro resolves `require` at build time, so
-// we cannot reference an uninstalled module here — wire the real calls after:
-//   npx expo install expo-haptics expo-av   (then rebuild the dev client)
-// Replace each body below with the expo-haptics / expo-av call. Haptics and sound
-// intentionally stay ON in reduced mode.
+// Haptics + sound. Haptics use expo-haptics (works in Expo Go and dev builds; a
+// no-op shim on web). Sound still awaits expo-av. Both stay ON in reduced mode.
+import * as Haptics from 'expo-haptics';
 
 export const haptics = {
-  light() {},
-  success() {},
-  error() {},
-  heavy() {},
+  light() { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); },
+  success() { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); },
+  error() { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {}); },
+  heavy() { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}); },
 };
 
 let lastPlay = 0;

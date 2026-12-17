@@ -1,6 +1,6 @@
 // S3-UI-01 OrderCard (with S3-M1 NEW pulse) and PickRow (with S3-M4 tick).
 import { Animated, Pressable, Text, View, type ViewProps } from 'react-native';
-import { theme } from '@skydrop/ui-native';
+import { theme, Pop, haptics } from '@skydrop/ui-native';
 import { usePulse } from './motion';
 
 const h = theme.hub;
@@ -37,7 +37,7 @@ export function PickRow({ label, shelf, ticked, current, onToggle }: {
   label: string; shelf: string; ticked?: boolean; current?: boolean; onToggle?: () => void;
 }) {
   return (
-    <Pressable onPress={onToggle} style={{
+    <Pressable onPress={() => { if (!ticked) haptics.light(); onToggle?.(); }} style={{
       height: 64, borderRadius: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12,
       backgroundColor: ticked ? h.leafTint : current ? '#FFFDF5' : h.bgCard,
       borderWidth: current ? 2 : 0, borderColor: h.skyStrong,
@@ -46,7 +46,7 @@ export function PickRow({ label, shelf, ticked, current, onToggle }: {
         width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: h.leaf,
         backgroundColor: ticked ? h.leaf : 'transparent', alignItems: 'center', justifyContent: 'center',
       }}>
-        {ticked && <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>✓</Text>}
+        {ticked && <Pop key="tick"><Text style={{ color: '#FFFFFF', fontWeight: '800' }}>✓</Text></Pop>}
       </View>
       <Text style={{ flex: 1, fontSize: 18, color: h.ink }}>{label}</Text>
       <View style={{ backgroundColor: h.bgCard, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: h.lineStrong }}>

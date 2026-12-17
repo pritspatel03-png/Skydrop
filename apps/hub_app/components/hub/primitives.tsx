@@ -1,6 +1,6 @@
 // S3-UI-01 hub primitives: buttons, alerts, tags, counters, progress bars.
 import { Pressable, Text, View, type ViewProps, type ViewStyle } from 'react-native';
-import { theme, AnimatedBar } from '@skydrop/ui-native';
+import { theme, AnimatedBar, PressScale } from '@skydrop/ui-native';
 
 const h = theme.hub;
 
@@ -12,9 +12,10 @@ export function HubButton({ label, onPress, variant = 'primary', xl }: {
   const bg = { primary: h.marigold, outline: h.bgCard, destructive: h.rose, disabled: h.bgSand }[variant];
   const fg = { primary: h.ink, outline: h.ink, destructive: '#FFFFFF', disabled: h.slate }[variant];
   return (
-    <Pressable
+    <PressScale
       disabled={disabled}
       onPress={onPress}
+      accessibilityRole="button"
       style={{
         height: xl ? 64 : 56, borderRadius: 16, backgroundColor: bg,
         alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20,
@@ -22,7 +23,7 @@ export function HubButton({ label, onPress, variant = 'primary', xl }: {
       }}
     >
       <Text style={{ color: fg, fontSize: xl ? 19 : 18, fontWeight: '700', fontFamily: theme.fonts.bold }}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
