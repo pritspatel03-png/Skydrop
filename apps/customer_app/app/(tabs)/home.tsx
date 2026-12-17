@@ -60,12 +60,12 @@ export default function Home() {
       >
         {/* location + avatar */}
         <View style={styles.headerRow}>
-          <Pressable style={styles.locChip} onPress={() => router.push('/drop-point')}>
+          <Pressable style={styles.locChip} hitSlop={8} onPress={() => router.push('/drop-point')}>
             <MapPin size={16} color={theme.colors.primary} strokeWidth={2} />
             <Text style={styles.locText} numberOfLines={1}>{area}</Text>
             <ChevronDown size={16} color={theme.colors.ink} strokeWidth={2} />
           </Pressable>
-          <Pressable style={styles.avatar} onPress={() => router.push('/profile')} accessibilityLabel="Profile">
+          <Pressable style={styles.avatar} hitSlop={8} onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel="Profile">
             <Text style={styles.avatarText}>{initial}</Text>
           </Pressable>
         </View>
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surfaceAlt, borderRadius: 20, padding: 16,
     flexDirection: 'row', alignItems: 'center', gap: 14,
   },
-  rxIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#1E6BF0', alignItems: 'center', justifyContent: 'center' },
+  rxIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   rxTitle: { fontFamily: theme.fonts.heading, fontSize: 18, color: theme.colors.ink },
   rxSub: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.colors.muted, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   seeAll: { fontFamily: theme.fonts.semibold, fontSize: 14, color: theme.colors.primary, textDecorationLine: 'underline' },
   tile: { width: 108, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 16, padding: 8, gap: 6 },
-  tileImg: { height: 56, borderRadius: 10, backgroundColor: '#EFEAE1' },
+  tileImg: { height: 56, borderRadius: 10, backgroundColor: theme.colors.sand },
   tileName: { fontFamily: theme.fonts.semibold, fontSize: 13, color: theme.colors.ink },
   tilePrice: { fontFamily: theme.fonts.regular, fontSize: 13, color: theme.colors.muted },
   footer: { padding: 20, paddingTop: 12 },

@@ -48,7 +48,7 @@ export default function Cart() {
   }
 
   const pct = quote ? (quote.total_weight_g / quote.payload_limit_g) * 100 : 0;
-  const meterColor = pct > 100 ? theme.colors.error : pct >= 80 ? theme.colors.warning : '#7C6CF2';
+  const meterColor = pct > 100 ? theme.colors.error : pct >= 80 ? theme.colors.warning : theme.modes.drone;
   const blocked = (quote?.blocking_reasons.length ?? 0) > 0;
 
   return (
@@ -68,11 +68,11 @@ export default function Cart() {
                 <Caption>{formatPaise(it.price_paise)} each</Caption>
               </View>
               <View style={styles.stepper}>
-                <Pressable onPress={() => setQty(it.product_id, it.qty - 1)} style={styles.stepBtn}>
+                <Pressable onPress={() => setQty(it.product_id, it.qty - 1)} style={styles.stepBtn} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Decrease ${it.name}`}>
                   <Body style={styles.stepTxt}>–</Body>
                 </Pressable>
                 <Body style={{ fontWeight: '700', width: 22, textAlign: 'center' }}>{it.qty}</Body>
-                <Pressable onPress={() => setQty(it.product_id, it.qty + 1)} style={styles.stepBtn}>
+                <Pressable onPress={() => setQty(it.product_id, it.qty + 1)} style={styles.stepBtn} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Increase ${it.name}`}>
                   <Body style={styles.stepTxt}>+</Body>
                 </Pressable>
               </View>
@@ -89,7 +89,7 @@ export default function Cart() {
               </Body>
             </View>
             <View>
-              <AnimatedBar progress={Math.min(1, pct / 100)} color={meterColor} trackColor="#EFEAE1" height={14} testID="payload-meter" />
+              <AnimatedBar progress={Math.min(1, pct / 100)} color={meterColor} trackColor={theme.colors.sand} height={14} testID="payload-meter" />
               <View style={styles.meterCap} />
             </View>
             <Caption style={{ color: meterColor, fontWeight: '600' }}>
@@ -153,8 +153,8 @@ function BlockingCard({ reason, lines }: { reason: string; lines: QuoteLine[] })
   return (
     <SlideBanner from="top" testID={`cart-warning-${reason}`}>
       <View style={styles.block}>
-        <Ionicons name="warning-outline" size={18} color="#8A5300" style={{ marginTop: 2 }} />
-        <Caption style={{ color: '#8A5300', flex: 1 }}>{text}</Caption>
+        <Ionicons name="warning-outline" size={18} color={theme.colors.warningText} style={{ marginTop: 2 }} />
+        <Caption style={{ color: theme.colors.warningText, flex: 1 }}>{text}</Caption>
       </View>
     </SlideBanner>
   );
@@ -174,13 +174,13 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 10 },
-  itemDivider: { borderBottomWidth: 1, borderBottomColor: '#F1EDE6' },
+  itemDivider: { borderBottomWidth: 1, borderBottomColor: theme.colors.borderSoft },
   spaceBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stepper: { height: 36, borderRadius: 18, backgroundColor: theme.colors.surfaceAlt, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   stepBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.colors.surface, alignItems: 'center', justifyContent: 'center' },
   stepTxt: { fontSize: 18, fontWeight: '700', color: theme.colors.ink },
   meterCap: { position: 'absolute', right: 0, top: -4, width: 3, height: 22, borderRadius: 2, backgroundColor: theme.colors.ink },
   totalValue: { fontFamily: theme.fonts.bold, fontSize: 17, color: theme.colors.ink },
-  block: { flexDirection: 'row', gap: 10, borderRadius: 16, backgroundColor: '#FFF1D6', padding: 12 },
+  block: { flexDirection: 'row', gap: 10, borderRadius: 16, backgroundColor: theme.colors.warningTint, padding: 12 },
   footer: { padding: 20, paddingTop: 12 },
 });

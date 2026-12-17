@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#E3DED4',
+    borderColor: theme.colors.borderInput,
     backgroundColor: theme.colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
