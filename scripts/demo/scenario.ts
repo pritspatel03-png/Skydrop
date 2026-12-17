@@ -1,0 +1,81 @@
+/**
+ * S5-DATA-00: demo scenario registry for the pitch (SYNTHETIC-DATA.md section 6).
+ *
+ *   npm run demo:scenario -- prescription-to-cart
+ *   npm run demo:scenario -- monsoon-hold | eta-honesty | override
+ *
+ * This file only DEFINES the four scenarios (the steps each one walks through).
+ * Later Sprint 5 tickets wire up the executable actions by attaching a `run`
+ * function to a scenario (e.g. S5-AUTO-00 adds `override`). With no `run` yet,
+ * the CLI prints the scenario plan so the team can follow it manually.
+ */
+export interface Scenario {
+  id: string;
+  title: string;
+  steps: string[];
+  run?: () => Promise<void>;
+}
+
+export const SCENARIOS: Record<string, Scenario> = {
+  'prescription-to-cart': {
+    id: 'prescription-to-cart',
+    title: 'Prescription photo -> AI read -> pharmacist approve -> generic saves -> pay',
+    steps: [
+      'Customer uploads a sample prescription (data/prescriptions/images/*.jpg)',
+      'AI reads it (OCR + medicine match); one line is low-confidence',
+      'It waits in the pharmacist queue on the hub tablet',
+      'Pharmacist fixes the low-confidence line and approves',
+      'A Jan Aushadhi generic offer appears and is accepted (saves ~78%)',
+      'Customer pays with Stripe test card 4242 4242 4242 4242',
+    ],
+  },
+  'monsoon-hold': {
+    id: 'monsoon-hold',
+    title: 'Wind rises -> automatic city hold -> drones return -> bikes take over',
+    steps: [
+      'Wind/gusts rise over the limit (scripts/demo/weather.ts --wind 12 --gust 18)',
+      'An automatic go/no-go city hold starts (S5-BE-01)',
+      'In-flight drones finish or return to hub on their own (AUTONOMY.md)',
+      'The customer safety banner shows; new orders route to bikes',
+      'The hold clears after 20 calm minutes (sped up in demo mode)',
+    ],
+  },
+  'eta-honesty': {
+    id: 'eta-honesty',
+    title: 'Live delivery-time range vs the simple average',
+    steps: [
+      'Place ~2 hours of orders with a headwind spike',
+      'The customer sees the time range (e.g. 17-26 min) update live',
+      'The dashboard accuracy page shows promised vs actual, beating the baseline',
+    ],
+  },
+  override: {
+    id: 'override',
+    title: 'Drone loses link -> returns on its own -> supervisor reassigns next order',
+    steps: [
+      'One drone loses its link (simulated)',
+      'After 60 s it returns to hub autonomously (AUTONOMY.md failsafe)',
+      'Its order moves to a bike; the supervisor reassigns the next order',
+    ],
+  },
+};
+
+async function main(): Promise<void> {
+  const name = process.argv[2];
+  const s = name && SCENARIOS[name];
+  if (!s) {
+    console.error(`unknown scenario "${name ?? ''}". choose one of:\n  ` +
+      Object.keys(SCENARIOS).join('\n  '));
+    process.exit(1);
+  }
+  console.log(`\n${s.title}\n${'-'.repeat(s.title.length)}`);
+  s.steps.forEach((step, i) => console.log(`  ${i + 1}. ${step}`));
+  if (s.run) {
+    console.log('\nrunning...');
+    await s.run();
+  } else {
+    console.log('\n(steps not yet wired to live actions — a later Sprint 5 ticket attaches run())');
+  }
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

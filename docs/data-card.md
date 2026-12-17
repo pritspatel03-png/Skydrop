@@ -71,3 +71,12 @@ All assumptions are team estimates, tuned so the Plan-B models have signal; data
 - Inventory batches: expiry 6-24 months, 5% under 60 days; qty per product = 80 + base_daily_demand (matches the API seed).
 - Lab samples: 3% of orders, deadline 2-4 h. Ratings: on-time 4.6, ~15 min late 3.2.
 - Hidden truth in data/truth/s3_da_01_truth.json (evaluation only; models must not read it).
+
+## Sprint 5 additions (S5-DATA-00)
+
+- **Prescriptions (OCR):** `data/generators/prescriptions.py --n 600 --seed 42`. Seeded PIL-rendered images (printed + handwriting-style), section-6 line grammar (Tab./Cap./Syp./Inj. + brand/salt + strength + dose pattern + duration, 10% misspellings), 70/30 train/test split (`data/prescriptions/split.json`), 10% hard set, 3% Schedule X lines (blocked path). Ground truth per image in the section-6 schema. Fake doctor/patient names only; every image watermarked SYNTHETIC. Real photos (with consent) only in git-ignored `data/real/prescriptions/`.
+- **Medicine master & Jan Aushadhi:** reused from S3-DA-02 (`data/seed/medicine_master.csv`, `jan_aushadhi.csv`). Team-curated sample of the PMBJP (janaushadhi.gov.in) product list shape and CDSCO schedule classes (OTC/H/H1/X); download the official PMBJP CSV and CDSCO Schedule lists into `data/raw/` for production and record their URL + date here.
+- **Delivery-time legs:** `data/generators/eta_legs.py` joins the S3 order world legs (`data/processed/order_leg_times.parquet`) with hub + hour -> `data/truth/eta_legs.parquet` (truth; models never read it) and `data/truth/eta_baseline.parquet` (mean total per hub x hour, the baseline to beat).
+- **Weather:** `data/generators/weather_cache.py` caches the Open-Meteo ERA5 archive (free, no key, https://archive-api.open-meteo.com) for the order-world window -> `data/raw/weather/`. Synthetic storm days force gusts over 16 m/s for demos. Dev override: `scripts/demo/weather.ts`.
+- **Payments:** Stripe test-mode webhook fixtures in `services/api/test/fixtures/stripe/` (success, duplicate, decline, bad signature). No live keys.
+- **Demo scenarios:** `npm run demo:scenario -- <prescription-to-cart|monsoon-hold|eta-honesty|override>` (definitions in `scripts/demo/scenario.ts`; later tickets attach executable steps).

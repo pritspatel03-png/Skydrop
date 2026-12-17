@@ -1,0 +1,5 @@
+{
+  "note": "For the webhook signature-rejection test: POST `raw_body` verbatim with the Stripe-Signature header set to `bad_signature`. The webhook must reject it 400 and must NOT mark the order paid.",
+  "raw_body": "{\"id\":\"evt_test_badsig_1\",\"object\":\"event\",\"type\":\"payment_intent.succeeded\",\"data\":{\"object\":{\"id\":\"pi_test_badsig\",\"object\":\"payment_intent\",\"amount\":13300,\"currency\":\"inr\",\"status\":\"succeeded\",\"metadata\":{\"order_id\":\"ord_test_0003\"}}}}",
+  "bad_signature": "t=1766000200,v1=deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "evt_test_succeeded_1",
+  "object": "event",
+  "api_version": "2024-06-20",
+  "type": "payment_intent.succeeded",
+  "created": 1766000000,
+  "livemode": false,
+  "data": {
+    "object": {
+      "id": "pi_test_123",
+      "object": "payment_intent",
+      "amount": 13300,
+      "amount_received": 13300,
+      "currency": "inr",
+      "status": "succeeded",
+      "metadata": { "order_id": "ord_test_0001" }
+    }
+  }
+}
