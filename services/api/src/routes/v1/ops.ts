@@ -2,10 +2,35 @@ import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
 import { fleetDrones, fleetFlights, opsOrders, kpis } from '../../services/ops.js';
+import { createHold, deleteHold } from '../../services/safety.js';
 
 // Ops surfaces are dispatcher/admin only (hub staff are scoped elsewhere).
 export const opsRouter = Router();
 opsRouter.use(requireAuth, requireRoles('dispatcher', 'admin'));
+
+// S5-BE-01: manual safety holds (city or hub). Weather holds are automatic and
+// cannot be created/deleted here.
+opsRouter.post('/holds', async (req, res, next) => {
+  try {
+    const b = (req.body ?? {}) as { scope?: string; hub_id?: string; reason?: string; ends_at?: string };
+    const out = await createHold(
+      { scope: b.scope ?? '', hub_id: b.hub_id, reason: b.reason ?? '', ends_at: b.ends_at },
+      req.user!.id,
+    );
+    res.status(201).json(out);
+  } catch (err) {
+    next(err);
+  }
+});
+
+opsRouter.delete('/holds/:id', async (req, res, next) => {
+  try {
+    await deleteHold(req.params.id);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
 
 opsRouter.get('/fleet/drones', async (req, res, next) => {
   try {

@@ -39,6 +39,18 @@ export const SCENARIOS: Record<string, Scenario> = {
       'The customer safety banner shows; new orders route to bikes',
       'The hold clears after 20 calm minutes (sped up in demo mode)',
     ],
+    async run() {
+      // Raise the wind via the dev override; the API's weather poll opens the hold.
+      const { mkdirSync, writeFileSync } = await import('node:fs');
+      const { dirname, resolve } = await import('node:path');
+      const { fileURLToPath } = await import('node:url');
+      const file = resolve(dirname(fileURLToPath(import.meta.url)), '../../data/raw/weather/override.json');
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify({ wind_speed_ms: 12, wind_gusts_ms: 18, precipitation_mm: 3 }, null, 2));
+      console.log('wind raised (gust 18 m/s). The API weather poll opens a city hold within a cycle; ' +
+        'in-flight drones return >16 m/s, new take-offs pause, customers see the banner. ' +
+        'Run `npm run demo:weather -- --clear` to calm it (clears after 20 min below thresholds).');
+    },
   },
   'eta-honesty': {
     id: 'eta-honesty',

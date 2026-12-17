@@ -5,6 +5,7 @@ import { config } from './lib/config.js';
 import { logger } from './lib/logger.js';
 import { attachWebSocket } from './lib/ws.js';
 import { startTelemetryIngest, startTelemetryWatchdog } from './services/telemetry.js';
+import { startWeatherPoll } from './services/safety.js';
 
 initSentry();
 const server = createServer(createApp());
@@ -16,4 +17,5 @@ server.listen(config.PORT, () => {
   // Live telemetry: ingest the simulator's Redis stream and watch for dropouts.
   void startTelemetryIngest().catch((err) => logger.error({ err }, 'telemetry ingest failed to start'));
   startTelemetryWatchdog();
+  startWeatherPoll(); // S5-BE-01: automatic go/no-go holds
 });

@@ -5,6 +5,7 @@ import { newId } from '../lib/ids.js';
 import { publish } from '../lib/events.js';
 import { simClient, type SimDriver } from '../lib/simClient.js';
 import { publishHubOrder } from './hubEvents.js';
+import { isHoldActiveForHub } from './safety.js';
 
 // Injectable so the order->delivered flow can be integration-tested in-process.
 let driver: SimDriver = simClient;
@@ -54,6 +55,20 @@ interface PointRow { lat: number; lng: number }
 async function assignAndFly(orderId: string): Promise<void> {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order || order.status !== 'ready') return;
+
+  // S5-BE-01: no new take-offs while a safety hold covers this hub. Keep the order
+  // queued; it flies once the hold clears (the cart already blocks ordering in a
+  // city hold).
+  if (await isHoldActiveForHub(order.hubId)) {
+    if (!queue.includes(orderId)) {
+      if (order.priority) queue.unshift(orderId);
+      else queue.push(orderId);
+    }
+    await prisma.orderEvent.create({
+      data: { orderId, status: 'ready', actorType: 'system', note: 'held: safety hold active, take-off paused' },
+    });
+    return;
+  }
 
   const flightId = newId('flt');
   const assigned = await prisma.$transaction(async (tx) => {

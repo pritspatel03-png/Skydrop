@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
+import { getSafetyStatus } from '../../services/safety.js';
+
+// S5-BE-01: any logged-in user; customers/hub staff get the reduced public view.
+export const safetyRouter = Router();
+
+safetyRouter.get('/safety/status', requireAuth, async (req, res, next) => {
+  try {
+    res.json(await getSafetyStatus(req.user!.role));
+  } catch (err) {
+    next(err);
+  }
+});

@@ -53,6 +53,7 @@ async function simFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 export interface SimDriver {
   startFlight(req: FlightRequest): Promise<void>;
   command(droneId: string, action: string): Promise<void>;
+  setWeather?(gustMps: number): Promise<void>;
 }
 
 export const simClient: SimDriver = {
@@ -61,5 +62,9 @@ export const simClient: SimDriver = {
   },
   async command(droneId, action) {
     await simFetch(`/sim/v1/drones/${droneId}/command`, { method: 'POST', body: JSON.stringify({ action }) });
+  },
+  // S5-BE-01: set the fleet-wide gust so the simulator's >16 m/s failsafe can fire.
+  async setWeather(gustMps) {
+    await simFetch('/sim/v1/weather', { method: 'POST', body: JSON.stringify({ gust_ms: gustMps }) });
   },
 };
