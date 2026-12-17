@@ -28,7 +28,12 @@ const config = {
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['expo-router', 'expo-font', 'expo-secure-store'],
+  plugins: [
+    'expo-router',
+    'expo-font',
+    'expo-secure-store',
+    ['expo-camera', { cameraPermission: 'SkyDrop Hub uses the camera to scan the box QR code when loading a drone.' }],
+  ],
   experiments: {
     typedRoutes: true,
   },

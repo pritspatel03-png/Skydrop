@@ -1,6 +1,7 @@
 // S3-UI-01 overlays: CenterDialog, ReasonRadio, HubToast, CameraScanner (S3-M6 scan line).
 import { useEffect, useRef } from 'react';
-import { Animated, Modal, Pressable, Text, View, type ViewProps } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { theme } from '@skydrop/ui-native';
 import { useReduceMotion } from './motion';
 
@@ -45,9 +46,21 @@ export function HubToast({ title, note }: { title: string; note?: string }) {
   );
 }
 
-export function CameraScanner({ hint = 'Point at the box QR', onTypeInstead }: { hint?: string; onTypeInstead?: () => void }) {
+export function CameraScanner({ hint = 'Point at the box QR', onTypeInstead, onScanned }: {
+  hint?: string;
+  onTypeInstead?: () => void;
+  onScanned?: (data: string) => void;
+}) {
   const reduce = useReduceMotion();
   const y = useRef(new Animated.Value(0)).current;
+  const [permission, requestPermission] = useCameraPermissions();
+  const lockRef = useRef(false);
+
+  // Ask for camera access once when the scanner first mounts.
+  useEffect(() => {
+    if (permission && !permission.granted && permission.canAskAgain) void requestPermission();
+  }, [permission, requestPermission]);
+
   useEffect(() => {
     if (reduce) return;
     const loop = Animated.loop(Animated.sequence([
@@ -57,18 +70,45 @@ export function CameraScanner({ hint = 'Point at the box QR', onTypeInstead }: {
     loop.start();
     return () => loop.stop();
   }, [reduce, y]);
+
+  // Debounce: a QR in frame fires many times a second; take the first, then
+  // re-arm after a moment so a corrected box can be scanned again.
+  const handle = (data: string) => {
+    if (lockRef.current) return;
+    lockRef.current = true;
+    onScanned?.(data);
+    setTimeout(() => { lockRef.current = false; }, 1500);
+  };
+
   const corner = (pos: object) => (
     <View style={{ position: 'absolute', width: 56, height: 56, borderColor: h.marigold, ...pos }} />
   );
+  const granted = permission?.granted ?? false;
+
   return (
     <View testID="camera" style={{ borderRadius: 16, backgroundColor: '#0B1420', padding: 20, alignItems: 'center', gap: 16 }}>
-      <View style={{ width: 300, height: 300, justifyContent: 'center' }}>
+      <View style={{ width: 300, height: 300, justifyContent: 'center', borderRadius: 14, overflow: 'hidden' }}>
+        {granted ? (
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={onScanned ? ({ data }) => handle(data) : undefined}
+          />
+        ) : null}
         {corner({ top: 0, left: 0, borderTopWidth: 6, borderLeftWidth: 6, borderTopLeftRadius: 14 })}
         {corner({ top: 0, right: 0, borderTopWidth: 6, borderRightWidth: 6, borderTopRightRadius: 14 })}
         {corner({ bottom: 0, left: 0, borderBottomWidth: 6, borderLeftWidth: 6, borderBottomLeftRadius: 14 })}
         {corner({ bottom: 0, right: 0, borderBottomWidth: 6, borderRightWidth: 6, borderBottomRightRadius: 14 })}
         <Animated.View style={{ height: 3, backgroundColor: h.marigold, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-140, 140] }) }] }} />
       </View>
+      {!granted ? (
+        <Pressable onPress={() => void requestPermission()}>
+          <Text style={{ color: h.marigold, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>
+            {permission && !permission.canAskAgain ? 'Enable camera in Settings to scan' : 'Allow camera to scan'}
+          </Text>
+        </Pressable>
+      ) : null}
       <View style={{ backgroundColor: 'rgba(14,27,44,0.7)', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{hint}</Text>
         <Pressable onPress={onTypeInstead}><Text style={{ color: h.marigold, fontSize: 16, fontWeight: '700' }}>Type code instead</Text></Pressable>

@@ -9,7 +9,7 @@ import {
   WeightField, NumPad, CenterDialog, WeightOkChip, HubTabBar, HubScreenTopBar, type HubTab,
 } from '../../../components/hub';
 import { apiBaseUrl } from '../../../lib/api';
-import { getPickList, packHubOrder, rejectHubOrder } from '../../../lib/hubOrders';
+import { getPickList, packHubOrder, rejectHubOrder, shortOrderId } from '../../../lib/hubOrders';
 import { useHubStore } from '../../../lib/store';
 
 const h = theme.hub;
@@ -78,7 +78,7 @@ export default function Pack() {
     });
   }
 
-  const shortId = `#${orderId.replace(/^ord_/, '')}`;
+  const shortId = shortOrderId(orderId);
   const pickList = (
     <View style={{ flex: 1, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

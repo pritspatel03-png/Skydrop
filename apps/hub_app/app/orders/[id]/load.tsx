@@ -8,7 +8,7 @@ import {
   HubButton, HubAlert, DroneCard, CameraScanner, StepList, ResultPanel,
   HubScreenTopBar, HubTabBar, type HubTab,
 } from '../../../components/hub';
-import { listHubOrders, loadHubDrone, type LoadResult } from '../../../lib/hubOrders';
+import { listHubOrders, loadHubDrone, shortOrderId, type LoadResult } from '../../../lib/hubOrders';
 import { useHubStore } from '../../../lib/store';
 
 const h = theme.hub;
@@ -71,7 +71,7 @@ export default function Load() {
 
   const currentStep = 1; // step 0 (packed) done; now scanning the box QR
 
-  const shortId = `SD-${orderId.replace(/^ord_/, '')}`;
+  const shortId = shortOrderId(orderId);
 
   if (result) {
     const eta = etaMinutes(result.flight?.eta_at ?? null);
@@ -134,9 +134,13 @@ export default function Load() {
               </View>
             ) : (
               <View style={{ gap: 12 }}>
-                <CameraScanner hint="Point at the QR on the box" onTypeInstead={() => setManual(true)} />
+                <CameraScanner
+                  hint="Point at the QR on the box"
+                  onTypeInstead={() => setManual(true)}
+                  onScanned={(data) => { if (!load.isPending) submit(data); }}
+                />
                 <Text style={{ fontSize: 13, color: h.slate, textAlign: 'center' }}>
-                  Live camera scanning needs the dev build; use “Type code instead” in Expo Go.
+                  Can’t scan? Tap “Type code instead”.
                 </Text>
               </View>
             )}

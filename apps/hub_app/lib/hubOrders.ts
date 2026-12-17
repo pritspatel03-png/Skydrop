@@ -24,6 +24,9 @@ export interface HubOrdersResponse {
   counts: { new: number; packing: number; ready: number; in_flight: number };
 }
 
+// Short, readable order code for the UI (real ids are ULIDs). Last 4 chars.
+export const shortOrderId = (id: string) => `SD-${id.replace(/^ord_/, '').slice(-4).toUpperCase()}`;
+
 export type RejectReason = 'out_of_stock' | 'prescription_invalid' | 'hub_closing' | 'other';
 
 export function listHubOrders(status: string) {

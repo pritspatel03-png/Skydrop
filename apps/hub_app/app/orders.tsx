@@ -14,7 +14,7 @@ import {
 import { Field } from '@skydrop/ui-native';
 import { useHubStore } from '../lib/store';
 import {
-  listHubOrders, acceptHubOrder, rejectHubOrder,
+  listHubOrders, acceptHubOrder, rejectHubOrder, shortOrderId,
   type HubOrderSummary, type RejectReason,
 } from '../lib/hubOrders';
 import { useHubSocket, type HubMsg } from '../lib/useHubSocket';
@@ -170,7 +170,7 @@ export default function Orders() {
                   {col.map((o) => (
                     <OrderCard
                       key={o.id}
-                      id={`#${o.id.replace(/^ord_/, '')}`}
+                      id={shortOrderId(o.id)}
                       meta={`${o.age_min} min ago`}
                       variant={newIds.has(o.id) ? 'new' : o.priority ? 'priority' : 'default'}
                       lines={[
@@ -249,7 +249,7 @@ function RejectDialog({ order, busy, onClose, onConfirm }: {
   useEffect(() => { setReason(null); setNote(''); }, [order?.id]);
   if (!order) return null;
   return (
-    <CenterDialog visible title={`Reject #${order.id.replace(/^ord_/, '')}?`} onClose={onClose}>
+    <CenterDialog visible title={`Reject ${shortOrderId(order.id)}?`} onClose={onClose}>
       <View style={{ gap: 10 }}>
         {REASONS.map((r) => (
           <ReasonRadio key={r.key} label={r.label} selected={reason === r.key} onPress={() => setReason(r.key)} />
