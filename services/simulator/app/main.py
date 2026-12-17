@@ -67,10 +67,36 @@ async def list_drones(_t: None = Depends(require_service_token)) -> dict:
 
 @app.post("/sim/v1/drones/{drone_id}/command")
 async def command(drone_id: str, body: dict, _t: None = Depends(require_service_token)) -> dict:
+    """Supervisor override (AUTONOMY.md): pause/resume/return_to_hub/emergency_land.
+
+    These are the only human actions. The simulator decides how to carry them out
+    safely; there is no manual flight control (no heading/altitude/throttle input).
+    """
     action = body.get("action")
     if action not in {"pause", "resume", "return_to_hub", "emergency_land"}:
         raise SimError(422, "BAD_ACTION", "Unknown command action")
     manager.command(drone_id, action)
+    return {"accepted": True}
+
+
+@app.post("/sim/v1/weather")
+async def set_weather(body: dict, _t: None = Depends(require_service_token)) -> dict:
+    """Set the fleet-wide gust (m/s). Gusts over the limit trigger the return failsafe."""
+    manager.set_weather(float(body.get("gust_ms", 0)))
+    return {"gust_ms": manager.gust_ms}
+
+
+@app.post("/sim/v1/drones/{drone_id}/fault")
+async def set_fault(drone_id: str, body: dict, _t: None = Depends(require_service_token)) -> dict:
+    """Inject a link/GPS fault (demo + tests), e.g. {"link": false} loses the link."""
+    manager.set_fault(drone_id, link=body.get("link"), gps=body.get("gps"))
+    return {"accepted": True}
+
+
+@app.post("/sim/v1/drones/{drone_id}/replan")
+async def replan(drone_id: str, body: dict, _t: None = Depends(require_service_token)) -> dict:
+    """Re-plan the outbound route around a new no-fly zone."""
+    manager.replan(drone_id, body.get("waypoints", []))
     return {"accepted": True}
 
 

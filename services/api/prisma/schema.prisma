@@ -115,6 +115,12 @@ enum DroneStatus {
   charging
   maintenance
   grounded
+  // S5-AUTO-00: autonomous flight + hold states (AUTONOMY.md). Drones fly
+  // themselves; people only supervise.
+  autonomous_in_flight
+  autonomous_returning
+  held_weather
+  held_hub
 }
 
 enum DroneHealth {

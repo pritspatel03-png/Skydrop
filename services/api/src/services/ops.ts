@@ -6,7 +6,7 @@ import { AppError } from '../lib/errors.js';
 const ORDER_STATUSES = new Set([
   'placed', 'paid', 'accepted', 'packing', 'ready', 'in_flight', 'arrived', 'delivered', 'cancelled', 'failed', 'on_hold',
 ]);
-const IN_FLIGHT_DRONE = ['assigned', 'loading', 'in_flight_out', 'delivering', 'returning'];
+const IN_FLIGHT_DRONE = ['assigned', 'loading', 'in_flight_out', 'delivering', 'returning', 'autonomous_in_flight', 'autonomous_returning'];
 
 export async function fleetDrones(hubId?: string) {
   const where = hubId ? Prisma.sql`WHERE d."hubId" = ${hubId}` : Prisma.empty;

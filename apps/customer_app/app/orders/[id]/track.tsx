@@ -95,6 +95,7 @@ export default function Track() {
       <View style={styles.modeRow}>
         <View style={styles.diamondSm} />
         <Text style={styles.modeText}>Drone</Text>
+        <Text style={styles.autonomous}> · autonomous</Text>
         <Text style={styles.live}>{connected ? ' · Live' : ' · Reconnecting…'}</Text>
       </View>
 
@@ -142,6 +143,7 @@ const styles = StyleSheet.create({
   diamondSm: { width: 14, height: 14, borderRadius: 4, backgroundColor: theme.modes.drone, transform: [{ rotate: '45deg' }] },
   modeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   modeText: { fontFamily: theme.fonts.bold, fontSize: 15, color: theme.modes.drone },
+  autonomous: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.modes.drone },
   live: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.colors.muted },
   sub: { fontFamily: theme.fonts.regular, color: theme.colors.muted, marginTop: 2 },
   err: { color: theme.colors.error },

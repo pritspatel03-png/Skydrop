@@ -15,6 +15,10 @@ export interface TelemetryMsg {
   speed_mps: number;
   battery_pct: number;
   phase: string;
+  // S5-AUTO-00: a failsafe tick carries event='failsafe', a reason code and actor='system'.
+  event?: string;
+  reason?: string;
+  actor?: string;
 }
 
 interface FlightMeta {
@@ -24,7 +28,9 @@ interface FlightMeta {
   dropLng: number;
   arrived: boolean;
   returning: boolean;
+  inFlight: boolean;
   completed: boolean;
+  firedReasons: Set<string>;
   lastDbWriteMs: number;
   lastSeenMs: number;
 }
@@ -56,7 +62,8 @@ async function loadMeta(flightId: string): Promise<FlightMeta | null> {
   if (!row) return null;
   const m: FlightMeta = {
     orderId: row.orderId, hubId: row.hubId, dropLat: row.dropLat, dropLng: row.dropLng,
-    arrived: false, returning: false, completed: false, lastDbWriteMs: 0, lastSeenMs: 0,
+    arrived: false, returning: false, inFlight: false, completed: false,
+    firedReasons: new Set(), lastDbWriteMs: 0, lastSeenMs: 0,
   };
   meta.set(flightId, m);
   return m;
@@ -73,6 +80,25 @@ export async function handleTelemetry(msg: TelemetryMsg): Promise<void> {
     `UPDATE drones SET "lastLocation"=ST_GeogFromText($2), "lastAltM"=$3, "batteryPct"=$4, "lastSeenAt"=now(), "updatedAt"=now() WHERE id=$1`,
     msg.drone_id, `SRID=4326;POINT(${msg.lng} ${msg.lat})`, msg.alt_m, msg.battery_pct,
   );
+
+  // S5-AUTO-00: an autonomous failsafe is logged as actor=system (null user) with
+  // its reason code, once per flight per reason, and raised on the ops channel.
+  if (msg.event === 'failsafe' && msg.reason && !m.firedReasons.has(msg.reason)) {
+    m.firedReasons.add(msg.reason);
+    await prisma.auditLog.create({
+      data: {
+        action: 'drone_failsafe', entity: 'drone', entityId: msg.drone_id,
+        payload: { reason: msg.reason, flight_id: msg.flight_id, order_id: m.orderId, actor: 'system' },
+      },
+    });
+    await publish('ops', { type: 'alert', level: 'info', code: msg.reason, drone_id: msg.drone_id, flight_id: msg.flight_id, message: `Drone ${msg.drone_id}: ${msg.reason}` });
+  }
+
+  // Drones are autonomous: mark the status the moment it is airborne.
+  if (!m.inFlight && (msg.phase === 'takeoff' || msg.phase === 'cruise_out')) {
+    m.inFlight = true;
+    await prisma.$executeRawUnsafe(`UPDATE drones SET status='autonomous_in_flight', "updatedAt"=now() WHERE id=$1`, msg.drone_id);
+  }
 
   // Persist a telemetry row roughly every 5 s of stream.
   if (nowMs - m.lastDbWriteMs >= 5000) {
@@ -95,7 +121,7 @@ export async function handleTelemetry(msg: TelemetryMsg): Promise<void> {
     await setOrderStatus(m.orderId, 'arrived', { arrivedAt: new Date() });
   } else if (msg.phase === 'cruise_back' && !m.returning) {
     m.returning = true;
-    await prisma.$executeRawUnsafe(`UPDATE drones SET status='returning', "updatedAt"=now() WHERE id=$1`, msg.drone_id);
+    await prisma.$executeRawUnsafe(`UPDATE drones SET status='autonomous_returning', "updatedAt"=now() WHERE id=$1`, msg.drone_id);
   } else if ((msg.phase === 'landed' || msg.phase === 'charging') && !m.completed) {
     m.completed = true;
     await prisma.flight.update({ where: { id: msg.flight_id }, data: { status: 'completed', phase: msg.phase, endedAt: new Date() } });

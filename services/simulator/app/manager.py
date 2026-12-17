@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 import redis.asyncio as aioredis
 
-from .drone import DroneSim, Waypoint
+from .drone import CRUISE_W, DroneSim, Waypoint
 from .geo import haversine_m
 
 
@@ -35,6 +35,7 @@ def _route_len_m(start: tuple[float, float], wps: list[Waypoint]) -> float:
 class FleetManager:
     def __init__(self) -> None:
         self.drones: dict[str, DroneSim] = {}
+        self.gust_ms: float = 0.0  # fleet-wide weather the failsafes react to
         self.speed_multiplier: float = float(os.environ.get("SIM_SPEED_MULTIPLIER", "1"))
         # Telemetry publishes per simulated second (1 = every tick).
         self.telemetry_hz: float = float(os.environ.get("TELEMETRY_HZ", "1"))
@@ -76,6 +77,21 @@ class FleetManager:
         if range_km is not None and total_m > float(range_km) * 1000:
             raise SimError(422, "INVALID_ROUTE", "Route is longer than the drone range")
 
+        # AUTONOMY.md pre-flight check: refuse take-off (so the order can move to a
+        # bike) unless battery, GPS, holds and kite settings allow it.
+        battery_pct = float(payload.get("battery_pct", 100.0))
+        battery_wh = float(payload.get("battery_wh", 300.0))
+        speed = float(payload.get("cruise_speed_mps", 15.0))
+        needed_pct = CRUISE_W * ((total_m / max(speed, 1.0)) / 3600.0) / battery_wh * 100.0
+        reason = DroneSim.preflight_check(
+            battery_pct=battery_pct, battery_needed_pct=needed_pct,
+            gps_ok=bool(payload.get("gps_ok", True)),
+            hold_active=bool(payload.get("hold_active", False)),
+            kite_allowed=bool(payload.get("kite_allowed", True)),
+        )
+        if reason is not None:
+            raise SimError(409, "PREFLIGHT_FAILED", "Pre-flight check failed", {"reason": reason})
+
         self.drones[drone_id] = DroneSim(
             drone_id=drone_id,
             flight_id=payload["flight_id"],
@@ -86,9 +102,11 @@ class FleetManager:
             cruise_speed_mps=float(payload.get("cruise_speed_mps", 15.0)),
             cruise_alt_m=float(out[0].alt_m),
             lower_seconds=float(payload.get("lower_seconds", 30.0)),
-            battery_pct=float(payload.get("battery_pct", 100.0)),
-            battery_wh=float(payload.get("battery_wh", 300.0)),
+            battery_pct=battery_pct,
+            battery_wh=battery_wh,
             payload_kg=float(payload.get("payload_kg", 1.0)),
+            gust_ms=self.gust_ms,
+            kite_mode=bool(payload.get("kite_mode", False)),
         )
 
     def command(self, drone_id: str, action: str) -> None:
@@ -96,6 +114,28 @@ class FleetManager:
         if d is None:
             raise SimError(404, "DRONE_NOT_FOUND", f"No active flight for {drone_id}")
         d.command(action)
+
+    def set_weather(self, gust_ms: float) -> None:
+        """Set the fleet-wide gust; failsafes react on the next tick."""
+        self.gust_ms = float(gust_ms)
+        for d in self.drones.values():
+            d.gust_ms = self.gust_ms
+
+    def set_fault(self, drone_id: str, *, link: bool | None = None, gps: bool | None = None) -> None:
+        """Inject a link/GPS fault (demo + tests). link=False simulates a lost link."""
+        d = self.drones.get(drone_id)
+        if d is None:
+            raise SimError(404, "DRONE_NOT_FOUND", f"No active flight for {drone_id}")
+        if link is not None:
+            d.link_ok = link
+        if gps is not None:
+            d.gps_ok = gps
+
+    def replan(self, drone_id: str, waypoints: list[dict]) -> None:
+        d = self.drones.get(drone_id)
+        if d is None:
+            raise SimError(404, "DRONE_NOT_FOUND", f"No active flight for {drone_id}")
+        d.replan([Waypoint(w["lat"], w["lng"], w.get("alt_m", 55.0)) for w in waypoints])
 
     def list_drones(self) -> list[dict]:
         return [

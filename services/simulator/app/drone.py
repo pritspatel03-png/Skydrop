@@ -19,6 +19,13 @@ CHARGE_PCT_PER_S = 80.0 / (45 * 60)  # 20% -> 100% in 45 min
 WIND_NOISE_M = 2.0
 EMERGENCY_BATTERY_PCT = 10.0
 
+# AUTONOMY.md failsafe thresholds. The simulator owns these; overrides are commands.
+GUST_LIMIT_MS = 16.0        # gusts over this -> return to hub
+RESERVE_PCT = 25.0          # pre-flight needs battery >= needed + this reserve
+LOW_BATTERY_RETURN_PCT = 30.0  # below this mid-flight -> return to nearest hub
+LINK_DEGRADE_S = 10.0       # lost link over 10 s -> keep flying the approved route
+LINK_RETURN_S = 60.0        # lost link over 60 s -> return to hub
+
 MOVING_PHASES = {"takeoff", "cruise_out", "cruise_back", "landing"}
 HOVER_PHASES = {"lowering", "holding", "emergency_landing"}
 
@@ -49,14 +56,35 @@ class DroneSim:
     phase: str = "takeoff"
     heading_deg: float = 0.0
     speed_mps: float = 0.0
+    # Environment / link state the failsafes react to (set by the fleet manager).
+    gust_ms: float = 0.0
+    link_ok: bool = True
+    gps_ok: bool = True
+    kite_mode: bool = False
     _wp_i: int = 0
     _lower_left: float = 0.0
     _resume_phase: str = "cruise_out"
     _active_wps: list[Waypoint] = field(default_factory=list)
+    _link_lost_s: float = 0.0
+    _fired: set[str] = field(default_factory=set)  # reason codes already emitted
 
     def __post_init__(self) -> None:
         self._active_wps = list(self.out_waypoints)
         self._lower_left = self.lower_seconds
+
+    @staticmethod
+    def preflight_check(*, battery_pct: float, battery_needed_pct: float,
+                        gps_ok: bool, hold_active: bool, kite_allowed: bool = True) -> str | None:
+        """Return a reason code if the drone must NOT take off, else None."""
+        if hold_active:
+            return "PREFLIGHT_HOLD_ACTIVE"
+        if not gps_ok:
+            return "PREFLIGHT_NO_GPS"
+        if battery_pct < battery_needed_pct + RESERVE_PCT:
+            return "PREFLIGHT_LOW_BATTERY"
+        if not kite_allowed:
+            return "PREFLIGHT_KITE_DISABLED"
+        return None
 
     # ---- commands -------------------------------------------------------
     def command(self, action: str) -> None:
@@ -76,20 +104,83 @@ class DroneSim:
             self.phase = "emergency_landing"
             self.speed_mps = 0.0
 
+    def replan(self, out_waypoints: list[Waypoint]) -> None:
+        """Re-plan around a new no-fly zone: swap the remaining outbound route."""
+        if self.phase in ("cruise_out", "takeoff"):
+            self._active_wps = list(out_waypoints)
+            self._wp_i = 0
+            self._fired.discard("REPLAN_NOFLY")
+            self._pending_replan = True
+
+    _pending_replan: bool = False
+
     @property
     def done(self) -> bool:
         return self.phase == "charging" and self.battery_pct >= 100.0
 
+    def _return_to_hub(self) -> None:
+        self._active_wps = list(self.return_waypoints)
+        self._wp_i = 0
+        self.phase = "cruise_back"
+
+    def _emit(self, reason: str) -> str | None:
+        """Report a failsafe reason once; None if already reported this episode."""
+        if reason in self._fired:
+            return None
+        self._fired.add(reason)
+        return reason
+
+    def _failsafes(self, dt: float) -> str | None:
+        """Run AUTONOMY.md failsafes; return a reason code if one fired this tick."""
+        airborne = self.phase in MOVING_PHASES or self.phase in HOVER_PHASES
+        if self._pending_replan:
+            self._pending_replan = False
+            return self._emit("REPLAN_NOFLY")
+        if not airborne:
+            return None
+        # GPS lost -> land at the nearest safe spot.
+        if not self.gps_ok and self.phase != "emergency_landing":
+            self.phase = "emergency_landing"
+            self.speed_mps = 0.0
+            return self._emit("GPS_LOST")
+        # Lost link: keep flying the approved route; over 60 s return to hub.
+        if not self.link_ok:
+            self._link_lost_s += dt
+        else:
+            self._link_lost_s = 0.0
+            self._fired.discard("LINK_DEGRADED")
+        if self._link_lost_s > LINK_RETURN_S and self.phase != "cruise_back":
+            self._return_to_hub()
+            return self._emit("LOST_LINK")
+        if self._link_lost_s > LINK_DEGRADE_S:
+            return self._emit("LINK_DEGRADED")  # keep flying, just report
+        # Gusts over the limit -> return to hub.
+        if self.gust_ms > GUST_LIMIT_MS and self.phase not in ("cruise_back", "landing"):
+            self._return_to_hub()
+            return self._emit("GUSTS_OVER_LIMIT")
+        # Low battery -> return to nearest hub (the order moves to a bike, API side).
+        if self.battery_pct <= LOW_BATTERY_RETURN_PCT and self.phase not in ("cruise_back", "landing", "emergency_landing"):
+            self._return_to_hub()
+            return self._emit("LOW_BATTERY")
+        return None
+
     # ---- one simulated second ------------------------------------------
     def tick(self, dt: float = 1.0) -> dict:
         self._drain(dt)
+        event = self._failsafes(dt)
         if self.phase in MOVING_PHASES or self.phase in HOVER_PHASES:
             if self.battery_pct <= EMERGENCY_BATTERY_PCT and self.phase != "emergency_landing":
                 self.phase = "emergency_landing"
                 self.speed_mps = 0.0
+                event = event or self._emit("BATTERY_CRITICAL")
 
         getattr(self, f"_phase_{self.phase}")(dt)
-        return self.telemetry()
+        tm = self.telemetry()
+        if event:
+            tm["event"] = "failsafe"
+            tm["reason"] = event
+            tm["actor"] = "system"
+        return tm
 
     # ---- phases ---------------------------------------------------------
     def _phase_takeoff(self, dt: float) -> None:

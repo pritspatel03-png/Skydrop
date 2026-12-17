@@ -19,6 +19,7 @@
     "demo:order-stream": "tsx scripts/demo/order-stream.ts",
     "demo:scenario": "tsx scripts/demo/scenario.ts",
     "demo:weather": "tsx scripts/demo/weather.ts",
+    "check:autonomy": "node tools/checks/no-manual-flight.mjs",
     "visual": "tsx tools/visual/run.ts"
   },
   "devDependencies": {

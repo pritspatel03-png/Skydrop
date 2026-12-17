@@ -57,6 +57,21 @@ export const SCENARIOS: Record<string, Scenario> = {
       'After 60 s it returns to hub autonomously (AUTONOMY.md failsafe)',
       'Its order moves to a bike; the supervisor reassigns the next order',
     ],
+    async run() {
+      // Inject a link-loss fault on the simulator; the failsafe does the rest.
+      const url = process.env.SIM_SERVICE_URL ?? 'http://localhost:8200';
+      const token = process.env.SIM_SERVICE_TOKEN ?? '';
+      const drone = process.argv[3] ?? 'drn_demo_1';
+      const res = await fetch(`${url}/sim/v1/drones/${drone}/fault`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Service-Token': token },
+        body: JSON.stringify({ link: false }),
+      }).catch((e) => { throw new Error(`simulator unreachable at ${url}: ${e.message}`); });
+      if (!res.ok) throw new Error(`fault inject failed: ${res.status} ${await res.text()}`);
+      console.log(`link loss injected on ${drone}. It keeps flying for 60 s, then returns to hub ` +
+        `on its own (LOST_LINK failsafe, logged actor=system). Reassign its next order from the ` +
+        `dashboard dispatch actions (S5-FE-06).`);
+    },
   },
 };
 
