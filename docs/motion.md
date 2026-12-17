@@ -111,38 +111,62 @@ Per ticket:
 - S3-FE-04 demand map → S3-M9, S3-M11, 9 (loading skeleton)
 - S3-FE-05 peak time → 10, S3-M10, S3-M11, 9
 
+## Sprint 4 motions (stock, drones off, riders, zones)
+
+| # | Moment | Where | Spec | How to build |
+| --- | --- | --- | --- | --- |
+| S4-M1 | Low-stock alert | Hub stock (S4x-01, S4x-04) | When an item turns low or stock-out risk: toast slides up 24 px + fade (250 ms, stays 4 s), the Stock nav badge pops (scale 1 → 1.25 → 1, 300 ms), the row's risk tag cross-fades to the new colour (250 ms). One warning haptic per alert, max one per 10 s | Toast = S2-M7; badge = Pop; tag = keyed cross-fade |
+| S4-M2 | Select for restock | Hub stock list (S4x-01) | Row tint fades in 150 ms on select; the dark action bar slides up 24 px + fade (250 ms) when the first item is selected and slides away at 0; the "3 selected · 135 units" numbers roll (S1-M2) | SlideBanner bottom + RollingNumber |
+| S4-M3 | Update stock | Edit dialog (S4x-02) → list | Dialog fade + scale 0.96 → 1 (250 ms); quantity rolls on +/−; "Change" counts. Save: dialog closes, the row's Available counts to the new value (400 ms) and the row flashes leaf tint once (1.2 s). BELOW_RESERVED: the quantity field shakes (M4) + error haptic | CountUp + flash; Shake |
+| S4-M4 | Request sent / status | Review (S4x-03) → Requests (S4x-04) | Send: success banner slides down (250 ms), the new request card inserts at the top (height + fade 250 ms). Status change: chip cross-fades (250 ms). Mark received: "+20 added to stock" pops (M7 small) and the stock badge count updates | Layout insert; keyed chip; Pop |
+| S4-M5 | Stock forecast table | Dashboard stock (S4x-05) | On load: KPI count-up (400 ms); top-10 bars grow from 0 (600 ms, 30 ms stagger). Sort or filter change: rows move to their new place (FLIP, 250 ms); chips toggle 150 ms | Web Animations API FLIP; bar width transition |
+| S4-M6 | Drones OFF (big moment) | Live map (S4x-06, S4x-07) | Confirm dialog (fade + scale 250 ms). On confirm: switch knob slides (200 ms) and the chip turns amber; drone routes fade to 25% (600 ms); bike routes draw in (stroke-dashoffset, 1.2 s); moved order cards get an amber border that pulses twice and their mode label cross-fades to Bike; banner slides down; donut segments and comparison numbers animate to new values (600 ms). Turning drones ON reverses it. Extends motion #8 | SVG/deck.gl transitions + WAAPI |
+| S4-M7 | Riders and re-plan | Live map, riders tab | Rider markers glide between position updates (1 s linear, like #5) along the road. When a new plan arrives (plan_version changes) the affected route lines flash once (opacity 1 → 0.4 → 1, 600 ms) and new stop numbers pop (Pop, 150 ms each) | deck.gl transitions; marker interpolation |
+| S4-M8 | No-fly zone and route | Customer drop point (S4x-08), tracking (C12) | Zone fades in (250 ms) when the map loads; the drone route draws around it (600 ms). Tapping a grey (unavailable) drop point opens the sheet (#2) and the reason card fades in; the "nearest available" rows stagger in (S1-M3) | Reanimated + MapLibre layer opacity |
+| S4-M9 | Mode changes to bike | Customer tracking (S4x-09) | If the order switches drone → bike (drones turned off before loading): the mode chip flips (rotateY 90° out/in, 300 ms) from violet diamond to haldi circle; a toast says "Your order will come by bike – drones are paused"; the ETA rolls (S2-M1); the marker cross-fades to the rider icon | keyed chip flip; Toast; RollingNumber |
+
+Reduce motion: no slides, flips, route drawing, bar growth, row moves or pulses; values change instantly or with a 150 ms fade. Haptics, sounds and the toast text stay.
+
+Per ticket:
+- S4-FE-01 hub inventory → 1, 3, 9, S4-M1, S4-M2, S4-M3, S4-M4
+- S4-FE-02 stock forecast → 9, 10, S4-M5
+- S4-FE-03 customer zones → 2, S4-M8, S4-M9, S1-M4 (cart blocked card)
+- S4-FE-04 drones off + dispatch → 5, 8, 10, S4-M6, S4-M7
+
+## Sprint 5 motions (payments, prescriptions, safety, time ranges, supervision)
+
+| # | Moment | Where | Spec | How to build |
+| --- | --- | --- | --- | --- |
+| S5-M1 | Payment confirming → paid | Customer checkout (S5x-01) | Pay tap: button shows a spinner (150 ms cross-fade). While waiting for the webhook: ring spins (1 s linear loop), copy fades in. On paid: ring turns into a leaf check (stroke draw 400 ms) + success haptic, then the screen slides to tracking (#1). Declined: the error card slides down 16 px + fade (250 ms) + error haptic; "Try again" pulses once | Reanimated spinner + SVG stroke draw; haptics |
+| S5-M2 | Prescription scan | Customer upload (S5x-02) | After upload: thumbnail scales in (0.9 → 1, 250 ms); a blue scan line sweeps top ↔ bottom (1.4 s ease-in-out, alternate) while status=parsing; progress bar fills to the real upload % (linear) | Reanimated loop; progress from upload events |
+| S5-M3 | Medicines appear | Customer read list (S5x-02 right) | When the parse result arrives: rows stagger in (fade + 8 px up, 40 ms stagger, max 8); "Pharmacist will check" chips fade in after the rows (150 ms) | S1-M3 stagger helper |
+| S5-M4 | Approved + generic offer | Customer cart (S5x-03) | Approval: green banner slides down (250 ms) + success haptic; new cart lines insert (height + fade). Generic card rises 24 px + fade (320 ms spring); "Save 78%" counts from 0 (400 ms). Switching: the brand line cross-fades to the generic and the total rolls (S2-M1) | Layout insert; CountUp; RollingNumber |
+| S5-M5 | Drones paused banner | Customer home (S5x-04) | Banner slides down from under the header (250 ms) and the delivery card cross-fades from drone to bike (250 ms). When flying is allowed again: banner collapses (height 250 ms) | Layout animation |
+| S5-M6 | Time range live | Customer tracking (S5x-05), cart | The big minutes roll (S2-M1). The range bar: the shaded band and the "most likely" marker glide to new positions (400 ms standard). On a change of ≥2 min an "Updated" pill drops in (250 ms, stays 4 s). Why? sheet = #2 | RollingNumber; Reanimated width/translate |
+| S5-M7 | Pharmacist review | Hub Rx (S5x-06, S5x-07) | Queue: new prescription card inserts at its sorted place (250 ms) and the Rx badge pops (S4-M1). Review: low-confidence lines pulse their amber border twice on open (2 × 600 ms). Approve: a leaf "Approved" stamp scales 1.2 → 1 (200 ms) over the card, then the card collapses out of the queue (250 ms) + success haptic | Pop; layout remove |
+| S5-M8 | Holds and weather | Dashboard fleet (S5x-08), live map | New hold: card inserts (250 ms); the held hub/drone markers on the map get an amber ring that pulses twice. Weather value over the limit cross-fades to rose (250 ms). Hold cleared: card collapses, rings fade | WAAPI + map layer opacity |
+| S5-M9 | Supervisor override | Dashboard (S5x-09, S5x-11) | Override buttons press 0.98. Emergency land dialog fade + scale (250 ms); "Land now" stays disabled until a reason is typed; empty submit shakes the field (M4). After a command: the drone marker turns (Return to hub = route re-draws back to the hub, 600 ms) and a toast confirms. Reassign: the chosen drone row highlights, drawer closes, the order row flashes once | WAAPI; SVG route draw |
+| S5-M10 | Accuracy charts | Dashboard ETA accuracy (S5x-10) | KPIs count up (400 ms). Lines draw left → right (stroke-dashoffset 800 ms); step bars grow (600 ms, 40 ms stagger). Filter change: lines morph to new points (300 ms) | SVG path transition; bar width |
+
+Reduce motion: no scan line, sweeps, stamps, pulses or line drawing; values change instantly or with a 150 ms fade. Haptics stay.
+
+Per ticket:
+- S5-FE-01 Stripe checkout → 1, S5-M1, M4 (decline)
+- S5-FE-03 safety banner + drone vs bike → S5-M5
+- S5-FE-04 / S5-FE-11 prescription → 2, S5-M2, S5-M3, S5-M4
+- S5-FE-05 fleet & safety → 9, S5-M8
+- S5-FE-06 supervisor actions → S5-M9
+- S5-FE-07 mode in tracking → 5, S4-M9
+- S5-FE-08 time range → S2-M1, S5-M6
+- S5-FE-09 ETA accuracy → S5-M10
+- S5-FE-10 pharmacist review → S5-M7
+
 ## Reduce motion
 
 - **App:** `useReducedMotion()` from `react-native-reanimated` (or `AccessibilityInfo.isReduceMotionEnabled()`). Put it in one hook, `useMotion()`, in `packages/ui-native` that returns the durations, or zero and fade-only when reduce motion is on.
 - **Web:** wrap animations in `@media (prefers-reduced-motion: no-preference)`, and in JS check `window.matchMedia('(prefers-reduced-motion: reduce)')`.
 - **Test:** turn on Settings › Accessibility › Remove animations (Android) and check every item above.
 
-## Prompt for Claude Code
+## How to build and check all of this
 
-Paste this after Sprint 0 is set up. Run it again for each sprint's screens.
-
-```
-Read docs/motion.md and CLAUDE.md first.
-
-Add motion to SkyDrop following docs/motion.md exactly:
-1. Add the "motion" tokens to packages/shared/src/theme/tokens.json.
-2. In packages/ui-native create a useMotion() hook that reads useReducedMotion() from react-native-reanimated and returns durations/easings from the tokens (instant or 150 ms fade-only when reduce motion is on).
-3. Update packages/ui-native Button with the press animation (#3) and a light haptic via expo-haptics.
-4. Configure expo-router stacks in both apps with the screen transition (#1); fade when reduce motion is on.
-5. Build reusable pieces in packages/ui-native: PulseMarker (#5), ShakeView (#4), SuccessCheck (#7), Skeleton (#9), AnimatedBar (#6). Each must respect useMotion().
-6. In apps/dashboard add the CSS/JS helpers for #8, #9 and #10 behind prefers-reduced-motion.
-7. Only use the pieces on screens that already exist; do not build new screens.
-8. Add a Jest test that each component renders with reduce motion on and off.
-Commit with the Jira ref of the ticket you are working on (S0-FE-03 for the shared pieces). When done, list each row of the table in docs/motion.md as done / not done.
-```
-
-## Brand motions (BRAND-01)
-
-See `docs/motion-brand.md` for the full spec. Status:
-
-| Id | Name | Status |
-|---|---|---|
-| B-M1 | Rotor-spin loader (`<DroneLoader>`, all 3 surfaces) | ✅ built (RN + web), reduced-motion aware |
-| B-M2 | Splash lift-off | ⏳ planned (needs `expo-splash-screen`) |
-| B-M3 | Pull-to-refresh drone | ⏳ planned |
-| B-M4 | Order delivered drop | ⏳ planned |
+Use the Motion Kit prompts (docs/motion/README.md). Every motion above has an entry in `docs/motion/registry.json`, a replay button in the Motion Lab, and a test.

@@ -102,3 +102,90 @@ ml/notebooks/00_synthetic_sanity.ipynb
 docs/data-card.md             every assumption, source and limit
 scripts/demo/                 order stream, labels, hold toggle
 ```
+
+## 5. Sprint 4 additions: stock, suppliers, riders, airspace, costs
+
+### Product demand per hub (feeds the stock forecast)
+- Daily units per hub and product come from the **same order world** (sections 1 and 4): never a separate random series. The stock forecast must see the monsoon, festival and outbreak effects that the order forecast sees.
+- Each category has its own season curve in `world.yaml`: fever and ORS (monsoon, dengue season, summer), antihistamines (spring and winter), chronic medicines (flat, monthly refill spikes on days 1–5), baby care (flat).
+- About 5% of products are "slow movers" (0–2 units a day, many zero days). Forecasts must handle these. Test: the model doesn't predict negative or fractional packs for them.
+
+### Inventory history (8 weeks, replayable)
+- **Start:** each hub begins with stock = 10–20 days of average demand, plus noise.
+- **Restocks** follow the simple "refill to 20" policy in history, so the S4-ML-03 replay can compare it with our policy fairly. Supplier lead time is 1–3 days (truth: mean 2). 5% of deliveries arrive a day late; 3% arrive short (80–95% of the ordered quantity).
+- **Losses:** 0.5% of units a week written off as damaged or expired. Expiry dates are batch-based, used later in Sprint 7.
+- **Reserved:** units in open orders.
+- **Records:** every change writes an `inventory_movements` row (received, sold, reserved, released, damaged, count_adjust), with actor and reason.
+- **Check:** replaying movements from the start gives today's quantity exactly (test). Quantity never goes below 0 or below reserved.
+
+### Riders (feeds the VRP and the rider simulator)
+- **Fleet:** 9 riders across 3 hubs, with shifts 08–16 and 14–22, a 30-minute break, and seeded names from Faker en_IN.
+- **Speed:** OSRM time × speed factor (truth: 0.9–1.15 per rider), slower 08–10 and 18–21 (×1.2) and in rain over 5 mm/h (×1.25).
+- **Handover:** 1–3 minutes per stop. About 2% of stops fail (customer not reachable) and go back to the hub.
+- **GPS:** every 3 s along the OSRM polyline, ±8 m noise. Data source: the rider simulator (S4-SIM-02).
+
+### Airspace zones: real where possible, clearly marked
+- **Source:** the official map is DGCA's **Digital Sky** airspace map (free, no login).
+- **Seeding:** S4-BE-03 seeds APPROXIMATE zones (SVPI airport rings plus a few sample red zones), each with `is_seed=true` and `source='APPROXIMATE - verify on Digital Sky airspace map'`.
+- **Tracing:** a team member traces the real Ahmedabad red and yellow polygons from Digital Sky into `data/airspace/ahmedabad_zones.geojson`, with the date traced and who traced it. The seed loader prefers that file when it exists.
+- **On screen:** never present traced or approximate zones as official. The dashboard and README say "approximate – check Digital Sky before any real flight".
+- **Temporary zones** for testing (VIP movement, events, Uttarayan kite day) come from `scripts/demo/zone.ts --preset vip|kite|event`.
+
+### Weather pauses (drones off by rule)
+- From Open-Meteo history (or the synthetic climate fallback): wind gusts over 10 m/s or rain over 5 mm/h ground drones for that hour.
+- About 8–12% of monsoon hours and the Uttarayan days end up drones-off. Those hours are where the "AI vs nearest rider" comparison matters most.
+
+### Cost and CO₂ assumptions (`settings.cost_assumptions`)
+- **Values to set:** bike cost per km and per minute, rider pay per drop, drone cost per flight (battery cycles, maintenance, operator share), grams of CO₂ per km for a petrol two-wheeler vs a drone.
+- **Every value is a TEAM ASSUMPTION**, with a comment and a link where a public figure was used. Dashboard numbers show "simulated data · assumptions in settings".
+- Add a sensitivity check to the report: does "AI better than nearest rider" still hold if each cost is ±30%?
+
+### Demo scenarios for Sprint 4
+- `npm run demo:scenario -- drones-off-storm`: monsoon evening. Drones off at 18:00, 30 orders in 30 minutes, riders batch them.
+- `npm run demo:scenario -- airport-zone`: two drop points inside the airport ring. Show unavailable pins, the cart block, and the route bending around the zone.
+- `npm run demo:scenario -- stockout`: ORS demand spikes (outbreak cell). The hub app shows the low-stock alert and the AI restock suggestion, and the dashboard lists stock-out risk.
+
+## 6. Sprint 5 additions: prescriptions, medicines, delivery times, weather, payments
+
+### Prescriptions for OCR (extends section 3)
+- **Generator:** `data/generators/prescriptions.py --n 600 --seed 42`. HTML templates rendered with Playwright to PNG, then augmented with OpenCV.
+  - 10 printed layouts and 5 handwriting-style fonts (open-licence fonts such as Caveat, Kalam, Patrick Hand, Shadows Into Light, Homemade Apple; check each licence).
+  - The kit's `docs/data/samples/rx-sample-0*.png` show the look: fictional doctor "(SAMPLE)", fake registration "SAMPLE-0000", a "SYNTHETIC" watermark.
+- **Line grammar:** `Tab./Cap./Syp./Inj.` + brand or salt + strength + dose pattern (`1-0-1`, `BD`, `TDS`, `SOS`, `HS`) + duration (`× 5 days`, `x5d`, `for 1 week`). Use common abbreviations and misspellings at a 10% rate ("Paracetmol", "Telmisartn").
+- **Splits:** 70% train/tune, 30% test. Report printed vs handwritten-style separately, and the 10% "hard" set (cut-off, blur, two pages) on its own.
+- **Ground truth:** JSON per image: `[{"raw_text","product_id","salt","strength","form","dose","duration_days","qty"}]`.
+- **Schedule X and blocked items:** 3% include a Schedule X medicine, so the "blocked" path is tested.
+- **Real photos:** if the team collects real prescriptions (with consent, names covered), they go in `data/real/prescriptions/` (git-ignored, never committed). The eval script runs on them separately and the report says "real" vs "synthetic". Never mix them into training without a written consent record.
+
+### Medicine master and generics
+- **Public sources first:** the PMBJP (Jan Aushadhi) product list (published list of generics with MRP) and the CDSCO Schedule lists. Download them manually and record the URL and date in `docs/data-card.md`. If a download isn't possible, use the seeded sample in `data/seed/medicine_master.csv` (about 300 common items) and label it `source=sample`.
+- Every row has `salt`, `strength`, `form`, `schedule` (OTC / H / H1 / X), `is_jan_aushadhi`, `mrp_paise`.
+- **Tests:**
+  - Telmisartan 40 mg → a Jan Aushadhi option.
+  - A different strength or form is never suggested.
+  - Schedule X is never auto-matched.
+
+### Delivery time legs (for the time-range engine)
+- From the same order world, record 4 legs per order:
+  - **pack:** by items count and hub queue; slower at peaks
+  - **wait:** for a free drone or rider; grows when the fleet is busy or held
+  - **travel:** drone: distance / speed with a wind factor; bike: OSRM time × rider speed factor, × 1.3 in rain
+  - **handover:** locker 1–3 min; door 2–6 min
+- Add realistic noise (lognormal), 2% outliers (a lost rider or a locker fault), and festival/rain effects. Keep the true leg times in `data/truth/eta_legs.parquet`; models never read truth.
+- **Baseline:** average delivery time per hub × hour. The model must beat it on the last 14 days, or the report must say why not.
+- **Range check:** the 80% range should cover 75–85% of actual times. Test it.
+
+### Weather (holds)
+- Real history: the Open-Meteo archive for Ahmedabad (free, no key) for the same dates as the order world. Cache it in `data/raw/weather/`.
+- Synthetic storm days (from `world.yaml`) push wind and gusts over the limits, so holds happen in demos.
+- **Demo control:** `scripts/demo/weather.ts --wind 12 --gust 15` overrides the next reading in dev only.
+
+### Payments
+- **Stripe test mode only.** Use test cards 4242 4242 4242 4242 (success) and 4000 0000 0000 0002 (decline). For webhooks locally, use `stripe listen --forward-to localhost:<port>/api/v1/webhooks/stripe`.
+- **Webhook tests:** use recorded Stripe event fixtures in `api/test/fixtures/stripe/`, including a duplicate and a bad signature.
+
+### Demo scenarios (add to `npm run demo:scenario`)
+- `prescription-to-cart`: upload a sample, then parse, then wait in the pharmacist queue (low-confidence line). The pharmacist approves with an edit, the generic offer appears and is accepted, then payment with 4242.
+- `monsoon-hold`: wind rises, an automatic city hold starts, drones finish or return on their own, the customer banner shows, orders go to bikes. The hold clears after 20 calm minutes (sped up in demo mode).
+- `eta-honesty`: 2 hours of orders with a headwind spike. Show the time range updating live and the accuracy page.
+- `override`: one drone loses link (simulated). It returns to hub on its own; the supervisor reassigns its next order.

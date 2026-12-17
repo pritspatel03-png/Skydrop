@@ -1,0 +1,274 @@
+[
+ {
+  "id": "S5x-01",
+  "state": "choose",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-01--choose.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-01?state=choose",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-01",
+  "state": "confirming",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-01--confirming.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-01?state=confirming",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-01",
+  "state": "declined",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-01--declined.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-01?state=declined",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-02",
+  "state": "needed",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-02--needed.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-02?state=needed",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-02",
+  "state": "reading",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-02--reading.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-02?state=reading",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-02",
+  "state": "read",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-02--read.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-02?state=read",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-03",
+  "state": "approved",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-03--approved.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-03?state=approved",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-03",
+  "state": "need-info",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-03--need-info.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-03?state=need-info",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-04",
+  "state": "paused",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-04--paused.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-04?state=paused",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-04",
+  "state": "compare",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-04--compare.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-04?state=compare",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-05",
+  "state": "range",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-05--range.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-05?state=range",
+  "mask": [
+   "[data-testid=map]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-05",
+  "state": "why",
+  "app": "customer",
+  "reference": "docs/screens/reference/S5x-05--why.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S5x-05?state=why",
+  "mask": [
+   "[data-testid=map]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-06",
+  "state": "default",
+  "app": "hub",
+  "reference": "docs/screens/reference/S5x-06.png",
+  "viewport": {
+   "width": 1194,
+   "height": 834
+  },
+  "route": "/dev/gallery/S5x-06?state=default",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-07",
+  "state": "default",
+  "app": "hub",
+  "reference": "docs/screens/reference/S5x-07.png",
+  "viewport": {
+   "width": 1194,
+   "height": 834
+  },
+  "route": "/dev/gallery/S5x-07?state=default",
+  "mask": [
+   "[data-testid=photo]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-08",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S5x-08.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S5x-08?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-09",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S5x-09.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S5x-09?state=default",
+  "mask": [
+   "[data-testid=map]"
+  ],
+  "maxDiffPercent": 3.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-10",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S5x-10.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S5x-10?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 5
+ },
+ {
+  "id": "S5x-11",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S5x-11.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S5x-11?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 5
+ }
+]
