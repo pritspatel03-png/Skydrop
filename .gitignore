@@ -79,3 +79,6 @@ cache/
 ml/models/
 # generated visual-test report (S3-UI-00)
 tools/visual/report/
+
+# graphify knowledge graph output
+graphify-out/

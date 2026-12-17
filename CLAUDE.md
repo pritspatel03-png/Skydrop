@@ -86,3 +86,87 @@ Our own trained models and optimisers (LightGBM, OR-Tools, PaddleOCR, rules) nee
 - `make up` / `make down` / `make logs` / `make migrate` / `make test`
 - `npm run gen:api -w packages/shared` after any API schema change
 - `npx expo start` inside an app folder (needs the development build on the phone)
+
+
+## Development tools and skills
+
+Use the following tools when installed. Existing SkyDrop architecture, ticket acceptance criteria, safety rules and the Patang design system always take precedence over third-party skills.
+
+### Token efficiency and code quality
+
+- **Graphify:** Use the repository knowledge graph for architecture discovery, dependency analysis and locating relevant files. Verify against actual source code before making changes. Update the graph when significant architectural changes make it stale.
+- **Ponytail:** Prefer simple implementations, existing components and reusable functions. Avoid unnecessary abstractions, dependencies and features outside the ticket scope.
+- **RTK:** Use configured RTK hooks to compress terminal output. Inspect full output when debugging requires it.
+- Read only files relevant to the current ticket.
+- Keep explanations concise without omitting important errors, risks or acceptance criteria.
+- Never sacrifice correctness, security, accessibility or testing to reduce token usage.
+
+### Frontend design skills
+
+Select the appropriate design skill based on the task:
+
+- **UI UX Pro Max:** UX planning, information hierarchy, responsive layouts and accessibility.
+- **Hallmark:** Visual direction, distinctive interfaces and major redesigns.
+- **Frontend Design:** Implementing polished, production-quality frontend components.
+- **Impeccable:** Auditing, refining and polishing existing interfaces.
+
+### Design constraints
+
+- The Patang design system is the single source of truth.
+- Design skills must not introduce new colours, fonts, spacing values or radius values outside the existing design tokens.
+- Ticket-specific design frames take precedence over generated design suggestions.
+- Preserve existing functionality, API contracts, navigation and i18next translations.
+- Never introduce a new UI library or change the frontend stack without approval.
+- Avoid generic AI aesthetics, unnecessary gradients, excessive cards, decorative clutter and unnecessary animations.
+- For React Native, use native-compatible components. Never introduce browser-only APIs or HTML elements.
+- Preserve delivery-mode colour, shape, icon and text conventions.
+- Respect reduce-motion preferences and minimum tap targets.
+
+### Skill selection by task
+
+| Task | Preferred tools |
+| --- | --- |
+| Backend implementation | Graphify, Ponytail, RTK |
+| Bug fixing | Graphify, Ponytail, RTK |
+| Customer or hub screen | UI UX Pro Max, Frontend Design |
+| Dashboard implementation | UI UX Pro Max, Frontend Design |
+| Approved major redesign | Hallmark |
+| Existing UI refinement | Impeccable |
+| Architecture analysis | Graphify |
+
+Do not invoke all design skills simultaneously. Use only the skills relevant to the current task.
+
+### Implementation workflow
+
+1. Read the ticket and its acceptance criteria.
+2. Consult Graphify when an up-to-date graph exists.
+3. Inspect relevant source files and existing reusable components.
+4. For frontend tickets, inspect the referenced design frame and design tokens.
+5. Select the minimum necessary skills.
+6. Implement the smallest complete solution.
+7. Verify functionality, responsiveness, accessibility and error states.
+8. Run relevant lint, type-check and tests.
+9. Report each acceptance criterion as done or not done with a reason.
+
+Never expand ticket scope merely because a skill suggests additional improvements.
+
+## Automatic skill activation
+
+Automatically select and invoke relevant installed skills based on the task. Do not wait for the user to explicitly mention a skill.
+
+### Default development workflow
+
+- Always consult Graphify for repository exploration when an up-to-date graph exists.
+- Apply Ponytail principles to all coding tasks to minimize unnecessary code, dependencies and abstractions.
+- For frontend tasks, automatically select the appropriate design skills:
+  - UI UX Pro Max for UX planning, layouts and accessibility.
+  - Frontend Design for implementing polished interfaces.
+  - Hallmark for new visual concepts and approved major redesigns.
+  - Impeccable for auditing and refining existing interfaces.
+- Invoke the actual installed skill when available, rather than merely imitating its principles.
+- Use only relevant skills. Avoid loading overlapping skills unnecessarily.
+- For substantial frontend changes, perform a design review before marking the ticket complete.
+- Preserve the Patang design system, existing stack, API contracts, pharmacy safety rules and ticket acceptance criteria.
+- If a skill is unavailable, continue using the existing project rules.
+
+The user should never need to explicitly request skill activation. Infer the appropriate workflow from the task.
