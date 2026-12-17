@@ -48,6 +48,14 @@ const schema = z.object({
   TWILIO_ACCOUNT_SID: z.string().default(''),
   TWILIO_AUTH_TOKEN: z.string().default(''),
   TWILIO_VERIFY_SERVICE_SID: z.string().default(''),
+  // Stripe test-mode card payments (S5-BE-02). Live keys refused unless real prod.
+  STRIPE_SECRET_KEY: z.string().default(''),
+  STRIPE_PUBLISHABLE_KEY: z.string().default(''),
+  STRIPE_WEBHOOK_SECRET: z.string().default(''),
+  STRIPE_CURRENCY: z.string().default('inr'),
+  DEMO_MODE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Unpaid orders auto-cancel after this many minutes (S5-BE-02).
+  UNPAID_CANCEL_MIN: z.coerce.number().default(15),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -70,6 +78,16 @@ if (parsed.data.APP_ENV === 'staging' || parsed.data.APP_ENV === 'production') {
   if (parsed.data.OTP_PEPPER.length < 32 || PLACEHOLDERS.has(parsed.data.OTP_PEPPER)) bad.push('OTP_PEPPER must be >=32 chars and not the example value');
   if (bad.length) {
     console.error(`Unsafe config for APP_ENV=${parsed.data.APP_ENV}:\n${bad.map((b) => `  - ${b}`).join('\n')}`);
+    process.exit(1);
+  }
+}
+
+// S5-BE-02: never run live Stripe keys outside real production.
+if (parsed.data.DEMO_MODE || parsed.data.NODE_ENV !== 'production') {
+  const live = parsed.data.STRIPE_SECRET_KEY.startsWith('sk_live')
+    || parsed.data.STRIPE_PUBLISHABLE_KEY.startsWith('pk_live');
+  if (live) {
+    console.error('Refusing to start with LIVE Stripe keys in non-production / DEMO_MODE. Use sk_test_/pk_test_.');
     process.exit(1);
   }
 }

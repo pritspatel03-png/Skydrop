@@ -1,5 +1,5 @@
 // S3-UI-01 DroneCard + HubLoginLayout.
-import { Pressable, Text, View, type ViewProps } from 'react-native';
+import { useWindowDimensions, Pressable, Text, View, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { theme, Logo } from '@skydrop/ui-native';
@@ -41,22 +41,26 @@ export function DroneCard({ name, bay, batteryPct, state }: { name: string; bay:
 
 // HM-01 frame: dark navy header (logo + slogan + subtitle) over a light body.
 export function HubLoginLayout({ slogan, subtitle, children }: { slogan: string; subtitle: string; children: ViewProps['children'] }) {
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 900 && width > height;
+  const compact = height < 660;
   return (
-    <View style={{ flex: 1, backgroundColor: h.ink }}>
-      <SafeAreaView edges={['top']} style={{ backgroundColor: h.ink }}>
-        <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 22, gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: h.marigold, alignItems: 'center', justifyContent: 'center' }}>
-              <Logo variant="mark" tone="mono-ink" size={26} />
-            </View>
-            <Text style={{ fontSize: 19, fontWeight: '700', color: '#FFFFFF' }}>SkyDrop Hub</Text>
+    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: h.ink }}>
+      <SafeAreaView edges={['top', 'left']} style={wide ? { width: '35.18%', paddingHorizontal: 40, paddingBottom: 48 } : { paddingHorizontal: 20, paddingBottom: compact ? 8 : 22 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: wide ? 24 : 4 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: h.marigold, alignItems: 'center', justifyContent: 'center' }}>
+            <Logo variant="mark" tone="mono-ink" size={26} />
           </View>
-          <Text style={{ fontSize: 30, lineHeight: 36, fontWeight: '800', color: '#FFFFFF', fontFamily: theme.fonts.heading }}>{slogan}</Text>
-          <Text style={{ fontSize: 13, color: '#9FB0C7' }}>{subtitle}</Text>
+          <Text style={{ fontSize: wide ? 24 : 19, fontFamily: theme.fonts.bold, color: '#FFFFFF' }}>SkyDrop Hub</Text>
         </View>
+        {wide && <View style={{ flex: 1 }} />}
+        {(!compact || wide) && <Text style={{ marginTop: wide ? 0 : 66, fontSize: 30, lineHeight: 36, color: '#FFFFFF', fontFamily: theme.fonts.heading }}>{slogan}</Text>}
+        <Text style={{ fontSize: wide ? 16 : 13, marginTop: wide ? 16 : 3, fontFamily: theme.fonts.regular, color: '#9FB0C7' }}>
+          {wide && subtitle === 'For hub staff and pharmacists' ? 'For hub staff and pharmacists. Use the phone number your hub manager added.' : subtitle}
+        </Text>
       </SafeAreaView>
-      <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: h.bgScreen }}>
-        <View style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 18 }}>{children}</View>
+      <SafeAreaView edges={wide ? ['top','right','bottom'] : ['left','right','bottom']} style={{ flex: 1, backgroundColor: h.bgScreen }}>
+        <View style={{ flex: 1, width: '100%', alignSelf: 'center', paddingHorizontal: wide ? 72 : 16, paddingTop: wide ? 40 : 12, paddingBottom: wide ? 32 : 0 }}>{children}</View>
       </SafeAreaView>
     </View>
   );

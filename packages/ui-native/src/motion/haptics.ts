@@ -12,7 +12,8 @@ export const haptics = {
 let lastPlay = 0;
 export const sound = {
   // 3s cooldown for the hub new-order ding (S3-M1).
-  play(_name: 'newOrder') {
+  play(name: 'newOrder') {
+    if (name !== 'newOrder') return;
     const now = Date.now();
     if (now - lastPlay < 3000) return;
     lastPlay = now;

@@ -5,9 +5,9 @@ const TIMEOUT_MS = 5000;
 
 // Typed client for the internal ML service. Sends X-Service-Token, times out at
 // 5s, and turns any failure into AppError(502, ML_SERVICE_ERROR).
-async function mlFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function mlFetch<T>(path: string, init: RequestInit = {}, timeout = TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const res = await fetch(`${config.ML_SERVICE_URL}${path}`, {
       ...init,

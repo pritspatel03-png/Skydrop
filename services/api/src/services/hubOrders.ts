@@ -1,3 +1,7 @@
+import { publish } from '../lib/events.js';
+import { checkRx } from './rxGate.js';
+import { signedFile } from './rxStorage.js';
+import { refundOrder } from './payments.js';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
 import type { AuthUser } from '../middleware/auth.js';
@@ -91,20 +95,21 @@ export async function acceptHubOrder(user: AuthUser, orderId: string) {
   const order = await loadHubOrder(user, orderId);
   if (order.status !== 'paid') throw new AppError(409, 'INVALID_STATUS', 'Only paid orders can be accepted');
 
-  const drone = await assignDroneAtAccept(order.id, order.hubId, order.dropPointId);
+  const drone = order.mode && order.mode !== 'drone' ? null : await assignDroneAtAccept(order.id, order.hubId, order.dropPointId);
   await prisma.$transaction(async (tx) => {
     await tx.order.update({ where: { id: order.id }, data: { status: 'accepted', acceptedAt: new Date() } });
     await tx.orderEvent.create({
       data: { orderId: order.id, status: 'accepted', actorType: 'hub_staff', actorUserId: user.id,
-              note: drone ? `assigned ${drone.id}` : 'no drone free' },
+              note: order.mode && order.mode !== 'drone' ? order.mode : drone ? `assigned ${drone.id}` : 'no drone free' },
     });
   });
+  await publish('order:' + orderId,{ type: 'order_status', status: 'accepted', order_id: orderId });
   if (drone) await publishHubOrder('drone_assigned', order.id, { assigned_drone: drone });
   return {
     id: order.id,
     status: 'accepted',
     assigned_drone: drone,
-    queue_reason: drone ? null : 'NO_DRONE_WITH_ENOUGH_BATTERY',
+    queue_reason: drone || (order.mode && order.mode !== 'drone') ? null : 'NO_DRONE_WITH_ENOUGH_BATTERY',
   };
 }
 
@@ -116,6 +121,8 @@ export async function rejectHubOrder(user: AuthUser, orderId: string, reason: st
   await releaseAssignedDrone(order.id);
   const wasPaid = order.paymentStatus === 'paid';
   await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ status: string }[]>`SELECT status FROM orders WHERE id=${orderId} FOR UPDATE`;
+    if (locked[0]?.status !== order.status) throw new AppError(409,'INVALID_STATUS','Refresh the order');
     const byProduct = new Map<string, number>();
     for (const it of order.items) byProduct.set(it.productId, (byProduct.get(it.productId) ?? 0) + it.qty);
     for (const [productId, qty] of byProduct) {
@@ -132,12 +139,13 @@ export async function rejectHubOrder(user: AuthUser, orderId: string, reason: st
     await tx.order.update({
       where: { id: order.id },
       data: { status: 'cancelled', cancelReason: `${reason}${note ? `: ${note}` : ''}`,
-              cancelledAt: new Date(), ...(wasPaid ? { paymentStatus: 'refunded' as const } : {}) },
+              cancelledAt: new Date(), ...(wasPaid && order.paymentMethod === 'demo' ? { paymentStatus: 'refunded' as const } : {}) },
     });
     await tx.orderEvent.create({
       data: { orderId: order.id, status: 'cancelled', actorType: 'hub_staff', actorUserId: user.id, note: reason },
     });
   });
+  if (wasPaid && order.paymentMethod === 'card') await refundOrder(order.id).catch(() => undefined); // sweep retries
   await publishHubOrder('cancelled', order.id);
   return { id: order.id, status: 'cancelled', refund: { status: wasPaid ? 'initiated' : 'not_needed' } };
 }
@@ -153,12 +161,15 @@ export async function hubPickList(user: AuthUser, orderId: string, lang: Lang) {
      WHERE oi."orderId"=$1 ORDER BY i.shelf NULLS LAST`,
     order.id, order.hubId);
   const expected = items.reduce((s, it) => s + it.weightG * it.qty, 0);
+  if (['accepted','packing'].includes(order.status))
+    await checkRx(order.userId, order.hubId, order.prescriptionFileId, order.items, order.id);
   // Opening the pick list moves an accepted order into packing.
   if (order.status === 'accepted') {
     await prisma.$transaction(async (tx) => {
-      await tx.order.update({ where: { id: order.id }, data: { status: 'packing' } });
+      await tx.order.update({ where: { id: order.id, status: 'accepted' }, data: { status: 'packing' } });
       await tx.orderEvent.create({ data: { orderId: order.id, status: 'packing', actorType: 'hub_staff', actorUserId: user.id } });
     });
+    await publish('order:' + orderId,{ type: 'order_status', status: 'packing', order_id: orderId });
   }
   const size = expected > 1500 ? 'M' : 'S';
   return {
@@ -167,7 +178,7 @@ export async function hubPickList(user: AuthUser, orderId: string, lang: Lang) {
     expected_weight_g: expected,
     tolerance_g: PACK_TOLERANCE_G,
     box: { size, qr_payload: `box:${order.id}` },
-    prescription_url: order.prescriptionFileId ? `/api/v1/files/${order.prescriptionFileId}` : null,
+    prescription_url: order.prescriptionFileId ? await signedFile(order.prescriptionFileId) : null,
   };
 }
 
@@ -178,6 +189,7 @@ export async function packedHubOrder(
   if (!['accepted', 'packing'].includes(order.status)) {
     throw new AppError(409, 'INVALID_STATUS', 'Order is not being packed');
   }
+  await checkRx(order.userId, order.hubId, order.prescriptionFileId, order.items, order.id);
   const required = [...new Set(order.items.map((it) => it.productId))];
   const picked = new Set(pickedProductIds);
   const missing = required.filter((id) => !picked.has(id));
@@ -190,9 +202,10 @@ export async function packedHubOrder(
       { expected_g: expected, measured_g: measuredWeightG, tolerance_g: PACK_TOLERANCE_G });
   }
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({ where: { id: order.id }, data: { status: 'ready' } });
+    await tx.order.update({ where: { id: order.id, status: order.status }, data: { status: 'ready' } });
     await tx.orderEvent.create({ data: { orderId: order.id, status: 'ready', actorType: 'hub_staff', actorUserId: user.id, note: `weighed ${measuredWeightG}g` } });
   });
+  await publish('order:' + orderId,{ type: 'order_status', status: 'ready', order_id: orderId });
   return { id: order.id, status: 'ready', weight_check: 'pass' };
 }
 

@@ -1,3 +1,6 @@
+import { mlFetch } from '../lib/mlClient.js';
+import { config } from '../lib/config.js';
+import { chooseDelivery, hubOpen } from './delivery.js';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
 import type { Lang } from '../lib/lang.js';
@@ -124,7 +127,10 @@ export async function quoteCart(input: {
   if (!drop) throw new AppError(404, 'DROP_POINT_NOT_FOUND', 'Drop point not found');
   const hubId = drop.hubId;
 
-  const ids = [...new Set(input.items.map((i) => i.product_id))];
+  const quantities = new Map<string, number>();
+  for (const item of input.items) quantities.set(item.product_id, (quantities.get(item.product_id) ?? 0) + item.qty);
+  const items = Array.from(quantities, ([product_id, qty]) => ({ product_id, qty }));
+  const ids = [...quantities.keys()];
   const nameCol = { en: 'nameEn', gu: 'nameGu', hi: 'nameHi' }[input.lang];
   const prodRows = await prisma.$queryRawUnsafe<{
     id: string; name: string; unitPricePaise: number; weightG: number; maxDimMm: number;
@@ -156,23 +162,61 @@ export async function quoteCart(input: {
     .map((h) => (h.type === 'weather' ? 'WEATHER_HOLD' : h.type === 'kite' ? 'KITE_MODE' : null))
     .filter((x): x is 'WEATHER_HOLD' | 'KITE_MODE' => x !== null);
 
-  const settings = await loadSettings();
+  const [settings, hub] = await Promise.all([loadSettings(), prisma.hub.findUniqueOrThrow({ where: { id: hubId } })]);
   const body = computeQuote({
-    products, items: input.items, priority: input.priority,
-    serviceable: drop.serviceable, hubClosed: false, holds, settings,
+    products, items, priority: input.priority,
+    serviceable: drop.serviceable, hubClosed: !hubOpen(hub, now, config.DEMO_MODE || config.NODE_ENV === 'test'), holds, settings,
   });
 
-  const estimate = await estimateEta(hubId, input.dropPointId);
+  const estimate = await estimateEta(hubId, input.dropPointId, items.reduce((n,i) => n+i.qty,0), body.total_weight_g);
+  if (holdRows.some(h => h.type === 'manual')) body.blocking_reasons.push('SERVICE_ON_HOLD');
+  if (estimate.mode !== 'drone') {
+    body.blocking_reasons = body.blocking_reasons.filter(reason => !['WEATHER_HOLD','KITE_MODE'].includes(reason));
+  }
   return { hub_id: hubId, ...body, estimate };
 }
 
-async function estimateEta(hubId: string, dropPointId: string) {
+export async function estimateEta(hubId: string, dropPointId: string, itemsCount = 1, weight = 0) {
   const rows = await prisma.$queryRaw<{ m: number }[]>`
     SELECT ST_Distance(h.location, d.location) AS m
     FROM hubs h, drop_points d WHERE h.id = ${hubId} AND d.id = ${dropPointId}`;
   const m = rows.length ? Number(rows[0].m) : 0;
+  const drone = Math.round(m / 900 + 4);
+  const spread = Math.max(2, Math.ceil(drone * 0.2));
+  let bike = Math.round(m / 300 + 5);
+  let bikeRange = [Math.floor(bike * 0.75), Math.ceil(bike * 1.25)];
+  let bikeSource: 'fallback' | 'model' = 'fallback';
+  try {
+    const result = await mlFetch<{ items: { p10_min: number; p50_min: number; p90_min: number }[] }>(
+      '/ml/v1/eta/predict', { method: 'POST', body: JSON.stringify({ items: [{
+        order_id: 'quote', mode: 'bike', distance_km: m / 1000, hub_id: hubId,
+        items_count: itemsCount, ts: new Date().toISOString(),
+      }] }) }, 350); // Preserve time for stock reservation and hub notification within one second.
+    const row = result.items[0];
+    if (row && [row.p10_min,row.p50_min,row.p90_min].every(Number.isFinite) && row.p10_min >= 0 && row.p10_min <= row.p50_min && row.p50_min <= row.p90_min) {
+      bike = Math.round(row.p50_min);
+      bikeRange = [Math.floor(row.p10_min), Math.ceil(row.p90_min)];
+      bikeSource = 'model';
+    }
+  } catch { /* Keep the local bike estimate when ML is offline. */ }
+  const now = new Date();
+  const [aircraft, riders, restrictions] = await Promise.all([
+    prisma.drone.count({ where: { hubId, status: 'idle', health: 'ok', maxPayloadG: { gte: weight }, batteryPct: { gte: config.DISPATCH_MIN_BATTERY } } }),
+    prisma.rider.findMany({ where: { hubId, status: 'idle', AND: [
+      { OR: [{ shiftStart: null }, { shiftStart: { lte: now } }] },
+      { OR: [{ shiftEnd: null }, { shiftEnd: { gt: now } }] },
+    ] }, select: { vehicle: true } }),
+    prisma.hold.findMany({ where: { active: true, startsAt: { lte: now },
+      OR: [{ scope: 'city' }, { scope: 'hub', hubId }],
+      AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }] } }),
+  ]);
+  const choice = chooseDelivery({
+    drone, spread, bike, bikeRange, bikeSource, distance: m, aircraft,
+    vehicles: riders.map(r => r.vehicle), held: restrictions.length > 0,
+  });
   return {
-    drone_eta_min: Math.round(m / (15 * 60) + 4), // 15 m/s cruise + 4 min handling
-    bike_eta_min: Math.round(m / 300 + 5), // ~18 km/h + 5 min handling
+    ...choice, drone_range_min: [drone-spread, drone+spread], drone_eta_min: drone, bike_eta_min: bike,
+    promise_by: new Date(now.getTime() + choice.eta_range_min[1]*60000).toISOString(),
+    bike_range_min: bikeRange, bike_source: bikeSource,
   };
 }

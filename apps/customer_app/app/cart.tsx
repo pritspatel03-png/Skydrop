@@ -7,10 +7,16 @@ import { Screen, H1, H2, Body, Caption, Card, Button, BackButton, theme, Animate
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore } from '../lib/store';
 import { quoteCart, type QuoteLine } from '../lib/catalog';
+import { useT } from '../lib/i18n';
 
 // C08 Cart + payload meter. Re-quotes on open and on every qty change (300 ms).
+import { usePrescription } from '../lib/rx';
+import { DeliveryWindow } from '../components/DeliveryWindow';
 export default function Cart() {
   const router = useRouter();
+  const t = useT();
+  const rx = usePrescription().data;
+  const approved = rx?.status === 'approved' && !rx.order_id;
   const drop = useAppStore((s) => s.defaultDropPoint);
   const cart = useAppStore((s) => s.cart);
   const setQty = useAppStore((s) => s.setQty);
@@ -23,7 +29,7 @@ export default function Cart() {
 
   const sig = debounced.map((c) => `${c.product_id}:${c.qty}`).join(',');
   const { data: quote, isFetching, error } = useQuery({
-    queryKey: ['quote', drop?.id, sig],
+    refetchInterval: 30000, queryKey: ['quote', drop?.id, sig],
     enabled: !!drop && debounced.length > 0,
     queryFn: () =>
       quoteCart({
@@ -40,24 +46,26 @@ export default function Cart() {
         <BackButton onPress={() => router.back()} />
         <View style={styles.empty}>
           <Ionicons name="cart-outline" size={48} color={theme.colors.muted} />
-          <Body style={{ fontWeight: '600' }}>Your cart is empty</Body>
-          <Button label="Browse products" variant="secondary" onPress={() => router.replace('/home')} />
+          <Body style={{ fontWeight: '600' }}>{t('cartEmpty')}</Body>
+          <Button label={t('browseProducts')} variant="secondary" onPress={() => router.replace('/home')} />
         </View>
       </Screen>
     );
   }
 
+  const reasons = (quote?.blocking_reasons ?? []).filter(r => r !== 'PRESCRIPTION_REQUIRED' || !approved);
   const pct = quote ? (quote.total_weight_g / quote.payload_limit_g) * 100 : 0;
   const meterColor = pct > 100 ? theme.colors.error : pct >= 80 ? theme.colors.warning : theme.modes.drone;
-  const blocked = (quote?.blocking_reasons.length ?? 0) > 0;
+  const blocked = reasons.length > 0;
 
   return (
     <Screen padded={false}>
       <ScrollView contentContainerStyle={styles.content}>
+        <DeliveryWindow estimate={quote?.estimate} />
         <View style={styles.headerRow}>
           <BackButton onPress={() => router.back()} />
-          <H1 style={{ fontSize: 24 }}>Your cart</H1>
-          <Caption>{cart.length} items</Caption>
+          <H1 style={{ fontSize: 24 }}>{t('yourCart')}</H1>
+          <Caption>{t('itemsCount', { n: cart.length })}</Caption>
         </View>
 
         <Card style={{ paddingVertical: 4 }}>
@@ -83,7 +91,7 @@ export default function Cart() {
         {quote ? (
           <Card style={{ gap: 10 }}>
             <View style={styles.spaceBetween}>
-              <H2 style={{ fontSize: 16 }}>Drone payload</H2>
+              <H2 style={{ fontSize: 16 }}>{t('dronePayload')}</H2>
               <Body style={{ fontWeight: '700' }}>
                 {quote.total_weight_g} / {quote.payload_limit_g} g
               </Body>
@@ -94,23 +102,24 @@ export default function Cart() {
             </View>
             <Caption style={{ color: meterColor, fontWeight: '600' }}>
               {pct > 100
-                ? `Too heavy for one drone — remove ${quote.total_weight_g - quote.payload_limit_g} g`
-                : 'Fits in a drone'}
+                ? t('tooHeavyGrams', { g: quote.total_weight_g - quote.payload_limit_g })
+                : t('fitsDrone')}
             </Caption>
           </Card>
         ) : null}
 
-        {quote?.blocking_reasons.map((r) => (
+        {quote?.needs_prescription && <Button label={t(rx ? 'rxOpen' : 'rxUpload')} onPress={() => router.push('/(tabs)/prescriptions')} />}
+        {quote && reasons.map((r) => (
           <BlockingCard key={r} reason={r} lines={quote.lines} />
         ))}
 
         {quote ? (
           <View style={{ gap: 6, paddingHorizontal: 2 }}>
-            <Row label="Items" value={formatPaise(quote.subtotal_paise)} />
-            <Row label="Delivery" value={formatPaise(quote.delivery_fee_paise)} />
-            {quote.priority_fee_paise > 0 ? <Row label="Priority" value={formatPaise(quote.priority_fee_paise)} /> : null}
+            <Row label={t('sumItems')} value={formatPaise(quote.subtotal_paise)} />
+            <Row label={t('sumDelivery')} value={formatPaise(quote.delivery_fee_paise)} />
+            {quote.priority_fee_paise > 0 ? <Row label={t('sumPriority')} value={formatPaise(quote.priority_fee_paise)} /> : null}
             <View style={[styles.spaceBetween, { marginTop: 2 }]}>
-              <Body style={{ fontWeight: '700', fontSize: 17 }}>Total</Body>
+              <Body style={{ fontWeight: '700', fontSize: 17 }}>{t('sumTotal')}</Body>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {isFetching ? <ActivityIndicator size="small" color={theme.colors.primary} /> : null}
                 <RollingNumber value={formatPaise(quote.total_paise)} style={styles.totalValue} testID="cart-total" />
@@ -120,13 +129,13 @@ export default function Cart() {
         ) : isFetching ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 12 }} />
         ) : error ? (
-          <Caption style={{ color: theme.colors.error }}>Could not price the cart. Try again.</Caption>
+          <Caption style={{ color: theme.colors.error }}>{t('priceError')}</Caption>
         ) : null}
       </ScrollView>
 
       <View style={styles.footer}>
         <Button
-          label={quote ? `Proceed · ${formatPaise(quote.total_paise)}` : 'Proceed'}
+          label={quote ? t('proceedTotal', { total: formatPaise(quote.total_paise) }) : t('proceed')}
           disabled={!quote || blocked || isFetching}
           onPress={() => router.push('/checkout')}
         />
@@ -136,18 +145,19 @@ export default function Cart() {
 }
 
 function BlockingCard({ reason, lines }: { reason: string; lines: QuoteLine[] }) {
+  const t = useT();
   let text: string;
-  if (reason === 'OVER_PAYLOAD') text = 'Too heavy for one drone — remove some items.';
-  else if (reason === 'BOX_TOO_LARGE') text = 'An item is too large for a drone.';
+  if (reason === 'OVER_PAYLOAD') text = t('blkOverPayload');
+  else if (reason === 'BOX_TOO_LARGE') text = t('blkBoxTooLarge');
   else if (reason === 'OUT_OF_STOCK') {
     const low = lines.filter((l) => l.issue === 'OUT_OF_STOCK');
-    text = low.length ? `Only ${low[0].available_qty} left of ${low[0].name} — reduce the quantity.` : 'Some items are out of stock.';
-  } else if (reason === 'QTY_ABOVE_MAX') text = 'Over the per-order limit — reduce the quantity.';
-  else if (reason === 'PRESCRIPTION_REQUIRED') text = 'This order needs a pharmacist-approved prescription.';
-  else if (reason === 'DROP_POINT_RESTRICTED') text = 'This drop point is not serviceable.';
-  else if (reason === 'WEATHER_HOLD') text = 'Weather hold — deliveries are paused right now.';
-  else if (reason === 'KITE_MODE') text = 'Kite season — drone deliveries are limited right now.';
-  else if (reason === 'HUB_CLOSED') text = 'The hub is closed right now.';
+    text = low.length ? t('blkOutOfStockOne', { n: low[0].available_qty ?? 0, name: low[0].name }) : t('blkOutOfStock');
+  } else if (reason === 'QTY_ABOVE_MAX') text = t('blkQtyMax');
+  else if (reason === 'PRESCRIPTION_REQUIRED') text = t('blkRxRequired');
+  else if (reason === 'DROP_POINT_RESTRICTED') text = t('blkDropRestricted');
+  else if (reason === 'WEATHER_HOLD') text = t('blkWeather');
+  else if (reason === 'KITE_MODE') text = t('blkKite');
+  else if (reason === 'HUB_CLOSED') text = t('blkHubClosed');
   else text = reason;
 
   return (

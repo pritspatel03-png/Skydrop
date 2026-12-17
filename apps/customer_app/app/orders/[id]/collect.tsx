@@ -48,6 +48,7 @@ export default function Collect() {
     }
   }
 
+  const ground = order.data.mode === 'bike' || order.data.mode === 'walk';
   if (delivered) {
     return (
       <Screen>
@@ -82,7 +83,7 @@ export default function Collect() {
     return (
       <Screen>
         <Text style={styles.title}>Collection code</Text>
-        <Text style={styles.sub}>Your code appears here once the drone is on the way.</Text>
+        <Text style={styles.sub}>Your code appears once the delivery is on the way.</Text>
         <Text style={styles.simNote}>Simulated data</Text>
       </Screen>
     );
@@ -90,8 +91,8 @@ export default function Collect() {
 
   return (
     <Screen>
-      <Text style={styles.title}>Show this at the locker</Text>
-      <Text style={styles.sub}>Scan the QR or enter the 4-digit code.</Text>
+      <Text style={styles.title}>{ground ? 'Show this code to your rider' : 'Show this at the locker'}</Text>
+      <Text style={styles.sub}>{ground ? 'Share only when you receive your order.' : 'Scan the QR or enter the 4-digit code.'}</Text>
       {handoff.isLoading || !handoff.data ? (
         <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 40 }} />
       ) : (
@@ -101,6 +102,7 @@ export default function Collect() {
               <View key={i} style={styles.codeBox}><Text style={styles.codeDigit}>{d}</Text></View>
             ))}
           </View>
+          {!ground && <>
           <View style={styles.qrWrap} testID="qr">
             <QRCode value={handoff.data.qr_payload} size={180} />
           </View>
@@ -110,6 +112,7 @@ export default function Collect() {
           <View style={styles.safetyCard}>
             <Text style={styles.safety}>Stay 5 m away until the drone leaves.</Text>
           </View>
+          </>}
         </View>
       )}
       <View style={{ flex: 1 }} />

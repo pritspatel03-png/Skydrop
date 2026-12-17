@@ -1,10 +1,19 @@
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@skydrop/shared';
 import { otpRequest, otpVerify } from '../lib/auth';
 import { Logo } from '../components/Logo';
 
 export function Login() {
+  return (
+    <div className="flex min-h-full flex-col items-center justify-center gap-8 bg-d-bg px-5">
+      <Logo variant="ops" tone="light" size={44} />
+      <LoginForm />
+    </div>
+  );
+}
+export function LoginForm() {
+  const phoneId = useId();
   const nav = useNavigate();
   const [phone, setPhone] = useState('+91');
   const [otp, setOtp] = useState('');
@@ -24,7 +33,7 @@ export function Login() {
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === 'ROLE_NOT_ALLOWED'
-          ? 'You do not have access'
+          ? 'You do not have access. This number is not a staff account. Ask an admin to add you.'
           : err instanceof ApiError
             ? err.message
             : 'Could not send code',
@@ -44,7 +53,7 @@ export function Login() {
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === 'ROLE_NOT_ALLOWED'
-          ? 'You do not have access'
+          ? 'You do not have access. This number is not a staff account. Ask an admin to add you.'
           : err instanceof ApiError
             ? err.message
             : 'Could not verify code',
@@ -55,48 +64,76 @@ export function Login() {
   }
 
   return (
-    <div className="flex h-full items-center justify-center bg-d-bg">
-      <div className="w-96 rounded-card border border-d-line bg-d-panel p-7 shadow-lg">
-        <Logo variant="ops" tone="light" size={30} />
-
+    <div className="w-full max-w-[440px] text-d-text">
+      <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-d-muted">
+        {requestId ? 'Step 2 · Code' : 'Step 1 · Phone'}
+      </p>
+      <div className="rounded-card border border-d-line bg-d-panel p-7">
         {!requestId ? (
-          <form onSubmit={sendOtp} className="mt-5 space-y-3">
-            <p className="text-[12px] font-bold uppercase tracking-wide text-d-muted">Step 1 · Phone</p>
-            <h2 className="font-head text-2xl font-bold text-d-text">Sign in to the dashboard</h2>
-            <p className="text-sm text-d-muted">For dispatchers and admins. We'll send a 6-digit code.</p>
-            <label className="block pt-1 text-sm font-semibold text-d-text">Staff mobile number</label>
+          <form onSubmit={sendOtp} className="space-y-4">
+            <h2 className="font-head text-[26px] leading-8 font-bold text-d-text">
+              Sign in to the dashboard
+            </h2>
+            <p className="text-sm text-d-muted">
+              For dispatchers and admins. We'll send a 6-digit code.
+            </p>
+            <label htmlFor={phoneId} className="block pt-1 text-sm font-semibold text-d-text">
+              Staff mobile number
+            </label>
             <input
               className="w-full rounded-button border border-d-line bg-d-raised px-3 py-3 text-d-text placeholder:text-d-muted/60 focus:border-d-link focus:outline-none"
+              id={phoneId}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98250 12345"
               autoFocus
             />
-            {error && <p className="text-sm font-semibold text-d-hold">{error}</p>}
-            <button disabled={busy} className="w-full rounded-button bg-d-marigold py-3 font-bold text-ink disabled:opacity-50">
+            {error && (
+              <p role="alert" className="rounded-xl bg-d-errorBg p-3 text-sm text-d-errorText">
+                {error}
+              </p>
+            )}
+            <button
+              disabled={busy}
+              className="w-full rounded-button bg-d-marigold h-[52px] font-bold text-ink disabled:opacity-50"
+            >
               {busy ? 'Sending…' : 'Send code'}
             </button>
           </form>
         ) : (
-          <form onSubmit={verify} className="mt-5 space-y-3">
-            <p className="text-[12px] font-bold uppercase tracking-wide text-d-muted">Step 2 · Code</p>
-            <h2 className="font-head text-2xl font-bold text-d-text">Enter the code</h2>
+          <form onSubmit={verify} className="space-y-4">
+            <h2 className="font-head text-[26px] leading-8 font-bold text-d-text">
+              Enter the code
+            </h2>
             <p className="text-sm text-d-muted">
-              Sent to {phone} · <button type="button" className="text-d-link" onClick={() => setRequestId(null)}>Change</button>
+              Sent to {phone} ·{' '}
+              <button type="button" className="text-d-link" onClick={() => setRequestId(null)}>
+                Change
+              </button>
             </p>
             {devOtp && (
-              <p className="text-sm font-semibold text-d-packing">Dev mode · your code is <span className="font-mono">{devOtp}</span></p>
+              <p className="rounded-xl bg-d-packingBg p-2.5 text-sm font-semibold text-d-packing">
+                Dev mode · your code is <span className="font-mono">{devOtp}</span>
+              </p>
             )}
             <input
               className="w-full rounded-button border border-d-line bg-d-raised px-3 py-3 text-center text-xl tracking-[0.4em] text-d-text focus:border-d-link focus:outline-none"
+              aria-label="Verification code"
               value={otp}
               onChange={(e) => setOtp(e.target.value)}
               placeholder="------"
               inputMode="numeric"
               autoFocus
             />
-            {error && <p className="text-sm font-semibold text-d-hold">{error}</p>}
-            <button disabled={busy} className="w-full rounded-button bg-d-marigold py-3 font-bold text-ink disabled:opacity-50">
+            {error && (
+              <p role="alert" className="rounded-xl bg-d-errorBg p-3 text-sm text-d-errorText">
+                {error}
+              </p>
+            )}
+            <button
+              disabled={busy}
+              className="w-full rounded-button bg-d-marigold h-[52px] font-bold text-ink disabled:opacity-50"
+            >
               {busy ? 'Verifying…' : 'Verify and sign in'}
             </button>
           </form>

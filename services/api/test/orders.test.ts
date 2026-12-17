@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { startGround, tickGround } from '../src/services/ground.js';
+import { recoverDispatch } from '../src/services/dispatch.js';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
@@ -35,6 +37,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await prisma.riderAssignment.deleteMany({ where: { riderId: 'rider_ot' } });
+  await prisma.rider.deleteMany({ where: { id: 'rider_ot' } });
   await prisma.$executeRawUnsafe(`DELETE FROM order_events WHERE "orderId" IN (SELECT id FROM orders WHERE "userId"='${USER}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM order_items WHERE "orderId" IN (SELECT id FROM orders WHERE "userId"='${USER}')`);
   await prisma.$executeRawUnsafe(`DELETE FROM inventory_movements WHERE "hubId"='${HUB}'`);
@@ -107,4 +111,29 @@ describe('S1-BE-08 create order', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('MISSING_IDEMPOTENCY_KEY');
   });
+});
+
+it('rejects split lines exceeding the per-product limit', async () => {
+  await prisma.product.update({ where: { id: 'prd_ot_a' }, data: { maxQtyPerOrder: 2 } });
+  const result = await place('split', cardOrder(Array(2).fill({ product_id: 'prd_ot_a', qty: 2 })));
+  expect(result.status).toBe(422);
+});
+
+it('uses the ground promise, recovers once, releases the rider once and never launches a flight', async () => {
+  await prisma.rider.create({ data: { id: 'rider_ot', name: 'Test rider', hubId: HUB, status: 'idle' } });
+  const result = await place('ground', cardOrder([{ product_id: 'prd_ot_a', qty: 1 }]));
+  expect(result.body.estimate.mode).toBe('bike');
+  const orderId = result.body.id;
+  await prisma.order.update({ where: { id: orderId }, data: { status: 'ready' } });
+  await startGround(orderId);
+  expect(await prisma.riderAssignment.count({ where: { orderId } })).toBe(0);
+  await prisma.order.update({ where: { id: orderId }, data: { paymentStatus: 'paid' } });
+  await Promise.all([recoverDispatch(), startGround(orderId)]);
+  expect(await prisma.riderAssignment.count({ where: { orderId } })).toBe(1);
+  expect(await prisma.flight.count({ where: { orderId } })).toBe(0);
+  await tickGround();
+  await prisma.riderAssignment.updateMany({ where: { orderId }, data: { plannedDropAt: new Date(Date.now()-1000) } });
+  await Promise.all([tickGround(),tickGround()]);
+  expect(await prisma.order.findUnique({ where: { id: orderId } })).toMatchObject({ status: 'arrived', mode: 'bike' });
+  expect(await prisma.rider.findUnique({ where: { id: 'rider_ot' } })).toMatchObject({ status: 'idle', deliveriesToday: 1 });
 });

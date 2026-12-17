@@ -1,3 +1,5 @@
+import { startGroundClock } from './services/ground.js';
+import { startRecovery } from './services/dispatch.js';
 import { createServer } from 'node:http';
 import { initSentry } from './lib/sentry.js';
 import { createApp } from './app.js';
@@ -6,6 +8,8 @@ import { logger } from './lib/logger.js';
 import { attachWebSocket } from './lib/ws.js';
 import { startTelemetryIngest, startTelemetryWatchdog } from './services/telemetry.js';
 import { startWeatherPoll } from './services/safety.js';
+import { startEtaUpdates } from './services/eta.js';
+import { startUnpaidSweep } from './services/payments.js';
 
 initSentry();
 const server = createServer(createApp());
@@ -17,5 +21,12 @@ server.listen(config.PORT, () => {
   // Live telemetry: ingest the simulator's Redis stream and watch for dropouts.
   void startTelemetryIngest().catch((err) => logger.error({ err }, 'telemetry ingest failed to start'));
   startTelemetryWatchdog();
+  startEtaUpdates();
+  startGroundClock();
+  startRecovery();
   startWeatherPoll(); // S5-BE-01: automatic go/no-go holds
+  const clean = () => import('./services/rxStorage.js').then(m => m.expireFiles()).catch(() => logger.warn('Prescription retention job failed'));
+  void clean();
+  setInterval(clean, 86400000);
+  startUnpaidSweep(); // S5-BE-02: auto-cancel unpaid orders after 15 min
 });

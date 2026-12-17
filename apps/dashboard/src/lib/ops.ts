@@ -5,6 +5,9 @@ export interface Drone {
   name: string;
   hub_id: string;
   status: string;
+  health?: string;
+  flights_today?: number;
+  next_maintenance_due_at?: string | null;
   battery_pct: number | null;
   location: { lat: number; lng: number } | null;
   alt_m: number | null;

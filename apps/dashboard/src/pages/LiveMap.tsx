@@ -22,7 +22,8 @@ const AHMEDABAD: [number, number] = [72.5714, 23.0225];
 // Live colour by flight phase (falls back to drone status on first load).
 function phaseColor(phase: string | undefined, status: string | undefined): string {
   const p = phase ?? status ?? '';
-  if (['takeoff', 'cruise_out', 'lowering', 'delivering', 'in_flight_out'].includes(p)) return '#0B6BCB'; // blue
+  if (['takeoff', 'cruise_out', 'lowering', 'delivering', 'in_flight_out'].includes(p))
+    return '#0B6BCB'; // blue
   if (['cruise_back', 'returning'].includes(p)) return '#7C3AED'; // purple
   if (['charging', 'landed'].includes(p)) return '#1F9D55'; // green
   if (['emergency_landing', 'fault', 'grounded'].includes(p)) return '#D64545'; // red
@@ -43,12 +44,14 @@ interface Live {
   eta_s?: number | null;
 }
 
+import { MapHolds, Supervisor } from './Fleet';
 export function LiveMap() {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const loaded = useRef(false);
   const drones = useRef<Map<string, Live>>(new Map());
   const hubId = useAuth((s) => s.hubId);
+  const [droneIds, setDroneIds] = useState<string[]>([]);
   const [selected, setSelected] = useState<Live | null>(null);
 
   function featureCollection(): GeoJSON.FeatureCollection {
@@ -65,7 +68,7 @@ export function LiveMap() {
     const src = mapRef.current?.getSource('drones') as maplibregl.GeoJSONSource | undefined;
     src?.setData(featureCollection());
     // keep the open panel fresh
-    setSelected((s) => (s ? drones.current.get(s.id) ?? s : s));
+    setSelected((s) => (s ? (drones.current.get(s.id) ?? s) : s));
   }
 
   // One GeoJSON source for all drones (AC: 30 drones at 1 Hz, not 30 markers).
@@ -91,15 +94,39 @@ export function LiveMap() {
 
   useEffect(() => {
     if (!ref.current) return;
-    const map = new maplibregl.Map({ container: ref.current, style: OSM_STYLE, center: AHMEDABAD, zoom: 11 });
+    const map = new maplibregl.Map({
+      container: ref.current,
+      style: OSM_STYLE,
+      center: AHMEDABAD,
+      zoom: 11,
+    });
     mapRef.current = map;
     map.on('load', () => {
       loaded.current = true;
-      map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'routes', type: 'line', source: 'routes', paint: { 'line-color': '#0B6BCB', 'line-width': 2, 'line-opacity': 0.5 } });
-      map.addSource('drops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'drops', type: 'circle', source: 'drops', paint: { 'circle-radius': 4, 'circle-color': '#1F9D55' } });
-      map.addSource('drones', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addSource('routes', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'routes',
+        type: 'line',
+        source: 'routes',
+        paint: { 'line-color': '#0B6BCB', 'line-width': 2, 'line-opacity': 0.5 },
+      });
+      map.addSource('drops', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'drops',
+        type: 'circle',
+        source: 'drops',
+        paint: { 'circle-radius': 4, 'circle-color': '#1F9D55' },
+      });
+      map.addSource('drones', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
       // Circle (not a text symbol): the inline raster style ships no glyphs, so a
       // text-field layer is rejected. Phase colour is carried on each feature.
       map.addLayer({
@@ -130,6 +157,8 @@ export function LiveMap() {
 
   // Initial + hub-filtered load of drones, active flights (routes) and drop points.
   useEffect(() => {
+    setSelected(null);
+    setDroneIds([]);
     let cancelled = false;
     async function load() {
       try {
@@ -149,22 +178,38 @@ export function LiveMap() {
       for (const d of dr.items as Drone[]) {
         if (!d.location) continue;
         drones.current.set(d.id, {
-          id: d.id, lat: d.location.lat, lng: d.location.lng, heading: 0,
-          battery: d.battery_pct, speed: null, alt: d.alt_m, status: d.status, order: d.current_order_id,
+          id: d.id,
+          lat: d.location.lat,
+          lng: d.location.lng,
+          heading: 0,
+          battery: d.battery_pct,
+          speed: null,
+          alt: d.alt_m,
+          status: d.status,
+          order: d.current_order_id,
         });
       }
+      setDroneIds([...drones.current.keys()]);
       const waitLoad = () =>
-        new Promise<void>((res) => (loaded.current ? res() : mapRef.current?.once('load', () => res())));
+        new Promise<void>((res) =>
+          loaded.current ? res() : mapRef.current?.once('load', () => res()),
+        );
       await waitLoad();
       if (cancelled || !mapRef.current) return;
       pushDrones();
       (mapRef.current.getSource('routes') as maplibregl.GeoJSONSource | undefined)?.setData({
         type: 'FeatureCollection',
-        features: fl.items.filter((f) => f.route).map((f) => ({ type: 'Feature', geometry: f.route!, properties: {} })),
+        features: fl.items
+          .filter((f) => f.route)
+          .map((f) => ({ type: 'Feature', geometry: f.route!, properties: {} })),
       });
       (mapRef.current.getSource('drops') as maplibregl.GeoJSONSource | undefined)?.setData({
         type: 'FeatureCollection',
-        features: dp.items.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.location.lng, p.location.lat] }, properties: { name: p.name } })),
+        features: dp.items.map((p) => ({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [p.location.lng, p.location.lat] },
+          properties: { name: p.name },
+        })),
       });
     }
     void load();
@@ -176,27 +221,43 @@ export function LiveMap() {
   return (
     <div className="relative h-full w-full">
       <div ref={ref} data-testid="live-map" className="h-full w-full" />
+      <MapHolds />
+      <select
+        aria-label="Inspect drone"
+        className="absolute left-4 bottom-10 rounded-xl border border-d-line bg-d-panel p-3 text-sm text-d-text"
+        value={selected?.id ?? ''}
+        onChange={(e) => setSelected(drones.current.get(e.target.value) ?? null)}
+      >
+        <option value="">Inspect drone</option>
+        {droneIds.map((id) => (
+          <option key={id}>{id}</option>
+        ))}
+      </select>
       {selected && (
-        <div className="absolute right-3 top-3 w-64 rounded-card border border-d-line bg-d-panel p-4 shadow-lg">
+        <div className="absolute right-4 top-4 max-h-[95%] overflow-auto w-[340px] rounded-2xl border border-d-line bg-d-panel p-[14px] shadow-lg">
           <div className="flex items-center justify-between">
             <h2 className="font-head font-bold text-d-text">{selected.id}</h2>
             <button className="text-d-muted" onClick={() => setSelected(null)}>
               ✕
             </button>
           </div>
-          <div className="mt-2 space-y-1 text-sm">
-            <Row label="Phase" value={selected.phase ?? selected.status ?? '—'} />
-            <div>
-              <div className="text-d-muted">Battery</div>
-              <div className="h-2 w-full rounded bg-d-raised">
-                <div className="h-2 rounded bg-d-delivered" style={{ width: `${selected.battery ?? 0}%` }} />
-              </div>
-            </div>
-            <Row label="Speed" value={selected.speed != null ? `${selected.speed.toFixed(1)} m/s` : '—'} />
-            <Row label="Altitude" value={selected.alt != null ? `${selected.alt.toFixed(0)} m` : '—'} />
+          <p className="mt-1 text-xs text-d-muted">
+            Autonomous · {selected.phase ?? selected.status ?? '—'}{' '}
+            {selected.speed != null ? ' · ' + selected.speed.toFixed(1) + ' m/s' : ''}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <Row label="Battery" value={selected.battery == null ? '—' : selected.battery + '%'} />
             <Row label="Order" value={selected.order ?? '—'} />
-            <Row label="ETA" value={selected.eta_s != null ? `${Math.ceil(selected.eta_s / 60)} min` : '—'} />
+            <Row
+              label="Altitude"
+              value={selected.alt != null ? selected.alt.toFixed(0) + ' m' : '—'}
+            />
+            <Row
+              label="Arrives"
+              value={selected.eta_s != null ? Math.ceil(selected.eta_s / 60) + ' min' : '—'}
+            />
           </div>
+          <Supervisor key={selected.id} id={selected.id} />
           <p className="mt-3 text-[11px] text-d-muted/70">Simulated data</p>
         </div>
       )}
@@ -206,9 +267,9 @@ export function LiveMap() {
 
 function Row({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="flex justify-between">
+    <div className="flex flex-col rounded-[10px] bg-d-raised p-2.5 text-[13px] leading-4">
       <span className="text-d-muted">{label}</span>
-      <span className="font-medium text-d-text">{value}</span>
+      <span className="font-bold text-base leading-5 text-d-text break-all">{value}</span>
     </div>
   );
 }

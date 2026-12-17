@@ -80,6 +80,21 @@ async function loadStatic(staging = false) {
   });
 
   const products = readCsv(SEED, 'products.csv');
+  const master = readCsv(SEED, 'medicine_master.csv');
+  const jan = readCsv(SEED,'jan_aushadhi.csv');
+  // Synthetic generic packs use the same pack count and dimensions as the mapped brand.
+  for (const med of [...master]) {
+    const brand = products.find(p => p.sku === med.product_id);
+    const generic = jan.find(j => j.ja_drug_code === med.ja_drug_code &&
+      j.generic_name === [med.salt,med.strength,med.form].join(' '));
+    if (!brand || !generic || med.schedule === 'X' || !/^\d+ (tablets|capsules)$/i.test(brand.pack_size)) continue;
+    const price = parseInt(brand.pack_size,10) * Number(generic.mrp_paise_per_unit);
+    const sku = generic.ja_drug_code;
+    if (price >= Number(brand.price_paise) || products.some(p => p.sku === sku)) continue;
+    const name = generic.generic_name + ' (Jan Aushadhi)';
+    products.push({ ...brand, sku, name_en: name, name_hi: name, name_gu: name, price_paise: String(price), mrp_paise: String(price) });
+    master.push({ ...med, product_id: sku, brand: name, mrp_paise_per_unit: generic.mrp_paise_per_unit });
+  }
   await prisma.product.createMany({
     data: products.map((p) => ({
       id: prd(p.sku), sku: p.sku, nameEn: p.name_en, nameGu: p.name_gu, nameHi: p.name_hi,
@@ -91,6 +106,13 @@ async function loadStatic(staging = false) {
     })),
   });
 
+  await prisma.medicineMaster.deleteMany({ where: { id: { startsWith: 'seed_rx_' } } });
+  await prisma.medicineMaster.createMany({ data: master.map((m,i) => ({
+    id: 'seed_rx_' + i, productId: m.product_id ? prd(m.product_id) : null, brand: m.brand, salt: m.salt,
+    strength: m.strength, form: m.form, schedule: m.schedule as 'otc'|'H'|'H1'|'X',
+    isJanAushadhi: m.is_jan_aushadhi === 'True', jaDrugCode: m.ja_drug_code || null, mrpPaisePerUnit: Number(m.mrp_paise_per_unit),
+  })) });
+
   const hubs = readCsv(SEED, 'hubs.csv');
   for (const h of hubs) {
     await prisma.$executeRaw`
@@ -100,6 +122,14 @@ async function loadStatic(staging = false) {
               ${h.opening_time}::time, ${h.closing_time}::time, ${h.auto_accept === 'true'}, true, now())`;
   }
 
+  // Demo riders have no shift limits. Never overwrite a staging roster.
+  if (!staging) {
+    await prisma.rider.createMany({ data: hubs.flatMap(h =>
+      (['bike', 'walker'] as const).map(vehicle => ({
+        id: 'demo_' + h.id + '_' + vehicle, hubId: h.id, name: h.name + ' ' + vehicle,
+        vehicle, status: 'idle' as const,
+      }))), skipDuplicates: true });
+  }
   const drops = readCsv(SEED, 'drop_points.csv');
   for (const d of drops) {
     await prisma.$executeRaw`
@@ -173,17 +203,23 @@ async function loadOrders(staging = false) {
 
   await prisma.$executeRawUnsafe('TRUNCATE order_items, order_events, orders RESTART IDENTITY CASCADE');
 
+  const legs = new Map(readCsv(PROCESSED, 'order_leg_times.csv').map(i => [i.order_id,Number(i.total_min)]));
+  const estimates = JSON.parse(readFileSync(resolve(here,'eta-holdout.json'),'utf8'));
   const orderRows = orders.map((o) => {
     const its = itemsByOrder.get(o.id) ?? [];
     const subtotal = its.reduce((s, it) => s + Number(it.unit_price_paise) * Number(it.qty), 0);
     const created = new Date(o.created_at);
+    const e = estimates[o.id];
     return {
       id: o.id, userId: staging ? SIM_CUSTOMER.id : 'usr_customer', hubId: o.hub_id, dropPointId: o.drop_point_id,
       status: 'delivered' as const, priority: o.priority === 'True' || o.priority === 'true',
       subtotalPaise: subtotal, deliveryFeePaise: 0, totalPaise: subtotal,
       totalWeightG: Number(o.total_weight_g), paymentMethod: 'demo' as const,
       paymentStatus: 'paid' as const, createdAt: created,
-      deliveredAt: new Date(created.getTime() + 40 * 60000),
+      mode: 'bike' as const,
+      ...(e ? { promiseP10Min: Math.round(e.p10), promiseP50Min: Math.round(e.p50), promiseP90Min: Math.round(e.p90),
+        promiseBy: new Date(created.getTime()+e.p90*60000), etaSource: 'model' as const } : {}),
+      deliveredAt: new Date(created.getTime() + (legs.get(o.id) ?? 40) * 60000),
       notes: 'simulated', // flag: all seeded history is synthetic
 
     };
@@ -203,6 +239,25 @@ async function loadOrders(staging = false) {
 async function main() {
   const args = process.argv.slice(2);
   const staging = args.includes('--staging');
+  const target = new URL(process.env.DATABASE_URL ?? '');
+  const local = ['localhost','127.0.0.1','[::1]'].includes(target.hostname);
+  if (args.includes('--demo-reset')) {
+    if (!local || target.pathname !== '/skydrop_demo' || staging || process.env.NODE_ENV === 'production') {
+      throw new Error('Demo reset requires local skydrop_demo');
+    }
+    for (const name of ['orders','order_items','order_leg_times']) {
+      if (!readCsv(PROCESSED, name+'.csv').length) throw new Error('Missing demo data: '+name);
+    }
+    const [db] = await prisma.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
+    if (db.name !== 'skydrop_demo') throw new Error('Unexpected database');
+    await prisma.$executeRawUnsafe(`TRUNCATE rider_assignments, riders, holds, audit_log, settings, payments,
+      prescriptions, prescription_items, uploads, flights, telemetry, ratings, inventory_batches,
+      otp_requests, refresh_tokens RESTART IDENTITY CASCADE`);
+  } else if (!local || !['/skydrop','/skydrop_demo','/skydrop_test'].includes(target.pathname) || process.env.NODE_ENV === 'production') {
+    if (!staging || process.env.CONFIRM_STAGING_SEED !== target.hostname+target.pathname) {
+      throw new Error('Refusing destructive seed outside local development. For a disposable staging DB use --staging and CONFIRM_STAGING_SEED=host/database.');
+    }
+  }
   const mode = args.includes('--static') ? 'static' : args.includes('--orders') ? 'orders' : 'all';
   if (staging) console.log('Staging seed: no demo accounts, orders flagged simulated.');
   if (mode === 'static' || mode === 'all') await loadStatic(staging);

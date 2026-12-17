@@ -7,7 +7,7 @@ export const safetyRouter = Router();
 
 safetyRouter.get('/safety/status', requireAuth, async (req, res, next) => {
   try {
-    res.json(await getSafetyStatus(req.user!.role));
+    res.json(await getSafetyStatus(req.user!.role, typeof req.query.hub_id === 'string' ? req.query.hub_id : undefined));
   } catch (err) {
     next(err);
   }

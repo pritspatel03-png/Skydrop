@@ -9,11 +9,11 @@ export const meRouter = Router();
 
 function present(u: {
   id: string; phone: string; name: string | null; role: string; language: string;
-  hubId: string | null; defaultDropPointId: string | null; createdAt: Date;
+  isPharmacist: boolean; hubId: string | null; defaultDropPointId: string | null; createdAt: Date;
 }) {
   return {
-    id: u.id, phone: u.phone, name: u.name, role: u.role, language: u.language,
-    hub_id: u.hubId, default_drop_point_id: u.defaultDropPointId,
+    id: u.id, phone: u.phone, name: u.name, role: u.role, language: 'en',
+    is_pharmacist: u.isPharmacist, hub_id: u.hubId, default_drop_point_id: u.defaultDropPointId,
     created_at: u.createdAt.toISOString(),
   };
 }
@@ -30,24 +30,17 @@ meRouter.get('/me', requireAuth, async (req, res, next) => {
 
 const patchSchema = z.object({
   name: z.string().optional(),
-  language: z.string().optional(),
   default_drop_point_id: z.string().optional(),
 });
 
 meRouter.patch('/me', requireAuth, validateBody(patchSchema), async (req, res, next) => {
   try {
     const body = req.body as z.infer<typeof patchSchema>;
-    const data: { name?: string; language?: 'en' | 'gu' | 'hi'; defaultDropPointId?: string } = {};
+    const data: { name?: string; defaultDropPointId?: string } = {};
 
     if (body.name !== undefined) {
       if (body.name.length > 60) throw new AppError(422, 'NAME_TOO_LONG', 'Name must be at most 60 characters');
       data.name = body.name;
-    }
-    if (body.language !== undefined) {
-      if (!['en', 'gu', 'hi'].includes(body.language)) {
-        throw new AppError(422, 'INVALID_LANGUAGE', 'Allowed languages: en, gu, hi');
-      }
-      data.language = body.language as 'en' | 'gu' | 'hi';
     }
     if (body.default_drop_point_id !== undefined) {
       const dp = await prisma.dropPoint.findUnique({ where: { id: body.default_drop_point_id } });

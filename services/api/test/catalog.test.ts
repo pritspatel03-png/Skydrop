@@ -55,13 +55,13 @@ describe('S1-BE-06 catalog', () => {
     expect(res.body.items[0]).toMatchObject({ in_stock: true, available_qty: 50 });
   });
 
-  it('Accept-Language gu returns Gujarati names (AC2)', async () => {
+  it('English catalog ignores legacy language headers', async () => {
     const res = await request(app)
       .get(`/api/v1/products?hub_id=${HUB}&category=cat_ct`)
       .set('Authorization', auth)
       .set('Accept-Language', 'gu');
     const para = res.body.items.find((p: { id: string }) => p.id === 'prd_ct_para');
-    expect(para.name).toBe('પેરાસિટામોલ');
+    expect(para.name).toBe('Paracetamol 500mg');
   });
 
   it("query 'a' returns 400 QUERY_TOO_SHORT (AC3)", async () => {

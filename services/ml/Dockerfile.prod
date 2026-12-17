@@ -4,7 +4,8 @@
 # has an aarch64 wheel before deploying to the Ampere VM.
 FROM python:3.11-slim
 WORKDIR /app
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]>=0.32" "sentry-sdk>=2.0" && useradd -m appuser
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libgl1 libglib2.0-0
+RUN pip install --no-cache-dir lightgbm rapidocr-onnxruntime rapidfuzz pypdfium2 fastapi "uvicorn[standard]>=0.32" "sentry-sdk>=2.0" && useradd -m appuser
 COPY app ./app
 USER appuser
 EXPOSE 8100

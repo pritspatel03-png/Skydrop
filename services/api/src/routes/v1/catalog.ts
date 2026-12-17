@@ -6,9 +6,9 @@ import { listCategories, searchProducts, productDetail } from '../../services/ca
 
 export const catalogRouter = Router();
 
-catalogRouter.get('/categories', requireAuth, async (req, res, next) => {
+catalogRouter.get('/categories', requireAuth, async (_req, res, next) => {
   try {
-    res.json(await listCategories(langFrom(req)));
+    res.json(await listCategories(langFrom()));
   } catch (err) {
     next(err);
   }
@@ -27,7 +27,7 @@ catalogRouter.get('/products', requireAuth, async (req, res, next) => {
         category: typeof req.query.category === 'string' ? req.query.category : undefined,
         cursor: typeof req.query.cursor === 'string' ? req.query.cursor : undefined,
         limit,
-        lang: langFrom(req),
+        lang: langFrom(),
       }),
     );
   } catch (err) {
@@ -39,7 +39,7 @@ catalogRouter.get('/products/:id', requireAuth, async (req, res, next) => {
   try {
     const hubId = req.query.hub_id;
     if (typeof hubId !== 'string' || !hubId) throw new AppError(400, 'HUB_ID_REQUIRED', 'hub_id is required');
-    res.json(await productDetail(req.params.id, hubId, langFrom(req)));
+    res.json(await productDetail(req.params.id, hubId, langFrom()));
   } catch (err) {
     next(err);
   }

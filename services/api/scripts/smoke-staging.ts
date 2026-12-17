@@ -24,9 +24,14 @@ const rec = (name: string, ok: boolean, note?: string) => {
   return ok;
 };
 
+interface SmokeResponse {
+  id?: string; request_id?: string; access_token?: string; role?: string; status?: string;
+  user?: { role: string }; error?: { code: string }; allowed_phone_prefixes?: string[];
+  flight?: { id: string }; rider_name?: string; otp?: string; items?: { id: string }[];
+}
 async function get(path: string, token?: string) {
   const r = await fetch(`${base}${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
-  return { status: r.status, body: await r.json().catch(() => ({})) as any };
+  return { status: r.status, body: await r.json().catch(() => ({})) as SmokeResponse };
 }
 async function post(path: string, body: unknown, token?: string, extra: Record<string, string> = {}) {
   const r = await fetch(`${base}${path}`, {
@@ -34,9 +39,9 @@ async function post(path: string, body: unknown, token?: string, extra: Record<s
     headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...extra },
     body: JSON.stringify(body),
   });
-  return { status: r.status, body: await r.json().catch(() => ({})) as any };
+  return { status: r.status, body: await r.json().catch(() => ({})) as SmokeResponse };
 }
-const list = (b: any): any[] => (Array.isArray(b) ? b : b?.items ?? []);
+const list = (b: SmokeResponse): { id: string }[] => (Array.isArray(b) ? b : b?.items ?? []);
 
 async function main() {
   const health = await get('/health');
@@ -76,11 +81,11 @@ async function main() {
 
   // Watch over wss until in_flight + drone assigned -------------------------
   const inFlight = await watchOrder(orderId!, token!);
-  rec('order in_flight + drone assigned (wss)', inFlight, inFlight ? '' : 'timed out after 180s');
+  rec('order in transit with assigned vehicle', inFlight, inFlight ? '' : 'timed out after 180s');
 
   if (inFlight) {
     const h = await get(`/orders/${orderId}/handoff`, token);
-    rec('collection code', h.status === 200 && !!h.body.otp, h.body.otp ? `code=${h.body.otp}` : h.body?.error?.code);
+    rec('collection code', h.status === 200 && !!h.body.otp, h.body.otp ? 'received' : h.body?.error?.code);
   }
   finish();
 }
@@ -95,8 +100,8 @@ async function watchOrder(orderId: string, token: string): Promise<boolean> {
     const deadline = Date.now() + 180_000;
     while (Date.now() < deadline) {
       const o = await get(`/orders/${orderId}`, token);
-      const flights = o.body.flight ?? [];
-      if (o.body.status === 'in_flight' && flights.length > 0) return true;
+      const assigned = o.body.flight?.id || o.body.rider_name;
+      if (o.body.status === 'in_flight' && assigned) return true;
       await new Promise((r) => setTimeout(r, 3000));
     }
     return false;

@@ -33,7 +33,7 @@ const config = {
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['expo-router', 'expo-font', 'expo-secure-store'],
+  plugins: [['@stripe/stripe-react-native', { enableGooglePay: false }], 'expo-router', 'expo-font', 'expo-secure-store'],
   experiments: {
     typedRoutes: true,
   },

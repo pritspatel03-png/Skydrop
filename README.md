@@ -80,3 +80,43 @@ these fixed test numbers always accept OTP **`123456`**):
 - [API conventions](docs/api-conventions.md)
 - [Auth design (Sprint 1 OTP login)](docs/auth-design.md)
 - [Deploy / staging](docs/deploy.md)
+
+## Sprint 5 card checkout
+
+[Verification guide, dashboard recording and remaining device checks](docs/qa/sprint5/README.md)
+
+Set STRIPE_SECRET_KEY (sk_test_), STRIPE_PUBLISHABLE_KEY (pk_test_) and STRIPE_CURRENCY=inr on the API.
+Run `stripe listen --forward-to localhost:8000/api/v1/webhooks/stripe` and set STRIPE_WEBHOOK_SECRET to the listener signing secret before starting the API.
+Rebuild the native customer app with the Stripe plugin. Choose Card and use 4242 4242 4242 4242 for success or 4000 0000 0000 0002 for decline with a future expiry and any valid CVC. Demo payment works without Stripe.
+
+## Collect public web data
+
+The default CLI uses Scrapling for static HTML and DDGS for search without an API key.
+Run once from the root with uv installed.
+
+```sh
+uv venv cache/web-env --python 3.11
+uv pip install --python cache/web-env --link-mode copy scrapling==0.5.4 ddgs==9.16.1 markdownify==1.2.4
+```
+
+Use public material you
+have permission to collect. Keep patient information and private URLs out of queries.
+
+```sh
+npm run web:data -- scrape https://example.com
+npm run web:data -- map https://example.com 20
+npm run web:data -- search "Ahmedabad public transport" 3
+npm run web:data -- crawl https://example.com 5
+```
+
+Scrape reads one page. Map discovers URLs. Search retrieves matching pages.
+Crawl follows same-host links. JavaScript is not rendered. The optional limit
+for map, search and crawl defaults to 5 and accepts 1 through 100. Failed pages count toward the limit.
+
+Each run writes a timestamped JSON file in the ignored `cache/web/` directory.
+Review the returned Markdown, links and metadata before reuse. The CLI leaves
+the catalog and training datasets unchanged.
+
+For optional paid Firecrawl requests, run `npm install`, set `FIRECRAWL_API_KEY`
+in the root `.env`, and substitute `web:firecrawl` for `web:data` above.
+Firecrawl output goes to `cache/firecrawl/`.

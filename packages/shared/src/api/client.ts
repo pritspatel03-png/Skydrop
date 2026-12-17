@@ -32,7 +32,6 @@ export class ApiClient {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.lang ? { 'Accept-Language': options.lang } : {}),
       ...options.headers,
     };
 

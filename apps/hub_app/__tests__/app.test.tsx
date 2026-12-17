@@ -11,6 +11,6 @@ describe('hub app', () => {
         <Login />
       </SafeAreaProvider>,
     );
-    expect(screen.getByText('Hub login')).toBeTruthy();
+    expect(screen.getByText('Sign in to the hub')).toBeTruthy();
   });
 });

@@ -1,3 +1,5 @@
+import { startGround } from './ground.js';
+import { logger } from '../lib/logger.js';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { config } from '../lib/config.js';
@@ -41,11 +43,33 @@ export async function onOrderPaid(orderId: string): Promise<void> {
   const hub = await prisma.hub.findUnique({ where: { id: order.hubId } });
   if (!hub?.autoAccept) return;
 
-  await delay(config.DISPATCH_ACCEPT_S);
-  await setOrderStatus(orderId, 'accepted', { acceptedAt: new Date() });
-  await delay(config.DISPATCH_PACK_S);
-  await setOrderStatus(orderId, 'packing');
-  await setOrderStatus(orderId, 'ready');
+  await resumeDispatch(orderId);
+}
+
+export async function resumeDispatch(orderId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order || !(await prisma.hub.findUnique({ where: { id: order.hubId } }))?.autoAccept) return;
+  const steps = [
+    ['paid','accepted',config.DISPATCH_ACCEPT_S],
+    ['accepted','packing',config.DISPATCH_PACK_S],
+    ['packing','ready',0],
+  ] as const;
+  let state = order.status;
+  for (const [from,status,seconds] of steps) {
+    if (state !== from) continue;
+    if (seconds) await delay(seconds);
+    if (status === 'packing') {
+      const { checkRx } = await import('./rxGate.js');
+      const items = await prisma.orderItem.findMany({ where: { orderId } });
+      await checkRx(order.userId, order.hubId, order.prescriptionFileId, items, orderId);
+    }
+    const advanced = await prisma.order.updateMany({ where: { id: orderId, status: from },
+      data: { status, ...(status === 'accepted' ? { acceptedAt: new Date() } : {}) } });
+    if (!advanced.count) return;
+    await prisma.orderEvent.create({ data: { orderId, status, actorType: 'system' } });
+    await publish('order:' + orderId, { type: 'order_status', order_id: orderId, status, at: new Date().toISOString() });
+    state = status;
+  }
   await delay(config.DISPATCH_LOAD_S);
   await assignAndFly(orderId);
 }
@@ -56,6 +80,8 @@ async function assignAndFly(orderId: string): Promise<void> {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order || order.status !== 'ready') return;
 
+  if (order.paymentStatus !== 'paid') return;
+  if (order.mode === 'bike' || order.mode === 'walk') return startGround(orderId);
   // S5-BE-01: no new take-offs while a safety hold covers this hub. Keep the order
   // queued; it flies once the hold clears (the cart already blocks ordering in a
   // city hold).
@@ -72,10 +98,12 @@ async function assignAndFly(orderId: string): Promise<void> {
 
   const flightId = newId('flt');
   const assigned = await prisma.$transaction(async (tx) => {
+    const ready = await tx.$queryRaw<unknown[]>`SELECT id FROM orders WHERE id=${orderId} AND status='ready' FOR UPDATE`;
+    if (!ready.length || await tx.flight.findFirst({ where: { orderId, status: { in: ['planned','in_progress'] } } })) return false;
     const drones = await tx.$queryRawUnsafe<{ id: string }[]>(
-      `SELECT id FROM drones WHERE "hubId"=$1 AND status='idle' AND "batteryPct" >= $2
+      `SELECT id FROM drones WHERE "hubId"=$1 AND status='idle' AND "batteryPct" >= $2 AND health='ok' AND "maxPayloadG">=$3
        ORDER BY "batteryPct" DESC LIMIT 1 FOR UPDATE SKIP LOCKED`,
-      order.hubId, config.DISPATCH_MIN_BATTERY,
+      order.hubId, config.DISPATCH_MIN_BATTERY, order.totalWeightG,
     );
     if (!drones.length) return null;
     const droneId = drones[0].id;
@@ -102,10 +130,16 @@ async function assignAndFly(orderId: string): Promise<void> {
     await tx.$executeRawUnsafe(
       `UPDATE drones SET status='in_flight_out', "flightsCount"="flightsCount"+1, "updatedAt"=now() WHERE id=$1`, droneId);
 
+    await tx.order.update({ where: { id: orderId }, data: { status: 'in_flight', loadedAt: new Date() } });
+    await tx.orderEvent.create({ data: { orderId, status: 'in_flight', actorType: 'system' } });
     return { droneId, hub, drop };
   });
 
+  if (assigned === false) return;
+  const queued = queue.indexOf(orderId);
+  if (assigned && queued >= 0) queue.splice(queued, 1);
   if (!assigned) {
+    if (queue.includes(orderId)) return;
     // Queue it (priority orders to the front) and wait for a drone to free up.
     if (!queue.includes(orderId)) {
       if (order.priority) queue.unshift(orderId);
@@ -117,7 +151,7 @@ async function assignAndFly(orderId: string): Promise<void> {
     return;
   }
 
-  await setOrderStatus(orderId, 'in_flight', { loadedAt: new Date() });
+  await publish('order:' + orderId,{ type: 'order_status', status: 'in_flight', order_id: orderId });
   await driver.startFlight({
     flight_id: flightId,
     drone_id: assigned.droneId,
@@ -186,7 +220,11 @@ export async function releaseAssignedDrone(orderId: string): Promise<void> {
 // drone out, move the order to in_flight, and start the sim. Returns the flight
 // block for the response. The order_event (hub_staff) is written by the caller.
 export async function launchAssignedFlight(orderId: string, droneId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order || await isHoldActiveForHub(order.hubId)) return null;
   const launched = await prisma.$transaction(async (tx) => {
+    const ready = await tx.$queryRaw<unknown[]>`SELECT id FROM orders WHERE id=${orderId} AND status='ready' FOR UPDATE`;
+    if (!ready.length) return null;
     const [f] = await tx.$queryRawUnsafe<{ id: string; plannedDurationS: number }[]>(
       `SELECT id, "plannedDurationS" FROM flights WHERE "orderId"=$1 AND "droneId"=$2 AND status='planned' ORDER BY "createdAt" DESC LIMIT 1`,
       orderId, droneId);
@@ -232,4 +270,38 @@ export async function pumpQueue(): Promise<void> {
 
 export function queueDepth(): number {
   return queue.length;
+}
+
+
+// Rebuild queued work from Postgres, including manual hubs once packing is complete.
+export async function recoverDispatch() {
+  const orders = await prisma.order.findMany({
+    where: { paymentStatus: 'paid', hub: { isActive: true }, OR: [
+      { status: 'ready', mode: { in: ['walk','bike'] } },
+      { status: { in: ['paid','accepted','packing','ready'] }, hub: { autoAccept: true } },
+    ] },
+    select: { id: true, status: true, mode: true, hubId: true, updatedAt: true },
+    orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
+  });
+  for (const order of orders) {
+    try {
+      if (order.status !== 'ready') {
+        if (Date.now()-order.updatedAt.getTime() < 1000*Math.max(30,config.DISPATCH_PACK_S,config.DISPATCH_ACCEPT_S)) continue;
+        void resumeDispatch(order.id).catch(err => logger.error({ err }, 'Dispatch recovery failed'));
+      } else if (order.mode === 'bike' || order.mode === 'walk') {
+        await startGround(order.id);
+      } else if (Date.now()-order.updatedAt.getTime() >= config.DISPATCH_LOAD_S*1000 && !await isHoldActiveForHub(order.hubId)) {
+        await assignAndFly(order.id);
+      }
+    } catch (err) { logger.error({ err }, 'Failed to recover queued dispatch'); }
+  }
+}
+
+export function startRecovery() {
+  const sweep = async () => {
+    try { await recoverDispatch(); }
+    catch (err) { logger.error({ err }, 'Dispatch sweep failed'); }
+    finally { setTimeout(sweep, 30000).unref(); }
+  };
+  void sweep();
 }

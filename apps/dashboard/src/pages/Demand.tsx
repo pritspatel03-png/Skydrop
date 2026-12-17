@@ -63,9 +63,9 @@ export function Demand() {
   return (
     <div className="flex h-full flex-col">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-4 py-3">
-        <h1 className="font-head text-lg font-bold text-d-text">Demand</h1>
-        <span className="text-[13px] text-d-muted">Where orders come from</span>
+      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-4 xl:pr-64">
+        <h1 className="font-head text-xl font-bold text-d-text">Demand hotspots</h1>
+
         <div className="ml-auto flex items-center gap-2">
           <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
             className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text" />
@@ -104,7 +104,7 @@ export function Demand() {
               <div className="pointer-events-auto flex items-center gap-4 rounded-card bg-d-panel/95 px-4 py-3 shadow-lg backdrop-blur">
                 <button
                   onClick={() => setAllDay((v) => !v)}
-                  className={`h-8 rounded-lg px-3 text-[13px] font-semibold ${allDay ? 'bg-d-raised text-d-text' : 'text-d-muted hover:text-d-text'}`}
+                  className={`h-12 rounded-lg px-3 text-[13px] font-semibold ${allDay ? 'bg-d-raised text-d-text' : 'text-d-muted hover:text-d-text'}`}
                 >
                   All day
                 </button>
@@ -131,7 +131,7 @@ export function Demand() {
           </div>
 
           {/* Side panel */}
-          <aside className="w-80 overflow-auto border-l border-d-line p-4">
+          <aside className="w-[280px] overflow-auto border-l border-d-line p-4">
             <div className="flex items-center justify-between">
               <h2 className="font-head text-base font-bold text-d-text">Top 5 hotspots</h2>
               {query.isFetching ? <span className="text-[12px] text-d-muted">updating…</span> : null}

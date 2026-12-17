@@ -44,7 +44,7 @@ hubRouter.post('/orders/:id/reject', validateBody(rejectSchema), async (req, res
 
 hubRouter.get('/orders/:id/pick-list', async (req, res, next) => {
   try {
-    res.json(await hubPickList(req.user!, req.params.id, langFrom(req)));
+    res.json(await hubPickList(req.user!, req.params.id, langFrom()));
   } catch (err) { next(err); }
 });
 

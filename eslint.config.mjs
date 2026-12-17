@@ -7,6 +7,7 @@ import globals from 'globals';
 export default tseslint.config(
   {
     ignores: [
+      '**/.venv/**',
       '**/dist/**',
       '**/build/**',
       '**/node_modules/**',
@@ -31,6 +32,7 @@ export default tseslint.config(
       '**/babel.config.js',
       '**/metro.config.js',
       '**/jest-setup.js',
+      '**/jest/**/*.js',
     ],
     languageOptions: {
       globals: { ...globals.node, ...globals.jest },

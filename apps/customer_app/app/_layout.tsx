@@ -37,7 +37,7 @@ export default function RootLayout() {
           screenOptions={{
             headerShown: false,
             animation: reduced ? 'fade' : 'slide_from_right',
-            animationDuration: 250,
+            animationDuration: reduced ? 150 : 250,
           }}
         />
         {/* B-M2: splash lift-off continues from the native splash. */}

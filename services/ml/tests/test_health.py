@@ -21,7 +21,6 @@ def test_placeholder_needs_token():
     assert res.json()["error"]["code"] == "UNAUTHORIZED"
 
 
-def test_placeholder_not_implemented_with_token():
+def test_eta_requires_batch():
     res = client.post("/ml/v1/eta/predict", headers={"X-Service-Token": "test-token"})
-    assert res.status_code == 501
-    assert res.json()["error"]["code"] == "NOT_IMPLEMENTED"
+    assert res.status_code == 422

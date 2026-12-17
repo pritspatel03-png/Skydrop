@@ -1,8 +1,14 @@
+import { prefersReduced } from '../motion';
+import { OrderControls } from './Fleet';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  useReactTable, getCoreRowModel, getSortedRowModel, flexRender, createColumnHelper,
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  flexRender,
+  createColumnHelper,
   type SortingState,
 } from '@tanstack/react-table';
 import { formatIST } from '@skydrop/shared';
@@ -17,32 +23,74 @@ function fmtAge(min: number): string {
   return `${Math.floor(min / 1440)}d`;
 }
 
-const STATUSES = ['placed', 'paid', 'accepted', 'packing', 'ready', 'in_flight', 'arrived', 'delivered', 'cancelled', 'failed', 'on_hold'];
+const STATUSES = [
+  'placed',
+  'paid',
+  'accepted',
+  'packing',
+  'ready',
+  'in_flight',
+  'arrived',
+  'delivered',
+  'cancelled',
+  'failed',
+  'on_hold',
+];
 const STATUS_COLOR: Record<string, string> = {
-  placed: 'bg-d-placedBg text-d-placed', paid: 'bg-d-placedBg text-d-placed', accepted: 'bg-d-placedBg text-d-placed',
-  packing: 'bg-d-packingBg text-d-packing', ready: 'bg-d-packingBg text-d-packing', in_flight: 'bg-d-flightBg text-d-flight',
-  arrived: 'bg-d-deliveredBg text-d-delivered', delivered: 'bg-d-deliveredBg text-d-delivered', cancelled: 'bg-d-raised text-d-muted',
-  failed: 'bg-d-holdBg text-d-hold', on_hold: 'bg-d-holdBg text-d-hold',
+  placed: 'bg-d-placedBg text-d-placed',
+  paid: 'bg-d-placedBg text-d-placed',
+  accepted: 'bg-d-placedBg text-d-placed',
+  packing: 'bg-d-packingBg text-d-packing',
+  ready: 'bg-d-packingBg text-d-packing',
+  in_flight: 'bg-d-flightBg text-d-flight',
+  arrived: 'bg-d-deliveredBg text-d-delivered',
+  delivered: 'bg-d-deliveredBg text-d-delivered',
+  cancelled: 'bg-d-raised text-d-muted',
+  failed: 'bg-d-holdBg text-d-hold',
+  on_hold: 'bg-d-holdBg text-d-hold',
 };
 
 const col = createColumnHelper<OpsOrder>();
 const columns = [
-  col.accessor('id', { header: 'Order', cell: (c) => <span className="font-mono text-xs">{c.getValue()}</span> }),
-  col.accessor('created_at', { header: 'Created', cell: (c) => <span className="whitespace-nowrap">{formatIST(c.getValue())}</span> }),
+  col.accessor('id', {
+    header: 'Order',
+    cell: (c) => <span className="font-mono text-xs">{c.getValue()}</span>,
+  }),
+  col.accessor('created_at', {
+    header: 'Created',
+    cell: (c) => <span className="whitespace-nowrap">{formatIST(c.getValue())}</span>,
+  }),
   col.accessor('age_min', { header: 'Age', cell: (c) => fmtAge(c.getValue()) }),
-  col.accessor('status', { header: 'Status', cell: (c) => <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_COLOR[c.getValue()] ?? ''}`}>{c.getValue()}</span> }),
+  col.accessor('status', {
+    header: 'Status',
+    cell: (c) => (
+      <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_COLOR[c.getValue()] ?? ''}`}>
+        {c.getValue()}
+      </span>
+    ),
+  }),
   col.accessor('priority', { header: 'Pri', cell: (c) => (c.getValue() ? '⚡' : '') }),
   col.accessor('hub_name', { header: 'Hub' }),
   col.accessor('drop_point_name', { header: 'Drop point' }),
   col.accessor('total_weight_g', { header: 'Weight', cell: (c) => `${c.getValue()} g` }),
-  col.accessor('drone_id', { header: 'Drone', cell: (c) => <span className="font-mono text-xs">{c.getValue() ?? '—'}</span> }),
-  col.accessor('eta_at', { header: 'ETA', cell: (c) => (c.getValue() ? new Date(c.getValue()!).toLocaleTimeString() : '—') }),
-  col.accessor('hold_reason', { header: 'Hold', cell: (c) => <span className="text-d-hold">{c.getValue() ?? ''}</span> }),
+  col.accessor('drone_id', {
+    header: 'Drone',
+    cell: (c) => <span className="font-mono text-xs">{c.getValue() ?? '—'}</span>,
+  }),
+  col.accessor('eta_at', {
+    header: 'ETA',
+    cell: (c) => (c.getValue() ? new Date(c.getValue()!).toLocaleTimeString() : '—'),
+  }),
+  col.accessor('hold_reason', {
+    header: 'Hold',
+    cell: (c) => <span className="text-d-hold">{c.getValue() ?? ''}</span>,
+  }),
 ];
 
 export function Orders() {
   const [params, setParams] = useSearchParams();
   const hubId = useAuth((s) => s.hubId);
+  const [filters, setFilters] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const status = params.get('status') ?? '';
@@ -98,24 +146,53 @@ export function Orders() {
 
   return (
     <div className="flex h-full">
-      <div className="flex-1 overflow-auto p-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          {STATUSES.map((s) => (
-            <button
-              key={s}
-              onClick={() => toggleStatus(s)}
-              className={`rounded-full px-2 py-1 text-xs ${selected.has(s) ? 'ring-2 ring-d-marigold' : ''} ${STATUS_COLOR[s] ?? 'bg-d-raised text-d-muted'}`}
-            >
-              {s} {counts[s] != null ? `(${counts[s]})` : ''}
-            </button>
-          ))}
-          <input className="ml-auto rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text placeholder:text-d-muted/60" placeholder="order id / phone last 4" defaultValue={q} onBlur={(e) => setParam('q', e.target.value.trim())} />
-          <input type="date" className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text" value={from.slice(0, 10)} onChange={(e) => setParam('from', e.target.value ? `${e.target.value}T00:00:00Z` : '')} />
-          <input type="date" className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text" value={to.slice(0, 10)} onChange={(e) => setParam('to', e.target.value ? `${e.target.value}T23:59:59Z` : '')} />
+      <div className="flex-1 overflow-auto p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <h1 className="font-head text-xl font-bold">Orders</h1>
+          <button
+            aria-expanded={filters}
+            onClick={() => setFilters(!filters)}
+            className="rounded-full border border-d-line bg-d-panel px-4 py-2 text-xs"
+          >
+            {params.size ? 'Filters · ' + params.size : 'Filters'}
+          </button>
         </div>
+        {filters && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {STATUSES.map((s) => (
+              <button
+                key={s}
+                onClick={() => toggleStatus(s)}
+                className={`rounded-full px-2 py-1 text-xs ${selected.has(s) ? 'ring-2 ring-d-marigold' : ''} ${STATUS_COLOR[s] ?? 'bg-d-raised text-d-muted'}`}
+              >
+                {s} {counts[s] != null ? `(${counts[s]})` : ''}
+              </button>
+            ))}
+            <input
+              className="ml-auto rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text placeholder:text-d-muted/60"
+              placeholder="order id / phone last 4"
+              defaultValue={q}
+              onBlur={(e) => setParam('q', e.target.value.trim())}
+            />
+            <input
+              type="date"
+              className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
+              value={from.slice(0, 10)}
+              onChange={(e) =>
+                setParam('from', e.target.value ? `${e.target.value}T00:00:00Z` : '')
+              }
+            />
+            <input
+              type="date"
+              className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
+              value={to.slice(0, 10)}
+              onChange={(e) => setParam('to', e.target.value ? `${e.target.value}T23:59:59Z` : '')}
+            />
+          </div>
+        )}
 
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase text-d-muted">
+        <table className="w-full overflow-hidden rounded-xl bg-d-panel text-left text-sm">
+          <thead className="h-9 bg-d-raised text-xs text-d-muted">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((h) => (
@@ -133,33 +210,73 @@ export function Orders() {
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="cursor-pointer border-t border-d-rowLine hover:bg-white/5" onClick={() => setOpenId(row.original.id)}>
+              <tr
+                data-order={row.original.id}
+                key={row.id}
+                className="h-12 cursor-pointer border-t border-d-rowLine hover:bg-white/5"
+                onClick={() => setOpenId(row.original.id)}
+              >
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-2 py-1">{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                  <td key={cell.id} className="px-2 py-1">
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
-        {query.data && query.data.items.length === 0 && <p className="mt-6 text-center text-d-muted">No orders match these filters.</p>}
+        {query.data && query.data.items.length === 0 && (
+          <p className="mt-6 text-center text-d-muted">No orders match these filters.</p>
+        )}
       </div>
 
-      {openId && <OrderDrawer id={openId} onClose={() => setOpenId(null)} />}
+      {openId && (
+        <OrderDrawer
+          hub={data.find((r) => r.id === openId)?.hub_id ?? hubId}
+          id={openId}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   );
 }
 
-function OrderDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+function OrderDrawer({
+  id,
+  hub,
+  onClose,
+}: {
+  id: string;
+  hub: string | null;
+  onClose: () => void;
+}) {
   const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) });
   const timeline = useQuery({ queryKey: ['timeline', id], queryFn: () => getTimeline(id) });
   return (
-    <div className="drawer-in w-96 overflow-auto border-l border-d-line bg-d-panel p-4">
+    <div className="drawer-in w-[420px] shrink-0 overflow-auto border-l border-d-line bg-d-panel p-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-mono text-sm font-bold text-d-text">{id}</h2>
-        <button className="text-d-muted" onClick={onClose}>✕</button>
+        <h2 className="font-head text-xl font-bold text-d-text">{id}</h2>
+        <button aria-label="Close drawer" className="text-d-muted" onClick={onClose}>
+          ✕
+        </button>
       </div>
       {order.data && <p className="mt-1 text-sm text-d-text">{order.data.status_label}</p>}
-      <h3 className="mt-4 text-xs uppercase text-d-muted">Timeline</h3>
+      <OrderControls
+        key={id}
+        id={id}
+        hub={hub}
+        status={order.data?.status}
+        onAssigned={() => {
+          onClose();
+          if (!prefersReduced())
+            document
+              .querySelector('[data-order="' + CSS.escape(id) + '"]')
+              ?.animate([{ backgroundColor: '#234370' }, { backgroundColor: 'transparent' }], {
+                duration: 600,
+              });
+        }}
+      />
+      <h3 className="mt-4 h-9 bg-d-raised text-xs text-d-muted">Timeline</h3>
       <ol className="mt-2 space-y-2">
         {timeline.data?.items.map((e, i) => (
           <li key={i} className="text-sm text-d-text">

@@ -77,7 +77,7 @@ async function place(key: string) {
     'en',
   );
   // Simulate the Stripe webhook marking it paid, then hand to dispatch.
-  await prisma.order.update({ where: { id: body.id }, data: { status: 'paid' } });
+  await prisma.order.update({ where: { id: body.id }, data: { status: 'paid', paymentStatus: 'paid' } });
   await onOrderPaid(body.id);
   return body.id;
 }

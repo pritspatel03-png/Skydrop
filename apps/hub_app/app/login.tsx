@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text, View, TextInput, StyleSheet } from 'react-native';
+import { Text, View, TextInput, StyleSheet, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { OtpInput, theme } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
@@ -11,6 +11,8 @@ const PHONE_RE = /^[6-9]\d{9}$/;
 
 // HM-01 / S3-FE-01 Hub staff login: own phone OTP (app='hub'); only hub_staff/admin get in.
 export default function Login() {
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 900 && width > height;
   const router = useRouter();
   const [phase, setPhase] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
@@ -74,8 +76,8 @@ export default function Login() {
     <HubLoginLayout slogan={'Pack it right.\nLoad it fast.'} subtitle={subtitle}>
       {phase === 'phone' ? (
         <>
-          <Text style={s.h1}>Sign in to the hub</Text>
-          <Text style={s.sub}>We'll send a 6-digit code by SMS.</Text>
+          <Text style={[s.h1, wide && {fontSize: 32, lineHeight: 40, marginBottom: 14}]}>Sign in to the hub</Text>
+          <Text style={s.sub}>We will send a 6-digit code by SMS.</Text>
           <Text style={s.fieldLabel}>Staff mobile number</Text>
           <View style={s.phoneBox}>
             <View style={s.ccPill}><Text style={s.ccText}>+91</Text></View>
@@ -99,7 +101,7 @@ export default function Login() {
         </>
       ) : (
         <>
-          <Text style={s.h1}>Enter the code</Text>
+          <Text style={[s.h1, wide && {fontSize: 32, lineHeight: 40, marginBottom: 14}]}>Enter the code</Text>
           <Text style={s.sub}>
             Sent to +91 {digits} ·{' '}
             <Text style={s.link} onPress={() => { setPhase('phone'); setError(null); }}>Change</Text>
@@ -136,7 +138,7 @@ const s = StyleSheet.create({
   ccPill: { height: 36, paddingHorizontal: 10, borderRadius: 10, backgroundColor: h.bgSand, alignItems: 'center', justifyContent: 'center' },
   ccText: { fontSize: 14, fontWeight: '700', color: h.ink },
   phoneInput: { flex: 1, fontSize: 20, fontWeight: '700', color: h.ink, padding: 0 },
-  help: { fontSize: 15, fontWeight: '600', color: h.skyStrong, textAlign: 'center' },
+  help: { textDecorationLine: 'underline', fontSize: 15, fontWeight: '600', color: h.skyStrong, textAlign: 'center' },
   link: { color: h.skyStrong, fontWeight: '600' },
 });
 
@@ -144,7 +146,8 @@ function messageFor(e: unknown, fallback: string): string {
   if (e instanceof ApiError) {
     switch (e.code) {
       case 'INVALID_PHONE': return 'Enter a valid Indian mobile number.';
-      case 'ROLE_NOT_ALLOWED': return 'This number is not hub staff. Ask your hub manager to add you.';
+      case 'NOT_STAFF':
+      case 'ROLE_NOT_ALLOWED': return 'This number is not hub staff. Ask your hub manager to add you, then try again.';
       case 'INVALID_OTP': {
         const left = (e.details?.attempts_left as number | undefined) ?? 0;
         return `Wrong code. ${left} tries left.`;

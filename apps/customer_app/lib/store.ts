@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import * as SecureStore from 'expo-secure-store';
 
-export type Lang = 'gu' | 'hi' | 'en';
+export type Lang = 'en';
 
 export interface SessionUser {
   id: string;
@@ -41,7 +41,8 @@ interface AppState {
   accessToken: string | null;
   user: SessionUser | null;
 
-  setLang: (l: Lang) => void;
+  rxId: string | null;
+  setRxId: (rxId: string | null) => void;
   setDefaultDropPoint: (d: DropPointRef | null) => void;
   addToCart: (item: Omit<CartItem, 'qty'>, qty?: number) => void;
   setQty: (productId: string, qty: number) => void;
@@ -69,7 +70,8 @@ export const useAppStore = create<AppState>()(
       accessToken: null,
       user: null,
 
-      setLang: (lang) => set({ lang }),
+      rxId: null,
+      setRxId: (rxId) => set({ rxId }),
       setDefaultDropPoint: (defaultDropPoint) => set({ defaultDropPoint }),
       addToCart: (item, qty = 1) => {
         const cart = [...get().cart];
@@ -85,17 +87,17 @@ export const useAppStore = create<AppState>()(
               ? get().cart.filter((c) => c.product_id !== productId)
               : get().cart.map((c) => (c.product_id === productId ? { ...c, qty } : c)),
         }),
-      clearCart: () => set({ cart: [] }),
+      clearCart: () => set({ cart: [], rxId: null }),
 
-      setSession: (accessToken, user) => set({ accessToken, user, lang: user.language ?? get().lang }),
+      setSession: (accessToken, user) => set({ accessToken, user, lang: 'en' }),
       setAccessToken: (accessToken) => set({ accessToken }),
       setUser: (user) => set({ user }),
-      clearSession: () => set({ accessToken: null, user: null }),
+      clearSession: () => set({ rxId: null, accessToken: null, user: null }),
     }),
     {
       name: 'skydrop_state',
       storage: secureStorage,
-      partialize: (s) => ({ lang: s.lang, defaultDropPoint: s.defaultDropPoint, cart: s.cart }),
+      partialize: (s) => ({ rxId: s.rxId, defaultDropPoint: s.defaultDropPoint, cart: s.cart }),
       onRehydrateStorage: () => () => useAppStore.setState({ hydrated: true }),
     },
   ),

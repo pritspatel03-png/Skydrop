@@ -75,3 +75,26 @@ opsRouter.get('/kpis', async (req, res, next) => {
     next(err);
   }
 });
+
+import { controlOrder, commandDrone, toggleKite } from '../../services/controls.js';
+import { AppError } from '../../lib/errors.js';
+
+const field = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+for (const action of ['hold', 'release', 'reassign']) {
+  opsRouter.post('/orders/:id/' + action, async (req, res, next) => {
+    try {
+      res.json(await controlOrder(req.params.id, action, req.user!.id, field(req.body?.reason), field(req.body?.drone_id)));
+    } catch (err) { next(err); }
+  });
+}
+opsRouter.post('/drones/:id/command', async (req, res, next) => {
+  try {
+    res.json(await commandDrone(req.params.id, field(req.body?.action), req.user!.id, field(req.body?.reason)));
+  } catch (err) { next(err); }
+});
+opsRouter.post('/kite-mode', async (req, res, next) => {
+  try {
+    if (typeof req.body?.enabled !== 'boolean') throw new AppError(422, 'INVALID_INPUT', 'Expected enabled flag');
+    res.json(await toggleKite(req.body.enabled, req.user!.id));
+  } catch (err) { next(err); }
+});

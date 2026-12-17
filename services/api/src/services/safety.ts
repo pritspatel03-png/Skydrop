@@ -154,8 +154,8 @@ export async function recordAndEvaluate(): Promise<void> {
   }
 }
 
-export async function getSafetyStatus(role: string): Promise<Record<string, unknown>> {
-  const holds = await activeHolds();
+export async function getSafetyStatus(role: string, hubId?: string): Promise<Record<string, unknown>> {
+  const holds = (await activeHolds()).filter(h => !hubId || h.scope === 'city' || h.hubId === hubId);
   const latest = await prisma.weatherObservation.findFirst({ orderBy: { observedAt: 'desc' } });
   const th = await loadThresholds();
   const obs: Observation | null = latest && {
@@ -175,6 +175,7 @@ export async function getSafetyStatus(role: string): Promise<Record<string, unkn
   }
   return {
     flying_allowed: flyingAllowed,
+    thresholds: th,
     reasons: reasons.map((r) => ({ ...r, since: obs?.observed_at })),
     weather: obs && { temp_c: obs.temp_c, wind_mps: obs.wind_mps, gust_mps: obs.gust_mps,
       rain_mm_h: obs.rain_mm_h, visibility_km: obs.visibility_km, updated_at: obs.observed_at },
@@ -190,6 +191,7 @@ export async function createHold(
 ): Promise<Record<string, unknown>> {
   if (input.scope !== 'city' && input.scope !== 'hub') throw new AppError(422, 'INVALID_SCOPE', 'scope must be city or hub');
   if (input.scope === 'hub' && !input.hub_id) throw new AppError(422, 'HUB_ID_REQUIRED', 'hub_id is required for a hub hold');
+  if (typeof input.reason !== 'string' || !input.reason.trim()) throw new AppError(422,'REASON_REQUIRED','Enter a reason');
   const now = new Date();
   const h = await prisma.hold.create({
     data: { id: newId('hld'), type: 'manual', scope: input.scope as 'city' | 'hub',

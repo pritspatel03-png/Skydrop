@@ -5,6 +5,7 @@ import { assertOrderAccess } from '../middleware/rbac.js';
 import type { Lang } from '../lib/lang.js';
 import { publishHubOrder } from './hubEvents.js';
 import { gstPaise } from './cart.js';
+import { refundOrder } from './payments.js';
 
 const nameCol = { en: 'nameEn', gu: 'nameGu', hi: 'nameHi' } as const;
 
@@ -63,10 +64,28 @@ export async function getOrder(user: AuthUser, orderId: string, lang: Lang) {
 
   const [hub, drop] = await Promise.all([pointLatLng('hubs', order.hubId), pointLatLng('drop_points', order.dropPointId)]);
   const flight = await flightBlock(order.id);
+  const ground = order.mode === 'bike' || order.mode === 'walk';
+  let roadRoute = null;
+  let riderName: string | null = null;
+  if (ground) {
+    const assignment = await prisma.riderAssignment.findFirst({ where: { orderId }, orderBy: { planVersion: 'desc' } });
+    if (assignment) riderName = (await prisma.rider.findUnique({ where: { id: assignment.riderId } }))?.name ?? null;
+    if (hub && drop && process.env.OSRM_URL) {
+      try {
+        const url = process.env.OSRM_URL + '/route/v1/driving/' + hub.lng + ',' + hub.lat + ';' + drop.lng + ',' + drop.lat;
+        const response = await fetch(url + '?overview=simplified&geometries=geojson',{ signal: AbortSignal.timeout(1200) });
+        if (response.ok) roadRoute = (await response.json() as { routes?: { geometry: unknown }[] }).routes?.[0]?.geometry ?? null;
+      } catch { /* Road geometry is optional when OSRM is offline. */ }
+    }
+  }
 
   return {
     id: order.id,
     status: order.status,
+    road_route: roadRoute, rider_name: riderName,
+    mode: order.mode ?? 'drone', mode_reason: order.modeReason,
+    estimate: order.promiseP90Min == null ? null : { source: order.etaSource, eta_range_min: [order.promiseP10Min, order.promiseP90Min],
+      eta_p50_min: order.promiseP50Min, promise_by: order.promiseBy },
     status_label: STATUS_LABEL[order.status] ?? order.status,
     priority: order.priority,
     hub: { id: order.hubId, name: hub?.name, location: { lat: hub?.lat, lng: hub?.lng } },
@@ -137,6 +156,9 @@ export async function cancelOrder(user: AuthUser, orderId: string, reason: strin
 
   const wasPaid = order.paymentStatus === 'paid';
   await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>`SELECT status,"paymentStatus" FROM orders WHERE id=${orderId} FOR UPDATE`;
+    if (locked[0]?.status !== order.status || locked[0]?.paymentStatus !== order.paymentStatus)
+      throw new AppError(409,'ORDER_CHANGED','Refresh the order before cancelling');
     // Release reserved stock.
     const byProduct = new Map<string, number>();
     for (const it of order.items) byProduct.set(it.productId, (byProduct.get(it.productId) ?? 0) + it.qty);
@@ -157,7 +179,7 @@ export async function cancelOrder(user: AuthUser, orderId: string, reason: strin
         status: 'cancelled',
         cancelReason: reason,
         cancelledAt: new Date(),
-        ...(wasPaid ? { paymentStatus: 'refunded' as const } : {}),
+        ...(wasPaid && order.paymentMethod === 'demo' ? { paymentStatus: 'refunded' as const } : {}),
       },
     });
     await tx.orderEvent.create({
@@ -165,6 +187,7 @@ export async function cancelOrder(user: AuthUser, orderId: string, reason: strin
     });
   });
 
+  if (wasPaid) await refundOrder(order.id).catch(() => undefined); // S5-BE-02: test-mode refund
   await publishHubOrder('cancelled', order.id);
   return { id: order.id, status: 'cancelled', refund: { status: wasPaid ? 'initiated' : 'not_needed' } };
 }

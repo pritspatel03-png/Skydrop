@@ -1,4 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { signAccess } from '../src/lib/jwt.js';
+import { controlOrder, commandDrone, toggleKite } from '../src/services/controls.js';
+import { etaAccuracy } from '../src/services/eta.js';
+import { removeFile } from '../src/services/rxStorage.js';
 import { prisma } from '../src/lib/prisma.js';
 import { createOrder } from '../src/services/orders.js';
 import { setDispatchDriver } from '../src/services/dispatch.js';
@@ -205,4 +211,83 @@ describe('S3-BE-02 hub order APIs', () => {
     expect(res.counts).toHaveProperty('new');
     expect(typeof res.items[0].age_min).toBe('number');
   });
+});
+
+describe('Sprint 5 dispatch and pharmacy', () => {
+  it('holds and restores, audits and reassigns only planned flights', async () => {
+    const id = await place('s5-ops');
+    await acceptHubOrder(staff,id);
+    await controlOrder(id,'hold',staff.id,'Inspection','');
+    await expect(hubPickList(staff,id,'en')).resolves.toHaveProperty('order_id',id);
+    expect((await controlOrder(id,'release',staff.id,'','')).status).toBe('accepted');
+    await prisma.drone.update({ where: { id: 'drn_h1low' }, data: { batteryPct: 95 } });
+    await controlOrder(id,'reassign',staff.id,'','drn_h1low');
+    expect((await prisma.drone.findUniqueOrThrow({ where: { id: 'drn_h1' } })).status).toBe('idle');
+    expect(await prisma.auditLog.count({ where: { entityId: id } })).toBe(3);
+    await prisma.order.update({ where: { id }, data: { status: 'in_flight' } });
+    await expect(controlOrder(id,'reassign',staff.id,'','drn_h1')).rejects.toMatchObject({ code: 'CANNOT_REASSIGN_IN_FLIGHT' });
+    await expect(commandDrone('drn_h1','emergency_land',staff.id,'')).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
+  });
+
+  it('kite mode blocks orders and clears', async () => {
+    await toggleKite(true,staff.id);
+    try { await expect(place('s5-kite')).rejects.toMatchObject({ code: 'SERVICE_ON_HOLD' }); }
+    finally { await toggleKite(false,staff.id); }
+  });
+
+  it('filters held-out ETA results by date and mode', async () => {
+    const all = await etaAccuracy('','','','bike');
+    expect(all.count).toBeGreaterThan(0);
+    expect(all.mae_min).toBeLessThan(all.baseline.mae_min!);
+    const day = all.series[0].date;
+    expect((await etaAccuracy(day,day,'','bike')).series).toHaveLength(1);
+    expect((await etaAccuracy(day,day,'unknown','walk')).count).toBe(0);
+  });
+
+  it('rejects packing a Schedule H line with no prescription', async () => {
+    const id = await place('s5-pack');
+    await acceptHubOrder(staff,id);
+    const med = await prisma.medicineMaster.create({ data: { productId: PRD, schedule: 'H' } });
+    try {
+      await expect(hubPickList(staff,id,'en')).rejects.toMatchObject({ code: 'PRESCRIPTION_REQUIRED' });
+      await expect(packedHubOrder(staff,id,1420,[PRD])).rejects.toMatchObject({ code: 'PRESCRIPTION_REQUIRED' });
+    } finally { await prisma.medicineMaster.delete({ where: { id: med.id } }); }
+  });
+
+  it('requires ownership, pharmacist approval and exact quantities, and expires signed links', async () => {
+    const app = createApp();
+    const customer = 'Bearer ' + signAccess({ sub: USER,role:'customer',hub_id:null,is_pharmacist:false });
+    const staffToken = 'Bearer ' + signAccess({ sub: staff.id,role:'hub_staff',hub_id:HUB,is_pharmacist:false });
+    const upload = await request(app).post('/api/v1/uploads/prescriptions').set('Authorization',customer)
+      .field('hub_id',HUB).attach('file',Buffer.from('ffd8ffe00011','hex'),{ filename:'test.jpg', contentType:'image/jpeg' });
+    expect(upload.status).toBe(201);
+    const id = upload.body.file_id;
+    const url = '/api/v1/hub/prescriptions/' + id;
+    const med = await prisma.medicineMaster.create({ data: { productId: PRD, schedule: 'H', salt: 'Test', strength: '1', form: 'tablet' } });
+    try {
+      expect((await request(app).get(url).set('Authorization',staffToken)).status).toBe(403);
+      const order = (userId: string,qty: number) => createOrder(userId,'s5-rx',{ drop_point_id: DP, priority:false, payment_method:'card',
+        prescription_file_id:id,items:[{ product_id:PRD,qty }] },'en');
+      await expect(order(staff.id,1)).rejects.toMatchObject({ status:403 });
+      await expect(order(USER,1)).rejects.toMatchObject({ code:'PRESCRIPTION_NOT_APPROVED' });
+      await prisma.user.update({ where: { id:staff.id }, data:{ isPharmacist:true } });
+      await prisma.prescription.update({ where:{ id },data:{ status:'pending_review' } });
+      const detail = await request(app).get(url).set('Authorization',staffToken);
+      expect(detail.status).toBe(200);
+      const signed = detail.body.image_url;
+      expect((await request(app).get(signed)).status).toBe(200);
+      expect((await request(app).get(signed.replace(/expires=\d+/, 'expires=1000000000000'))).status).toBe(403);
+      const reviewed = await request(app).post(url+'/review').set('Authorization',staffToken)
+        .send({ decision:'approved',pharmacist_reg_no:'TEST',items:[{ line_no:1,product_id:PRD,qty:1 }] });
+      expect(reviewed.status).toBe(200);
+      await expect(order(USER,2)).rejects.toMatchObject({ code:'PRESCRIPTION_MISMATCH' });
+      expect((await order(USER,1)).status).toBe(201);
+    } finally {
+      await removeFile(id);
+      await prisma.prescription.delete({ where:{ id } });
+      await prisma.upload.delete({ where:{ id } });
+      await prisma.medicineMaster.delete({ where:{ id:med.id } });
+      await prisma.user.update({ where: { id:staff.id }, data:{ isPharmacist:false } });
+    }
+  },15000);
 });

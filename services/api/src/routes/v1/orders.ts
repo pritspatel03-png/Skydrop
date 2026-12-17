@@ -21,7 +21,7 @@ const schema = z.object({
 ordersRouter.post('/orders', requireAuth, validateBody(schema), async (req, res, next) => {
   try {
     const body = req.body as z.infer<typeof schema>;
-    const result = await createOrder(req.user!.id, req.header('idempotency-key'), body, langFrom(req));
+    const result = await createOrder(req.user!.id, req.header('idempotency-key'), body, langFrom());
     res.status(result.status).json(result.body);
   } catch (err) {
     next(err);
@@ -41,7 +41,7 @@ ordersRouter.get('/me/orders', requireAuth, async (req, res, next) => {
 
 ordersRouter.get('/orders/:id', requireAuth, async (req, res, next) => {
   try {
-    res.json(await getOrder(req.user!, req.params.id, langFrom(req)));
+    res.json(await getOrder(req.user!, req.params.id, langFrom()));
   } catch (err) {
     next(err);
   }

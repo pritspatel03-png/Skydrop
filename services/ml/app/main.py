@@ -53,10 +53,7 @@ async def health() -> dict:
 PLACEHOLDERS = [
     "/ml/v1/dispatch/mode-choice",
     "/ml/v1/dispatch/plan",
-    "/ml/v1/eta/predict",
     "/ml/v1/address/parse",
-    "/ml/v1/prescriptions/parse",
-    "/ml/v1/medicines/generics",
     "/ml/v1/routes/plan",
 ]
 
@@ -70,3 +67,49 @@ def _make_placeholder(path: str):
 
 for _path in PLACEHOLDERS:
     app.post(_path)(_make_placeholder(_path))
+
+
+@app.post("/ml/v1/eta/predict")
+def eta_predict(body: dict, _token: None = Depends(require_service_token)):
+    from .eta import predict
+
+    try:
+        if not 1 <= len(body["items"]) <= 500:
+            raise ValueError
+        return predict(body["items"])
+    except (ImportError, FileNotFoundError):
+        raise AppError(503, "MODEL_NOT_LOADED", "ETA model unavailable")
+    except (TypeError, ValueError, KeyError, AttributeError):
+        raise AppError(422, "INVALID_INPUT", "Invalid ETA batch")
+
+
+@app.post("/ml/v1/medicines/generics")
+def lookup(body: dict, _token: None = Depends(require_service_token)):
+    from .rx import generics
+
+    try:
+        data = generics(body["product_id"], body.get("stock", {}))
+    except KeyError:
+        raise AppError(404, "NO_SALT_MAPPING", "No mapping")
+    if not data["options"]:
+        raise AppError(404, "NO_GENERIC_FOUND", "No matching generic")
+    return data
+
+
+@app.post("/ml/v1/prescriptions/parse")
+def parse_rx(body: dict, _token: None = Depends(require_service_token)):
+    from base64 import b64decode
+    from .rx import read_image
+
+    if body.get("mime") not in ("image/jpeg", "image/png", "application/pdf"):
+        raise AppError(415, "UNSUPPORTED_TYPE", "Unsupported file")
+    try:
+        data = b64decode(body["content"], validate=True)
+        if len(data) > 5242880:
+            raise ValueError
+        result = read_image(data, body["mime"])
+        if not result["items"] and not result["blocked"]:
+            raise ValueError
+        return result
+    except Exception:
+        raise AppError(422, "UNREADABLE_IMAGE", "Manual review required")

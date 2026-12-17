@@ -14,8 +14,8 @@ export const api = new ApiClient({
   onUnauthorized,
 });
 
-// Current UI language, sent as Accept-Language on each request.
-export const lang = () => useAppStore.getState().lang;
+// English only. The shared client no longer sends a language preference.
+export const lang = () => 'en' as const;
 
 export interface Health {
   status: string;

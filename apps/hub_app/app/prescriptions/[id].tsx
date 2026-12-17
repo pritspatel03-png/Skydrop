@@ -1,115 +1,264 @@
+import Animated, {
+  ZoomIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  withRepeat,
+  interpolateColor,
+} from 'react-native-reanimated';
+import { useMotion, haptics } from '@skydrop/ui-native';
+import { useEffect, type ReactNode } from 'react';
+function ReviewLine({ children, low }: { children: ReactNode; low: boolean }) {
+  const { reduced } = useMotion();
+  const glow = useSharedValue(0);
+  useEffect(() => {
+    if (low && !reduced) glow.value = withRepeat(withTiming(1, { duration: 300 }), 4, true);
+  }, [low, reduced, glow]);
+  const border = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(glow.value, [0, 1], ['#FFC24D', '#8A5300']),
+  }));
+  return (
+    <Animated.View style={low ? [{ borderRadius: 20, borderWidth: 2 }, border] : undefined}>
+      {children}
+    </Animated.View>
+  );
+}
 import { useState } from 'react';
-import { ScrollView, Text, View, Pressable } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import {
+  Image,
+  Linking,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { theme, Pulse, haptics } from '@skydrop/ui-native';
-import { HubButton, HubScreenTopBar, HubTabBar, type HubTab } from '../../components/hub';
-import { useHubStore } from '../../lib/store';
-import { confTag } from './index';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Screen, H2, Body, Caption, Card, Button, BackButton, theme } from '@skydrop/ui-native';
+import { api, apiBaseUrl } from '../../lib/api';
 
-const h = theme.hub;
+interface Entry {
+  raw_text: string;
+  confidence: number;
+  matched?: { product_id: string | null; brand: string; strength: string } | null;
+}
+interface Detail {
+  id: string;
+  image_url: string;
+  mime: string;
+  parse: { items: Entry[]; blocked: Entry[]; fallback_items?: Entry[] };
+  products: { id: string; nameEn: string; alternatives: { id: string; nameEn: string }[] }[];
+}
+interface Line {
+  product: string;
+  qty: string;
+  generic: string;
+  raw: string;
+  confidence: number;
+}
+const blank: Line = { product: '', qty: '', generic: '', raw: '', confidence: 0 };
+const input = {
+  padding: 12,
+  borderWidth: 1,
+  borderColor: theme.hub.lineStrong,
+  borderRadius: 10,
+  color: theme.hub.ink,
+};
 
-// HM-08 Rx review. Sample ("Simulated") data. A pharmacist must approve — AI never does.
-interface Med { conf: number; read: string; name: string; qty: number; generic?: string }
-const MEDS: Med[] = [
-  { conf: 52, read: 'Syp Ascoril LS 100ml 2tsp TDS x5d', name: 'Ascoril LS syrup 100 ml', qty: 1 },
-  { conf: 94, read: 'Tab Telmisartan 40mg 1-0-0 x30d', name: 'Telmisartan 40 mg tablet', qty: 30, generic: 'save 78%' },
-  { conf: 91, read: 'Tab Paracetamol 650mg 1-1-1 x3d SOS', name: 'Paracetamol 650 mg tablet', qty: 10 },
-  { conf: 88, read: 'Tab Pantoprazole 40mg 1-0-0 x14d', name: 'Pantoprazole 40 mg tablet', qty: 14 },
-];
-
-export default function RxReview() {
+export default function Review() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
-  const [showPhoto, setShowPhoto] = useState(false);
-  const [generic, setGeneric] = useState(true);
-
-  const onTab = (k: HubTab) => {
-    if (k === 'rx') { router.replace('/prescriptions'); return; }
-    router.replace(k === 'stock' ? '/inventory' : '/orders');
-  };
-
+  const query = useQuery({
+    queryKey: ['review', id],
+    queryFn: () => api.get<Detail>('/api/v1/hub/prescriptions/' + id),
+    refetchInterval: 480000,
+  });
   return (
-    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}>
-          <HubScreenTopBar title={id ?? 'RX'} sub="Meena P. · SD-2431" onBack={() => router.back()} />
-        </View>
-        <Pressable onPress={() => setShowPhoto((v) => !v)} style={{ marginTop: 52, marginRight: 16, height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: h.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: h.bgCard }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: h.ink }}>{showPhoto ? 'Lines' : 'Photo'}</Text>
-        </Pressable>
+    <Screen>
+      <BackButton onPress={() => router.back()} />
+      <H2>Pharmacist review</H2>
+      {query.error && <Text>{query.error.message}</Text>}
+      {query.data && <Editor key={id} detail={query.data} />}
+    </Screen>
+  );
+}
+function Editor({ detail }: { detail: Detail }) {
+  const router = useRouter();
+  const { reduced } = useMotion();
+  const [approved, setApproved] = useState(false);
+  const cache = useQueryClient();
+  const wide = useWindowDimensions().width >= 720;
+  const [reg, setReg] = useState('');
+  const [note, setNote] = useState('');
+  const [rows, setRows] = useState<Line[]>(
+    () =>
+      detail.parse?.items?.map((i) => ({
+        ...blank,
+        raw: i.raw_text,
+        confidence: i.confidence,
+        product: i.matched?.product_id ?? '',
+      })) ?? [],
+  );
+  const update = (index: number, patch: Partial<Line>) =>
+    setRows(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  const submit = useMutation({
+    mutationFn: (decision: string) =>
+      api.post('/api/v1/hub/prescriptions/' + detail.id + '/review', {
+        decision,
+        note,
+        pharmacist_reg_no: reg,
+        items:
+          decision === 'approved'
+            ? rows.map((r, i) => ({
+                line_no: i + 1,
+                product_id: r.product,
+                qty: Number(r.qty),
+                generic_offered: !!r.generic,
+                generic_product_id: r.generic || null,
+              }))
+            : [],
+      }),
+    onSuccess: async (_, decision) => {
+      if (decision === 'approved') {
+        setApproved(true);
+        haptics.success();
+        if (!reduced) await new Promise((resolve) => setTimeout(resolve, 450));
+      }
+      void cache.invalidateQueries({ queryKey: ['rx'] });
+      router.back();
+    },
+  });
+  const uri = detail.image_url.startsWith('/') ? apiBaseUrl + detail.image_url : detail.image_url;
+  return (
+    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', gap: 14 }}>
+      <View style={{ flex: wide ? 1 : 0 }}>
+        {detail.mime === 'application/pdf' ? (
+          <Button label="Open signed PDF" onPress={() => Linking.openURL(uri)} />
+        ) : (
+          <ScrollView maximumZoomScale={4} style={{ height: wide ? '100%' : 235 }}>
+            <Image
+              source={{ uri, cache: 'reload' }}
+              resizeMode="contain"
+              style={{ width: '100%', height: wide ? 600 : 230 }}
+            />
+          </ScrollView>
+        )}
       </View>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 }}>
-        {showPhoto ? (
-          <View style={{ height: 320, borderRadius: 16, backgroundColor: '#D6CFC2', alignItems: 'center', justifyContent: 'flex-end', padding: 12 }}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {['remove', 'add', 'refresh', 'expand'].map((ic) => (
-                <View key={ic} style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: 'rgba(14,27,44,0.85)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={ic as keyof typeof Ionicons.glyphMap} size={22} color="#FFFFFF" />
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
-
-        <Text style={{ fontSize: 17, fontWeight: '700', color: h.ink }}>AI read {MEDS.length} medicines</Text>
-
-        {MEDS.map((m, i) => {
-          const tag = confTag(m.conf);
-          const low = m.conf < 60;
-          const cardStyle = { borderRadius: 16, borderWidth: low ? 3 : 2, borderColor: low ? '#E0A33A' : h.lineStrong, backgroundColor: low ? '#FFF8EB' : h.bgCard, padding: 12, gap: 8 } as const;
-          const body = (<>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ flex: 1, fontSize: 13, fontStyle: 'italic', color: h.slate }} numberOfLines={1}>Read: “{m.read}”</Text>
-                <View style={{ backgroundColor: tag.bg, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 2, marginLeft: 8 }}><Text style={{ fontSize: 14, fontWeight: '800', color: tag.fg }}>{m.conf}%</Text></View>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1, height: 50, borderRadius: 12, backgroundColor: h.bgSand, borderWidth: low ? 2 : 0, borderColor: '#E0A33A', justifyContent: 'center', paddingHorizontal: 10 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="search" size={15} color={h.slate} />
-                    <Text style={{ fontSize: 16, fontWeight: '700', color: h.ink }} numberOfLines={1}>{m.name}</Text>
-                  </View>
-                </View>
-                <View style={{ width: 64, height: 50, borderRadius: 12, borderWidth: 2, borderColor: h.lineStrong, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: h.ink }}>× {m.qty}</Text>
-                </View>
-              </View>
-              {m.generic ? (
-                <Pressable onPress={() => setGeneric((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <View style={{ width: 40, height: 24, borderRadius: 12, backgroundColor: generic ? h.leaf : h.lineStrong, padding: 2, flexDirection: 'row', justifyContent: generic ? 'flex-end' : 'flex-start' }}>
-                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF' }} />
-                  </View>
-                  <Text style={{ fontSize: 14, color: h.ink }}>Offer generic · <Text style={{ fontWeight: '700', color: h.leaf }}>{m.generic}</Text></Text>
-                </Pressable>
-              ) : null}
-            </>);
-          return low
-            ? <Pulse key={i} color="#E0A33A" count={2} style={cardStyle}>{body}</Pulse>
-            : <View key={i} style={cardStyle}>{body}</View>;
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 30 }}>
+        <Caption>
+          Verify the original and enter quantities in catalog packs. No automatic approval.
+        </Caption>
+        {detail.parse?.fallback_items?.map((r, i) => (
+          <Caption key={i}>Second reading · {r.raw_text}</Caption>
+        ))}
+        {detail.parse?.blocked?.map((r, i) => (
+          <Text key={i} style={{ color: theme.hub.rose }}>
+            Blocked · {r.raw_text}
+          </Text>
+        ))}
+        {rows.map((line, i) => {
+          const selected = detail.products.find((p) => p.id === line.product);
+          return (
+            <ReviewLine key={i} low={line.confidence < 0.6}>
+              <Card
+                style={{
+                  gap: 8,
+                  backgroundColor: line.confidence < 0.6 ? theme.hub.amberTint : theme.hub.bgCard,
+                }}
+              >
+                <Body>{line.raw || 'Manual entry'}</Body>
+                <Caption>{Math.round(line.confidence * 100)}% confidence</Caption>
+                <TextInput
+                  style={input}
+                  autoCapitalize="none"
+                  placeholder="Find a medicine"
+                  value={line.product}
+                  onChangeText={(product) => update(i, { product, generic: '' })}
+                />
+                {selected ? (
+                  <Body>{selected.nameEn}</Body>
+                ) : (
+                  detail.products
+                    .filter((p) => p.nameEn.toLowerCase().includes(line.product.toLowerCase()))
+                    .slice(0, 4)
+                    .map((p) => (
+                      <Button
+                        key={p.id}
+                        label={p.nameEn}
+                        onPress={() => update(i, { product: p.id })}
+                      />
+                    ))
+                )}
+                <TextInput
+                  style={input}
+                  placeholder="Packs"
+                  keyboardType="numeric"
+                  value={line.qty}
+                  onChangeText={(qty) => update(i, { qty })}
+                />
+                {selected?.alternatives.map((p) => (
+                  <Button
+                    key={p.id}
+                    label={(line.generic === p.id ? 'Remove offer · ' : 'Offer · ') + p.nameEn}
+                    onPress={() => update(i, { generic: line.generic === p.id ? '' : p.id })}
+                  />
+                ))}
+                <Text onPress={() => setRows(rows.filter((_, n) => i !== n))}>Remove line</Text>
+              </Card>
+            </ReviewLine>
+          );
         })}
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: h.ink }}>Your reg. no.</Text>
-          <View style={{ borderWidth: 2, borderColor: h.lineStrong, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: h.ink }}>G-12345</Text>
-          </View>
-        </View>
-        {!isPharmacist ? (
-          <Text style={{ fontSize: 13, color: h.rose, fontWeight: '600' }}>Only a pharmacist can approve prescription items.</Text>
-        ) : null}
+        <Button label="Add medicine" onPress={() => setRows([...rows, blank])} />
+        <TextInput
+          style={input}
+          placeholder="Pharmacist registration number"
+          value={reg}
+          onChangeText={setReg}
+        />
+        <TextInput
+          style={input}
+          placeholder="Note for customer"
+          value={note}
+          onChangeText={setNote}
+        />
+        {submit.error && <Body>{submit.error.message}</Body>}
+        {['approved', 'needs_info', 'rejected'].map((decision, i) => (
+          <Button
+            key={decision}
+            label={['Approve', 'Request information', 'Reject'][i]}
+            disabled={
+              submit.isPending ||
+              !reg.trim() ||
+              (i === 0 && (!rows.length || rows.some((r) => !r.product || !(Number(r.qty) > 0))))
+            }
+            onPress={() => submit.mutate(decision)}
+          />
+        ))}
       </ScrollView>
-
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, borderTopWidth: 1, borderColor: h.lineCard }}>
-        <View style={{ width: 102 }}><HubButton label="Need info" variant="outline" xl onPress={() => router.back()} /></View>
-        <View style={{ width: 102 }}><HubButton label="Reject" variant="destructive" xl onPress={() => router.back()} /></View>
-        <View style={{ flex: 1 }}>
-          <HubButton label={`Approve ${MEDS.length}`} variant={isPharmacist ? 'primary' : 'disabled'} xl onPress={() => { if (isPharmacist) { haptics.success(); router.replace('/prescriptions'); } }} />
-        </View>
-      </View>
-
-      <HubTabBar active="rx" onPress={onTab} badges={{ stock: 4, rx: 3 }} isPharmacist={isPharmacist} />
+      {approved && (
+        <Animated.View
+          accessibilityLiveRegion="polite"
+          entering={
+            reduced
+              ? undefined
+              : ZoomIn.withInitialValues({ transform: [{ scale: 1.2 }] }).duration(200)
+          }
+          style={{
+            position: 'absolute',
+            top: '40%',
+            left: '20%',
+            right: '20%',
+            padding: 18,
+            borderRadius: 16,
+            backgroundColor: theme.hub.leaf,
+          }}
+        >
+          <Text style={{ fontWeight: '800', color: 'white', fontSize: 22, textAlign: 'center' }}>
+            Approved
+          </Text>
+        </Animated.View>
+      )}
     </View>
   );
 }

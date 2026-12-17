@@ -49,7 +49,7 @@ export function MapPicker({ lat, lng, onCenterChange, points, focus }: Props) {
     [],
   );
 
-  const ref = useRef<any>(null);
+  const ref = useRef<WebView<unknown>>(null);
   const ready = useRef(false);
   const pointsJson = JSON.stringify(points ?? []);
   const latestPoints = useRef(pointsJson);
@@ -77,7 +77,7 @@ export function MapPicker({ lat, lng, onCenterChange, points, focus }: Props) {
 
   const last = useRef(0);
   return (
-    <WebView
+    <WebView<unknown>
       ref={ref}
       source={{ html }}
       originWhitelist={['*']}

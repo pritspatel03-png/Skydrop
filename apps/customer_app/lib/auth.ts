@@ -99,6 +99,6 @@ export async function logout() {
   await clearRefresh();
 }
 
-export function patchMe(patch: { name?: string; language?: string; default_drop_point_id?: string }) {
+export function patchMe(patch: { name?: string; default_drop_point_id?: string }) {
   return api.patch<SessionUser>('/api/v1/me', patch, { lang: lang() });
 }

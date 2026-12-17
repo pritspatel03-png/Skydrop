@@ -8,6 +8,8 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "sentry-sdk>=2.0",
     "redis>=5.0",
+    "lightgbm>=4.0",
+    "rapidocr-onnxruntime>=1.4", "rapidfuzz>=3", "pypdfium2>=4",
 ]
 
 [project.optional-dependencies]

@@ -41,7 +41,7 @@ function publicUser(u: {
   hubId: string | null; isPharmacist: boolean; defaultDropPointId: string | null;
 }) {
   return {
-    id: u.id, phone: u.phone, name: u.name, role: u.role, language: u.language,
+    id: u.id, phone: u.phone, name: u.name, role: u.role, language: 'en',
     hub_id: u.hubId, is_pharmacist: u.isPharmacist, default_drop_point_id: u.defaultDropPointId,
   };
 }

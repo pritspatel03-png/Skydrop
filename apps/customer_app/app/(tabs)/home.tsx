@@ -8,6 +8,7 @@ import { formatPaise } from '@skydrop/shared';
 import { useAppStore, cartCount, cartSubtotalPaise } from '../../lib/store';
 import { getCategories, getProducts } from '../../lib/catalog';
 import { ProductImage } from '../../components/ProductImage';
+import { useT } from '../../lib/i18n';
 
 // Icons + accent colour for the first four categories (C06 grid).
 const CAT_STYLE = [
@@ -17,14 +18,11 @@ const CAT_STYLE = [
   { Icon: Baby, color: theme.colors.error },
 ];
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-}
-
 // C06 Home.
+import { DeliveryWindow } from '../../components/DeliveryWindow';
 export default function Home() {
   const router = useRouter();
+  const t = useT();
   const drop = useAppStore((s) => s.defaultDropPoint);
   const user = useAppStore((s) => s.user);
   const cart = useAppStore((s) => s.cart);
@@ -43,9 +41,11 @@ export default function Home() {
 
   const count = cartCount(cart);
   const total = cartSubtotalPaise(cart);
-  const area = drop?.name?.split(',')[0] ?? 'Choose drop point';
-  const firstName = user?.name?.split(' ')[0] ?? 'there';
+  const area = drop?.name?.split(',')[0] ?? t('chooseDropPoint');
+  const firstName = user?.name?.split(' ')[0] ?? t('friend');
   const initial = (user?.name ?? 'S').charAt(0).toUpperCase();
+  const h = new Date().getHours();
+  const greet = t(h < 12 ? 'greetingMorning' : h < 17 ? 'greetingAfternoon' : 'greetingEvening');
 
   return (
     <Screen padded={false}>
@@ -58,7 +58,7 @@ export default function Home() {
           />
         }
       >
-        {/* location + avatar */}
+        <DeliveryWindow />
         <View style={styles.headerRow}>
           <Pressable style={styles.locChip} hitSlop={8} onPress={() => router.push('/drop-point')}>
             <MapPin size={16} color={theme.colors.primary} strokeWidth={2} />
@@ -70,12 +70,12 @@ export default function Home() {
           </Pressable>
         </View>
 
-        <H1>{greeting()}, {firstName}</H1>
+        <H1>{t('greetingLine', { greeting: greet, name: firstName })}</H1>
 
         {/* search */}
         <Pressable style={styles.search} onPress={() => router.push('/search')}>
           <Search size={20} color={theme.colors.muted} strokeWidth={2} />
-          <Text style={styles.searchText} numberOfLines={1}>Search medicines, tests, essentials</Text>
+          <Text style={styles.searchText} numberOfLines={1}>{t('searchPlaceholder')}</Text>
           <Mic size={20} color={theme.colors.muted} strokeWidth={2} />
         </Pressable>
 
@@ -85,8 +85,8 @@ export default function Home() {
             <FileText size={24} color="#FFFFFF" strokeWidth={2} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.rxTitle}>Upload prescription</Text>
-            <Text style={styles.rxSub}>Pharmacist checks every order</Text>
+            <Text style={styles.rxTitle}>{t('uploadRx')}</Text>
+            <Text style={styles.rxSub}>{t('uploadRxSub')}</Text>
           </View>
         </Pressable>
 
@@ -109,9 +109,9 @@ export default function Home() {
 
         {/* order again */}
         <View style={styles.sectionHead}>
-          <H2>Order again</H2>
+          <H2>{t('orderAgain')}</H2>
           <Pressable onPress={() => router.push('/search')}>
-            <Text style={styles.seeAll}>See all</Text>
+            <Text style={styles.seeAll}>{t('seeAll')}</Text>
           </Pressable>
         </View>
         {products.isLoading ? (
@@ -125,7 +125,7 @@ export default function Home() {
             ))}
           </ScrollView>
         ) : products.error ? (
-          <Caption style={{ color: theme.colors.muted }}>Could not load products. Pull to retry.</Caption>
+          <Caption style={{ color: theme.colors.muted }}>{t('productsError')}</Caption>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
             {(products.data?.items ?? []).slice(0, 8).map((p, i) => (
@@ -145,9 +145,9 @@ export default function Home() {
         <View style={styles.footer}>
           <Pressable style={styles.cartBar} onPress={() => router.push('/cart')}>
             <Text style={{ color: '#fff', fontFamily: theme.fonts.semibold, fontSize: 15 }}>
-              {count} items · {formatPaise(total)}
+              {t('cartBar', { count, total: formatPaise(total) })}
             </Text>
-            <Text style={{ color: theme.colors.accent, fontFamily: theme.fonts.bold, fontSize: 15 }}>View cart ›</Text>
+            <Text style={{ color: theme.colors.accent, fontFamily: theme.fonts.bold, fontSize: 15 }}>{t('viewCart')}</Text>
           </Pressable>
         </View>
       ) : null}

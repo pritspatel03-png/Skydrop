@@ -4,6 +4,8 @@ module.exports = {
   // Our workspace packages use explicit .js import extensions (ESM); jest's
   // resolver needs them stripped to find the .ts sources.
   moduleNameMapper: {
+    '^react$': '<rootDir>/node_modules/react',
+    '^react/(.*)$': '<rootDir>/node_modules/react/$1',
     '^@expo/vector-icons(/.*)?$': '<rootDir>/jest/iconsMock.js',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },

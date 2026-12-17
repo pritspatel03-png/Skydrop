@@ -41,3 +41,12 @@ insightsRouter.get('/staffing', async (req, res, next) => {
     res.json(await cached(cacheKey(req), () => staffing(q)));
   } catch (err) { next(err); }
 });
+
+import { etaAccuracy } from '../../services/eta.js';
+insightsRouter.get('/eta-accuracy', async (req,res,next) => {
+  try {
+    const date = z.union([z.literal(''),z.string().date()]).default('');
+    const filters = z.object({ from: date,to: date,hub_id: z.string().default(''),mode: z.enum(['','bike','walk','drone']).default('') }).parse(req.query);
+    res.json(await etaAccuracy(filters.from,filters.to,filters.hub_id,filters.mode));
+  } catch (err) { next(err); }
+});

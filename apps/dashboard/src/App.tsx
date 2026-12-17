@@ -3,8 +3,11 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/Layout';
 import { LiveMap } from './pages/LiveMap';
+import { Eta } from './pages/Eta';
+import { Fleet } from './pages/Fleet';
 import { Orders } from './pages/Orders';
 import { LockerSim } from './pages/LockerSim';
+import { Stock, Dispatch } from './pages/SprintFour';
 import { Gallery } from './pages/Gallery';
 import { Placeholder } from './pages/Placeholder';
 import { Login } from './pages/Login';
@@ -20,7 +23,12 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   const user = useAuth((s) => s.user);
   const ready = useAuth((s) => s.ready);
   const loc = useLocation();
-  if (!ready) return <div className="flex h-full items-center justify-center"><DroneLoader /></div>;
+  if (!ready)
+    return (
+      <div className="flex h-full items-center justify-center">
+        <DroneLoader />
+      </div>
+    );
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
   return <>{children}</>;
 }
@@ -48,10 +56,32 @@ export function App() {
             <Route path="/orders" element={<Orders />} />
             <Route path="/demand" element={<Demand />} />
             <Route path="/peak-time" element={<PeakTime />} />
+            <Route path="/eta" element={<Eta />} />
+            <Route path="/stock" element={<Stock />} />
+            <Route path="/dispatch" element={<Dispatch />} />
+            <Route path="/riders" element={<Dispatch riders />} />
+            <Route path="/fleet" element={<Fleet />} />
             {navItems
-              .filter((i) => !['/', '/orders', '/demand', '/peak-time'].includes(i.path))
+              .filter(
+                (i) =>
+                  ![
+                    '/',
+                    '/orders',
+                    '/demand',
+                    '/peak-time',
+                    '/fleet',
+                    '/eta',
+                    '/stock',
+                    '/riders',
+                    '/dispatch',
+                  ].includes(i.path),
+              )
               .map((i) => (
-                <Route key={i.path} path={i.path} element={<Placeholder title={i.label} sprint={i.sprint} />} />
+                <Route
+                  key={i.path}
+                  path={i.path}
+                  element={<Placeholder title={i.label} sprint={i.sprint} />}
+                />
               ))}
           </Route>
         </Routes>

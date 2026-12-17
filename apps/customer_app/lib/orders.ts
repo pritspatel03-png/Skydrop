@@ -3,12 +3,18 @@ import { api, lang } from './api';
 export interface TimelineEvent { status: string; at: string; note: string | null }
 export interface LineString { type: 'LineString'; coordinates: number[][] }
 export interface FlightBlock {
+  drone_name?: string;
   drone_id: string | null;
   phase: string | null;
   route: LineString | null;
   eta_at: string | null;
 }
 export interface OrderDetail {
+  mode?: 'drone' | 'bike' | 'walk';
+  mode_reason?: string;
+  rider_name?: string;
+  road_route?: LineString;
+  estimate?: { eta_range_min: number[]; promise_by: string };
   id: string;
   status: string;
   status_label: string;

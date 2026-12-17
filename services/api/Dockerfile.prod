@@ -23,6 +23,7 @@ COPY --from=build /app/services/api/node_modules ./node_modules
 COPY --from=build /app/services/api/dist ./dist
 COPY --from=build /app/services/api/prisma ./prisma
 COPY --from=build /app/services/api/package.json ./package.json
+RUN mkdir -p /home/node/.skydrop/rx && chown -R node:node /home/node/.skydrop
 USER node
 EXPOSE 8000
 CMD ["node", "dist/server.js"]

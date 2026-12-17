@@ -19,6 +19,7 @@ export default function Phone() {
   const router = useRouter();
   const t = useT();
   const [country, setCountry] = useState(COUNTRIES[0]);
+  const [picking, setPicking] = useState(false);
   const [phone, setPhone] = useState('');
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,7 +56,7 @@ export default function Phone() {
         <Logo variant="horizontal" tone="dark" size={36} style={{ marginBottom: 4 }} />
         <H1>{t('enterMobile')}</H1>
         <Body style={{ color: theme.colors.muted }}>{t('sendCodeInfo')}</Body>
-        {COUNTRIES.length > 1 ? (
+        {picking && COUNTRIES.length > 1 ? (
           <View style={styles.countryRow}>
             {COUNTRIES.map((c) => {
               const on = c.cc === country.cc;
@@ -64,7 +65,7 @@ export default function Phone() {
                   key={c.cc}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  onPress={() => { setCountry(c); setPhone(''); setError(null); }}
+                  onPress={() => { setPicking(false); setCountry(c); setPhone(''); setError(null); }}
                   style={[styles.countryChip, on && styles.countryChipOn]}
                 >
                   <Text style={styles.countryText}>{c.flag} {c.label} {c.cc}</Text>
@@ -76,14 +77,26 @@ export default function Phone() {
         <Field
           label={t('mobileNumber')}
           value={phone}
+          maxLength={14}
+          autoComplete="tel-national"
           onChangeText={setPhone}
-          onFocus={() => setFocused(true)}
+          onFocus={() => { setPicking(false); setFocused(true); }}
           onBlur={() => setFocused(false)}
           focused={focused}
           keyboardType="phone-pad"
           placeholder={country.placeholder}
           style={styles.phoneInput}
-          left={<Caption style={styles.cc}>{country.cc}</Caption>}
+          left={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={country.label + ' ' + country.cc}
+              accessibilityState={{ expanded: picking }}
+              onPress={() => setPicking((open) => !open)}
+              style={{ minWidth: 48, minHeight: 48, justifyContent: 'center' }}
+            >
+              <Caption style={styles.cc}>{country.cc} ▾</Caption>
+            </Pressable>
+          }
           hint={
             <>
               <Ionicons name="lock-closed-outline" size={16} color={theme.colors.muted} />
@@ -125,7 +138,7 @@ const styles = StyleSheet.create({
   countryRow: { flexDirection: 'row', gap: 10 },
   countryChip: {
     flex: 1,
-    height: 44,
+    height: 48,
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: theme.colors.borderInput,

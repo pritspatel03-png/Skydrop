@@ -1,3 +1,4 @@
+import { checkRx } from './rxGate.js';
 import crypto from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
@@ -17,11 +18,12 @@ function hashOtp(otp: string) {
 }
 
 function blockingToError(reasons: string[]): never | void {
-  if (reasons.some((r) => ['WEATHER_HOLD', 'KITE_MODE', 'HUB_CLOSED'].includes(r))) {
+  if (reasons.some((r) => ['WEATHER_HOLD', 'KITE_MODE', 'HUB_CLOSED', 'SERVICE_ON_HOLD'].includes(r))) {
     throw new AppError(503, 'SERVICE_ON_HOLD', 'Deliveries are on hold', {
-      reason: reasons.find((r) => ['WEATHER_HOLD', 'KITE_MODE', 'HUB_CLOSED'].includes(r)),
+      reason: reasons.find((r) => ['WEATHER_HOLD', 'KITE_MODE', 'HUB_CLOSED', 'SERVICE_ON_HOLD'].includes(r)),
     });
   }
+  if (reasons.includes('QTY_ABOVE_MAX')) throw new AppError(422, 'QTY_ABOVE_MAX', 'Product quantity exceeds the order limit');
   if (reasons.includes('OVER_PAYLOAD')) throw new AppError(422, 'OVER_PAYLOAD', 'Order is too heavy for a drone');
   if (reasons.includes('BOX_TOO_LARGE')) throw new AppError(422, 'BOX_TOO_LARGE', 'An item is too large for a drone');
   if (reasons.includes('DROP_POINT_RESTRICTED')) throw new AppError(422, 'DROP_POINT_RESTRICTED', 'This drop point is not serviceable');
@@ -44,7 +46,8 @@ export async function createOrder(userId: string, idempotencyKey: string | undef
   if (existing) return { status: 200, body: await buildResponse(existing.id, lang) };
 
   const quote = await quoteCart({ dropPointId: body.drop_point_id, items: body.items, priority: body.priority, lang });
-  blockingToError(quote.blocking_reasons);
+  await checkRx(userId, quote.hub_id, body.prescription_file_id, body.items.map(i => ({ productId: i.product_id, qty: i.qty })));
+  blockingToError(quote.blocking_reasons.filter(r => r !== 'PRESCRIPTION_REQUIRED'));
 
   // Collapse duplicate product rows to a single reservation per product.
   const qtyByProduct = new Map<string, number>();
@@ -56,6 +59,10 @@ export async function createOrder(userId: string, idempotencyKey: string | undef
 
   try {
     await prisma.$transaction(async (tx) => {
+      if (body.prescription_file_id) {
+        const linked = await tx.prescription.updateMany({ where: { id: body.prescription_file_id, orderId: null, status: 'approved', userId }, data: { orderId } });
+        if (!linked.count) throw new AppError(409,'PRESCRIPTION_USED','Prescription already linked');
+      }
       const short: { product_id: string; available_qty: number }[] = [];
       for (const [productId, qty] of qtyByProduct) {
         const rows = await tx.$queryRawUnsafe<{ quantity: number; reserved: number }[]>(
@@ -77,6 +84,9 @@ export async function createOrder(userId: string, idempotencyKey: string | undef
       await tx.order.create({
         data: {
           id: orderId, userId, hubId: quote.hub_id, dropPointId: body.drop_point_id,
+          mode: quote.estimate.mode, etaSource: quote.estimate.source,
+          promiseP10Min: quote.estimate.eta_range_min[0], promiseP90Min: quote.estimate.eta_range_min[1],
+          promiseP50Min: quote.estimate.eta_p50_min, promiseBy: new Date(quote.estimate.promise_by),
           status: paid ? 'paid' : 'placed', priority: body.priority,
           subtotalPaise: quote.subtotal_paise, deliveryFeePaise: quote.delivery_fee_paise,
           priorityFeePaise: quote.priority_fee_paise, totalPaise: quote.total_paise,
@@ -143,7 +153,8 @@ async function buildResponse(orderId: string, lang: Lang) {
     },
     total_weight_g: order.totalWeightG,
     payment: { status: order.paymentStatus, method: order.paymentMethod },
-    estimate: { drone_eta_min: Math.round((dist ? Number(dist.m) : 0) / (15 * 60) + 4) },
+    estimate: { mode: order.mode, source: order.etaSource, eta_range_min: [order.promiseP10Min, order.promiseP90Min],
+      eta_p50_min: order.promiseP50Min, promise_by: order.promiseBy, drone_eta_min: Math.round((dist ? Number(dist.m) : 0) / (15 * 60) + 4) },
     created_at: order.createdAt.toISOString(),
   };
 }

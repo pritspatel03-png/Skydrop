@@ -15,7 +15,8 @@ function istYmd(d = new Date()): string {
   return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 }
 const istMidnight = (ymd: string) => `${ymd}T00:00:00+05:30`;
-const nextDay = (ymd: string) => istYmd(new Date(new Date(`${ymd}T00:00:00+05:30`).getTime() + 86400_000));
+const nextDay = (ymd: string) =>
+  istYmd(new Date(new Date(`${ymd}T00:00:00+05:30`).getTime() + 86400_000));
 
 const isNoForecast = (q: { isError: boolean; error: unknown }) =>
   q.isError && (q.error as { code?: string })?.code === 'NO_FORECAST_YET';
@@ -42,7 +43,10 @@ export function PeakTime() {
     retry: false,
   });
 
-  const scopeOptions = [{ value: 'city', label: 'City' }, ...HUBS.map((h) => ({ value: h.value, label: h.label }))];
+  const scopeOptions = [
+    { value: 'city', label: 'City' },
+    ...HUBS.map((h) => ({ value: h.value, label: h.label })),
+  ];
 
   function runJob() {
     void runNightlyJob(['demand']).then(() => {
@@ -52,15 +56,31 @@ export function PeakTime() {
   }
 
   const m = forecast.data?.metrics;
-  const peakBlock = (staffing.data?.blocks ?? []).reduce(
-    (best, b) => (b.forecast_orders > (best?.forecast_orders ?? -1) ? b : best),
-    null as null | { forecast_orders: number },
-  );
-
+  const peakBlock = [...(staffing.data?.blocks ?? [])].sort(
+    (a, b) => b.forecast_orders - a.forecast_orders,
+  )[0];
+  const hourly = forecast.data?.series ?? [];
+  const metrics = [
+    ['Peak block', peakBlock ? peakBlock.from + '–' + peakBlock.to : '—'],
+    [
+      'Expected orders today',
+      hourly.length ? Math.round(hourly.reduce((a, p) => a + p.predicted, 0)) : '—',
+    ],
+    [
+      'Needed at peak',
+      peakBlock
+        ? peakBlock.suggested_drones + ' drones · ' + peakBlock.suggested_operators + ' operators'
+        : '—',
+    ],
+    [
+      'Error reduction vs baseline',
+      m?.baseline_mae && m.mae != null ? Math.round(100 * (1 - m.mae / m.baseline_mae)) + '%' : '—',
+    ],
+  ];
   return (
     <div className="flex h-full flex-col overflow-auto">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-3 xl:pr-64">
         <h1 className="font-head text-lg font-bold text-d-text">Peak time</h1>
         <ScopeSwitch options={scopeOptions} value={sel} onChange={setSel} />
         <SimulatedBadge />
@@ -82,43 +102,70 @@ export function PeakTime() {
           />
         </div>
       ) : forecast.isError ? (
-        <DarkEmptyState title="Could not load the forecast" body="The insights API did not respond. Check the ML service and try again." />
+        <DarkEmptyState
+          title="Could not load the forecast"
+          body="The insights API did not respond. Check the ML service and try again."
+        />
       ) : (
-        <div className="flex flex-col gap-4 p-4">
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 px-5 pt-2">
+            {metrics.map(([label, value]) => (
+              <div
+                key={label}
+                className="rounded-xl border border-d-line bg-d-panel px-3.5 py-3 xl:h-[82px]"
+              >
+                <p className="text-xs text-d-muted">{label}</p>
+                <strong className="text-xl">{value}</strong>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-[14px] px-5 py-3 xl:grid-cols-2">
             {/* Weekday × hour heatmap */}
-            <section className="rounded-card border border-d-line bg-d-panel p-4">
-              <h2 className="mb-3 font-head text-base font-bold text-d-text">Busiest times (weekday × hour)</h2>
-              {forecast.data ? <HeatGrid values={forecast.data.heatmap.values} /> : <DroneLoader size={40} />}
+            <section className="rounded-xl border border-d-line bg-d-panel p-4">
+              <h2 className="mb-2 font-head text-base font-bold text-d-text">
+                Busy hours by weekday
+              </h2>
+              {forecast.data ? (
+                <HeatGrid values={forecast.data.heatmap.values} />
+              ) : (
+                <DroneLoader size={40} />
+              )}
             </section>
 
             {/* Next 24h forecast */}
-            <section className="rounded-card border border-d-line bg-d-panel p-4">
-              <h2 className="mb-3 font-head text-base font-bold text-d-text">Next 24 hours</h2>
+            <section className="order-first xl:col-span-2 xl:h-[284px] rounded-xl border border-d-line bg-d-panel p-4">
+              <h2 className="mb-2 font-head text-base font-bold text-d-text">Next 24 hours</h2>
               {forecast.data ? (
-                <ForecastChart series={forecast.data.series} />
-              ) : <DroneLoader size={40} />}
-              <p className="mt-2 text-[12px] text-d-muted">Dashed line = forecast · band = 80% range · dots = actual (past hours)</p>
+                <ForecastChart width={1294} height={204} series={forecast.data.series} />
+              ) : (
+                <DroneLoader size={40} />
+              )}
+              <p className="mt-2 text-[12px] text-d-muted">
+                Dashed line = forecast · band = 80% range · dots = actual (past hours)
+              </p>
+            </section>
+
+            {/* Staffing per 4-hour block */}
+            <section className="rounded-xl border border-d-line bg-d-panel p-4">
+              <h2 className="mb-2 font-head text-base font-bold text-d-text">Suggested staffing</h2>
+              {isNoForecast(staffing) || !staffing.data?.blocks?.length ? (
+                <p className="text-[14px] text-d-muted">No staffing suggestion for {today}.</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {staffing.data.blocks.map((b, i) => (
+                    <StaffingCard
+                      key={i}
+                      block={{
+                        ...b,
+                        peak: peakBlock != null && b.forecast_orders === peakBlock.forecast_orders,
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
             </section>
           </div>
-
-          {/* Staffing per 4-hour block */}
-          <section>
-            <h2 className="mb-2 font-head text-base font-bold text-d-text">Suggested staffing</h2>
-            {isNoForecast(staffing) || !staffing.data?.blocks?.length ? (
-              <p className="text-[14px] text-d-muted">No staffing suggestion for {today}.</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                {staffing.data.blocks.map((b, i) => (
-                  <StaffingCard
-                    key={i}
-                    block={{ ...b, peak: peakBlock != null && b.forecast_orders === peakBlock.forecast_orders }}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+        </>
       )}
     </div>
   );
