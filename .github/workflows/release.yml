@@ -1,0 +1,106 @@
+name: Release staging
+on:
+  workflow_call:
+    secrets:
+      STAGING_DEPLOY_KEY: { required: true }
+      STAGING_KNOWN_HOSTS: { required: true }
+      VERCEL_TOKEN: { required: true }
+      EXPO_TOKEN: { required: true }
+
+concurrency:
+  group: skydrop-staging
+  cancel-in-progress: false
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      android: ${{ steps.changes.outputs.android }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ -z "$BEFORE" ]] || ! git diff --quiet "$BEFORE" HEAD -- apps/customer_app apps/hub_app packages package.json package-lock.json .github/workflows/release.yml; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy and check the exact main revision
+        env:
+          KEY: ${{ secrets.STAGING_DEPLOY_KEY }}
+          HOST_KEYS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/deploy"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$KEY" > "$key"
+          printf '%s\n' "$HOST_KEYS" > "$RUNNER_TEMP/known_hosts"
+          printf '%s' "$REGISTRY_TOKEN" | ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -i "$key" ubuntu@65.2.196.125 "$GITHUB_SHA"
+          curl -fsS --retry 3 https://skydrop-api.duckdns.org/api/v1/ready
+
+  web:
+    needs: server
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: dashboard
+            project: prj_kDqMzMrub44VhIYkbbK7jWjlM0ce
+            url: https://skydrop-dashboard-xi.vercel.app/login
+          - app: website
+            project: prj_1ImF6WpwP09JQHK096jgJ7z9jK3z
+            url: https://skydrop-website.vercel.app/
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - if: matrix.app == 'dashboard'
+        env:
+          VITE_API_BASE_URL: https://skydrop-api.duckdns.org
+          VITE_APP_ENV: staging
+        run: npm ci && npm run build -w apps/dashboard
+      - name: Prepare static deployment
+        run: bash deploy/prepare-web.sh "${{ matrix.app }}" "$RUNNER_TEMP/web" "$GITHUB_SHA"
+      - name: Publish to Vercel and verify revision
+        working-directory: ${{ runner.temp }}/web
+        env:
+          VERCEL_ORG_ID: team_ids34cQqS9PnGi6M3gsCvzl9
+          VERCEL_PROJECT_ID: ${{ matrix.project }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          URL: ${{ matrix.url }}
+        run: |
+          : "${VERCEL_TOKEN:?Set VERCEL_TOKEN in GitHub Actions secrets}"
+          npx --yes vercel@69.5.1 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
+          curl -fsSL --retry 3 "$URL" -o /dev/null
+          curl -fsSL "${URL%/*}/revision.txt?sha=$GITHUB_SHA" | grep -Fx "$GITHUB_SHA"
+
+  android:
+    needs: server
+    if: needs.server.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer_app, hub_app]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build and distribute internal Android APK
+        working-directory: apps/${{ matrix.app }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          : "${EXPO_TOKEN:?Set EXPO_TOKEN in GitHub Actions secrets}"
+          npx --yes eas-cli@18.4.0 build --platform android --profile staging --non-interactive --wait
