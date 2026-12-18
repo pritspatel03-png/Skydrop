@@ -1,0 +1,120 @@
+[
+ {
+  "id": "S6x-01",
+  "state": "looks-right",
+  "app": "customer",
+  "reference": "docs/screens/reference/S6x-01--looks-right.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S6x-01?state=looks-right",
+  "mask": [
+   "[data-testid=map]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 6
+ },
+ {
+  "id": "S6x-01",
+  "state": "wrong-pin",
+  "app": "customer",
+  "reference": "docs/screens/reference/S6x-01--wrong-pin.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S6x-01?state=wrong-pin",
+  "mask": [
+   "[data-testid=map]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 6
+ },
+ {
+  "id": "S6x-01",
+  "state": "saved",
+  "app": "customer",
+  "reference": "docs/screens/reference/S6x-01--saved.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S6x-01?state=saved",
+  "mask": [
+   "[data-testid=map]"
+  ],
+  "maxDiffPercent": 2.0,
+  "sprint": 6
+ },
+ {
+  "id": "S6x-02",
+  "state": "privacy",
+  "app": "customer",
+  "reference": "docs/screens/reference/S6x-02--privacy.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S6x-02?state=privacy",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 6
+ },
+ {
+  "id": "S6x-02",
+  "state": "demo-ribbon",
+  "app": "customer",
+  "reference": "docs/screens/reference/S6x-02--demo-ribbon.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S6x-02?state=demo-ribbon",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 6
+ },
+ {
+  "id": "S6x-03",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S6x-03.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S6x-03?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 6
+ },
+ {
+  "id": "S6x-04",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S6x-04.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S6x-04?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 6
+ },
+ {
+  "id": "S6x-05",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S6x-05.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S6x-05?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 6
+ }
+]

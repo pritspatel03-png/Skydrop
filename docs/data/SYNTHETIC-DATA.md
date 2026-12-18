@@ -189,3 +189,45 @@ scripts/demo/                 order stream, labels, hold toggle
 - `monsoon-hold`: wind rises, an automatic city hold starts, drones finish or return on their own, the customer banner shows, orders go to bikes. The hold clears after 20 calm minutes (sped up in demo mode).
 - `eta-honesty`: 2 hours of orders with a headwind spike. Show the time range updating live and the accuracy page.
 - `override`: one drone loses link (simulated). It returns to hub on its own; the supervisor reassigns its next order.
+
+
+## 7. Sprint 6 additions: demo dataset, addresses, events, load test
+
+### Fixed demo dataset (S6-DA-01)
+- **One seed:** `make demo-reset` builds everything from **seed 42**:
+  - the order world
+  - inventory, with 2 visible stock-out risks
+  - riders, prescriptions, weather and airspace
+  - **precomputed ML outputs** (forecasts, ETAs, stock policy, SHAP reasons), so nothing is trained during a demo
+- **Data version:** stamp `data_version` (for example `2027.02.1`) in a `meta` table. The dashboard and docs/metrics.md show it.
+- **3 demo customers**, with OTP `123456` in demo mode only:
+  - **Meena:** Home in Satellite, with prescription history
+  - **Arjun:** Work in Prahlad Nagar
+  - **Riya:** a new user with no addresses
+- **Reset:**
+  - restore the DB from a dump (fast) rather than regenerating
+  - clear Redis
+  - put the simulator drones at hubs with 100% battery
+  - target under 60 s; record the time in the log
+- **Same numbers every time:** a test runs reset twice and compares a hash of all dashboard insight responses.
+
+### Addresses (S6-ML-01, S6-BE-02)
+- **Labelled synthetic set:** `data/generators/addresses.py --n 1500 --seed 42` builds messy Ahmedabad-style addresses from OSM building and landmark names.
+  - Patterns: flat/house no., society or building, "near / opp. / behind / nr." landmark, area, optional 6-digit pincode, typos and abbreviations ("soc.", "appt", "nr")
+  - **Pin errors:** 30% get a user pin moved 300–1500 m (some across a main road), labelled `mismatch=true`. The rest get pins within 60 m.
+  - **Hand-written evaluation set:** `data/eval/addresses_handwritten.csv` with 10 addresses you check on a real map (2 with only a landmark and area). The report table compares against it.
+  - **English / Latin script only** (docs/ENGLISH-ONLY.md).
+- **Geocoder:** self-hosted Photon on the OSM Gujarat extract. If it isn't running, the test suite uses recorded Photon responses (fixtures).
+- **Region:** the region (bounding box, pincode rule, landmark words, OSM extract) lives in `data/config/regions/ahmedabad.yaml`, so another region (for example `nova-scotia.yaml`: postal code `A1A 1A1`, civic numbers) can be added later without code changes.
+
+### Event calendar and weather features (S6-ML-02)
+- **Event calendar:** `data/config/events.yaml` covers Uttarayan (14–15 Jan), Navratri, Diwali, Holi, Eid, local and school holidays, each with start/end and an expected effect band. Use public calendars; write the source in docs/data-card.md.
+- **The synthetic world must contain these effects** (it already has festival multipliers), so the model can learn them. The truth file states the real multipliers for checking SHAP direction.
+- **Weather features:** the cached Open-Meteo archive (section 6) feeds heat (≥ 40 °C), rain (mm/h) and wind.
+
+### Load test (S6-QA-02)
+- **Locust** profile: 100 orders/hour (with bursts of 10 in a minute), 50 tracking WebSocket clients, 5 dashboard users. Run the simulator with 30 drones.
+- Results go to `docs/performance.md`, with machine specs and data version.
+
+### Demo scenarios (all in one place)
+`standard`, `airport_detour`, `weather_hold` (S6-BE-01), plus the earlier `drones-off-storm`, `stockout`, `prescription-to-cart`, `monsoon-hold`, `eta-honesty` and `override`. All are reachable from the dashboard Demo control page and `npm run demo:scenario -- <name>`. Each is deterministic with the seed.

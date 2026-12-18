@@ -161,6 +161,28 @@ Per ticket:
 - S5-FE-09 ETA accuracy → S5-M10
 - S5-FE-10 pharmacist review → S5-M7
 
+## Sprint 6 motions (addresses, demo mode, forecast reasons, pitch metrics)
+
+| # | Moment | Where | Spec | How to build |
+| --- | --- | --- | --- | --- |
+| S6-M1 | Pin check | Customer add address (S6x-01) | While typing (debounced 500 ms) a small "Checking…" spinner shows under the field. Match: green "Pin matches" line fades in (150 ms) and the drop-point card rises 12 px + fade (250 ms) | Reanimated entering |
+| S6-M2 | Wrong pin | Customer add address (S6x-01 middle) | Suggested pin drops from 24 px above with a 1-bounce spring (damping 14); the dotted line draws from your pin to it (stroke-dashoffset 400 ms); the distance pill pops (Pop); the warning card slides up 16 px + fade (250 ms) + warning haptic. "Use suggested place": your pin glides to the suggested point along the line (500 ms standard), the line shrinks away, the card collapses, the save button wakes up (grey → marigold) | react-native-svg animated props + Reanimated |
+| S6-M3 | Address saved | Saved addresses (S6x-01 right) | New row inserts at the top (height + fade 250 ms) and flashes `sky.tint` once (1.2 s). Delete: row swipes out left (200 ms) with Undo toast 4 s | Layout animation |
+| S6-M4 | Demo ribbon | Every app while DEMO_MODE (S6x-02 right) | Ribbon slides down from the status bar (200 ms) when demo mode turns on; the speed text rolls when the speed changes (S2-M1). It never animates again after that (no looping) | Reanimated |
+| S6-M5 | Demo reset | Dashboard demo control (S6x-03) | Reset asks to confirm (danger dialog). While running, each step's circle turns from a spinner into a ✓ in order (Pop, 150 ms); when done, the "Last reset" line flashes `#13233D` (1.5 s) | WAAPI |
+| S6-M6 | Scenario running | Dashboard demo control | The started row tints `#13233D` (150 ms) and its button cross-fades to "■ Running"; new log lines insert at the top (fade + 8 px down, 200 ms). Speed segment: the selected border slides to the new option (200 ms) | WAAPI / FLIP |
+| S6-M7 | Reasons appear | Dashboard forecast reasons (S6x-04) | Bars grow from 0 (600 ms, 40 ms stagger); the two highlighted days fill marigold after the others (150 ms later); reason chips fade in one by one (60 ms stagger); SHAP bars grow left → right (500 ms) | CSS transitions |
+| S6-M8 | Metrics refresh | Dashboard pitch metrics (S6x-05) | KPI numbers count up (400 ms); export button shows a spinner, then a toast "docs/metrics.md updated · data version 2027.02.1" (250 ms in, 4 s) | CountUp + toast |
+
+Reduce motion: no drops, glides, line drawing or growth; instant final state or a 150 ms fade. Haptics stay.
+
+Per ticket:
+- S6-FE-01 add address → M1, M2, S6-M1, S6-M2, S6-M3
+- S6-FE-02 demo control + ribbon → S6-M4, S6-M5, S6-M6
+- S6-FE-03 forecast reasons → S6-M7
+- S6-PM-03 pitch metrics page → S6-M8
+- S6-DO-02 privacy page → M1 only
+
 ## Reduce motion
 
 - **App:** `useReducedMotion()` from `react-native-reanimated` (or `AccessibilityInfo.isReduceMotionEnabled()`). Put it in one hook, `useMotion()`, in `packages/ui-native` that returns the durations, or zero and fade-only when reduce motion is on.
