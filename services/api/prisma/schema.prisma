@@ -218,41 +218,41 @@ enum PrescriptionStatus {
 // Identity & accounts
 // ----------------------------------------------------------------------------
 model User {
-  id                  String    @id
-  phone               String    @unique
-  name                String?   @db.VarChar(60)
-  role                Role      @default(customer)
-  hubId               String?
-  language            Language  @default(en)
-  defaultDropPointId  String?
-  isActive            Boolean   @default(true)
-  isPharmacist        Boolean   @default(false)
-  pharmacistRegNo     String?
-  createdAt           DateTime  @default(now()) @db.Timestamptz
-  updatedAt           DateTime  @updatedAt @db.Timestamptz
+  id                 String   @id
+  phone              String   @unique
+  name               String?  @db.VarChar(60)
+  role               Role     @default(customer)
+  hubId              String?
+  language           Language @default(en)
+  defaultDropPointId String?
+  isActive           Boolean  @default(true)
+  isPharmacist       Boolean  @default(false)
+  pharmacistRegNo    String?
+  createdAt          DateTime @default(now()) @db.Timestamptz
+  updatedAt          DateTime @updatedAt @db.Timestamptz
 
-  orders         Order[]
-  refreshTokens  RefreshToken[]
-  addresses      Address[]
+  orders        Order[]
+  refreshTokens RefreshToken[]
+  addresses     Address[]
 
   @@index([hubId])
   @@map("users")
 }
 
 model OtpRequest {
-  id         String    @id
-  phone      String
-  app        OtpApp    @default(customer)
-  otpHash    String
-  attempts   Int       @default(0) @db.SmallInt
-  expiresAt  DateTime  @db.Timestamptz
-  consumedAt DateTime? @db.Timestamptz
+  id          String    @id
+  phone       String
+  app         OtpApp    @default(customer)
+  otpHash     String
+  attempts    Int       @default(0) @db.SmallInt
+  expiresAt   DateTime  @db.Timestamptz
+  consumedAt  DateTime? @db.Timestamptz
   // Set when the SMS provider generates + checks the code (e.g. VerifyNow):
   // the provider's verification id. Null for the local (console/msg91) flow.
   providerRef String?
-  ip         String?
-  userAgent  String?
-  createdAt  DateTime  @default(now()) @db.Timestamptz
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz
 
   @@index([phone, app])
   @@map("otp_requests")
@@ -302,19 +302,19 @@ model Hub {
 }
 
 model DropPoint {
-  id                 String                                @id
-  name               String
-  type               DropPointType
-  location           Unsupported("geography(Point, 4326)")
-  hubId              String
-  hasLocker          Boolean                               @default(false)
-  lockerSlots        Int                                   @default(0)
-  serviceable        Boolean                               @default(true)
+  id                  String                                @id
+  name                String
+  type                DropPointType
+  location            Unsupported("geography(Point, 4326)")
+  hubId               String
+  hasLocker           Boolean                               @default(false)
+  lockerSlots         Int                                   @default(0)
+  serviceable         Boolean                               @default(true)
   unserviceableReason String?
-  openingHours       String?
-  isActive           Boolean                               @default(true)
-  createdAt          DateTime                              @default(now()) @db.Timestamptz
-  updatedAt          DateTime                              @updatedAt @db.Timestamptz
+  openingHours        String?
+  isActive            Boolean                               @default(true)
+  createdAt           DateTime                              @default(now()) @db.Timestamptz
+  updatedAt           DateTime                              @updatedAt @db.Timestamptz
 
   hub    Hub     @relation(fields: [hubId], references: [id])
   orders Order[]
@@ -324,24 +324,24 @@ model DropPoint {
 }
 
 model Drone {
-  id                  String                                 @id
-  name                String
-  hubId               String
-  model               String?
-  status              DroneStatus                            @default(idle)
-  batteryPct          Decimal                                @default(100) @db.Decimal(5, 2)
-  batteryWh           Decimal?                               @db.Decimal
-  maxPayloadG         Int
-  rangeKm             Decimal                                @db.Decimal
-  cruiseSpeedMps      Decimal                                @db.Decimal
-  lastLocation        Unsupported("geography(Point, 4326)")?
-  lastAltM            Decimal?                               @db.Decimal
-  lastSeenAt          DateTime?                              @db.Timestamptz
-  flightsCount        Int                                    @default(0)
-  nextMaintenanceDueAt DateTime?                             @db.Timestamptz
-  health              DroneHealth                            @default(ok)
-  createdAt           DateTime                               @default(now()) @db.Timestamptz
-  updatedAt           DateTime                               @updatedAt @db.Timestamptz
+  id                   String                                 @id
+  name                 String
+  hubId                String
+  model                String?
+  status               DroneStatus                            @default(idle)
+  batteryPct           Decimal                                @default(100) @db.Decimal(5, 2)
+  batteryWh            Decimal?                               @db.Decimal
+  maxPayloadG          Int
+  rangeKm              Decimal                                @db.Decimal
+  cruiseSpeedMps       Decimal                                @db.Decimal
+  lastLocation         Unsupported("geography(Point, 4326)")?
+  lastAltM             Decimal?                               @db.Decimal
+  lastSeenAt           DateTime?                              @db.Timestamptz
+  flightsCount         Int                                    @default(0)
+  nextMaintenanceDueAt DateTime?                              @db.Timestamptz
+  health               DroneHealth                            @default(ok)
+  createdAt            DateTime                               @default(now()) @db.Timestamptz
+  updatedAt            DateTime                               @updatedAt @db.Timestamptz
 
   hub     Hub      @relation(fields: [hubId], references: [id])
   flights Flight[]
@@ -369,15 +369,15 @@ model Rider {
 }
 
 model RiderAssignment {
-  id             String    @id @default(cuid())
-  riderId        String
-  orderId        String
-  sequence       Int
+  id              String    @id @default(cuid())
+  riderId         String
+  orderId         String
+  sequence        Int
   plannedPickupAt DateTime? @db.Timestamptz
-  plannedDropAt  DateTime? @db.Timestamptz
-  actualPickupAt DateTime? @db.Timestamptz
-  actualDropAt   DateTime? @db.Timestamptz
-  planVersion    Int       @default(1)
+  plannedDropAt   DateTime? @db.Timestamptz
+  actualPickupAt  DateTime? @db.Timestamptz
+  actualDropAt    DateTime? @db.Timestamptz
+  planVersion     Int       @default(1)
 
   @@index([riderId])
   @@index([orderId])
@@ -388,12 +388,12 @@ model RiderAssignment {
 // Catalog & inventory
 // ----------------------------------------------------------------------------
 model Category {
-  id      String  @id
-  nameEn  String
-  nameGu  String
-  nameHi  String
-  icon    String?
-  sort    Int     @default(0)
+  id     String  @id
+  nameEn String
+  nameGu String
+  nameHi String
+  icon   String?
+  sort   Int     @default(0)
 
   products Product[]
 
@@ -401,26 +401,26 @@ model Category {
 }
 
 model Product {
-  id               String   @id
-  sku              String   @unique
-  nameEn           String
-  nameGu           String
-  nameHi           String
-  categoryId       String
-  description      String?
-  packSize         String?
-  weightG          Int
-  lengthMm         Int?
-  widthMm          Int?
-  heightMm         Int?
-  pricePaise       Int
-  mrpPaise         Int
-  needsPrescription Boolean @default(false)
-  maxQtyPerOrder   Int      @default(10)
-  imageUrl         String?
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now()) @db.Timestamptz
-  updatedAt        DateTime @updatedAt @db.Timestamptz
+  id                String   @id
+  sku               String   @unique
+  nameEn            String
+  nameGu            String
+  nameHi            String
+  categoryId        String
+  description       String?
+  packSize          String?
+  weightG           Int
+  lengthMm          Int?
+  widthMm           Int?
+  heightMm          Int?
+  pricePaise        Int
+  mrpPaise          Int
+  needsPrescription Boolean  @default(false)
+  maxQtyPerOrder    Int      @default(10)
+  imageUrl          String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now()) @db.Timestamptz
+  updatedAt         DateTime @updatedAt @db.Timestamptz
 
   category   Category    @relation(fields: [categoryId], references: [id])
   inventory  Inventory[]
@@ -434,10 +434,10 @@ model Product {
 model Inventory {
   hubId        String
   productId    String
-  quantity     Int    @default(0)
-  reserved     Int    @default(0)
-  reorderPoint Int    @default(0)
-  safetyStock  Int    @default(0)
+  quantity     Int      @default(0)
+  reserved     Int      @default(0)
+  reorderPoint Int      @default(0)
+  safetyStock  Int      @default(0)
   shelf        String?
   updatedAt    DateTime @updatedAt @db.Timestamptz
 
@@ -449,14 +449,14 @@ model Inventory {
 }
 
 model InventoryMovement {
-  id         BigInt                   @id @default(autoincrement())
-  hubId      String
-  productId  String
-  delta      Int
-  reason     InventoryMovementReason
-  refOrderId String?
+  id          BigInt                  @id @default(autoincrement())
+  hubId       String
+  productId   String
+  delta       Int
+  reason      InventoryMovementReason
+  refOrderId  String?
   actorUserId String?
-  createdAt  DateTime                 @default(now()) @db.Timestamptz
+  createdAt   DateTime                @default(now()) @db.Timestamptz
 
   @@index([hubId, productId])
   @@map("inventory_movements")
@@ -478,51 +478,51 @@ model InventoryBatch {
 // Orders
 // ----------------------------------------------------------------------------
 model Order {
-  id                String         @id
-  userId            String
-  hubId             String
-  dropPointId       String
-  status            OrderStatus    @default(placed)
-  priority          Boolean        @default(false)
-  subtotalPaise     Int            @default(0)
-  deliveryFeePaise  Int            @default(0)
-  priorityFeePaise  Int            @default(0)
-  totalPaise        Int            @default(0)
-  totalWeightG      Int            @default(0)
-  paymentMethod     PaymentMethod  @default(demo)
-  paymentStatus     PaymentStatus  @default(pending)
+  id                 String        @id
+  userId             String
+  hubId              String
+  dropPointId        String
+  status             OrderStatus   @default(placed)
+  priority           Boolean       @default(false)
+  subtotalPaise      Int           @default(0)
+  deliveryFeePaise   Int           @default(0)
+  priorityFeePaise   Int           @default(0)
+  totalPaise         Int           @default(0)
+  totalWeightG       Int           @default(0)
+  paymentMethod      PaymentMethod @default(demo)
+  paymentStatus      PaymentStatus @default(pending)
   prescriptionFileId String?
-  otpHash           String?
-  otpAttempts       Int            @default(0)
-  otpLockedUntil    DateTime?      @db.Timestamptz
-  lockerSlot        String?
-  notes             String?
-  idempotencyKey    String?
-  holdReason        String?
-  cancelReason      String?
+  otpHash            String?
+  otpAttempts        Int           @default(0)
+  otpLockedUntil     DateTime?     @db.Timestamptz
+  lockerSlot         String?
+  notes              String?
+  idempotencyKey     String?
+  holdReason         String?
+  cancelReason       String?
   // Dispatch / ETA / risk (populated in later sprints).
-  mode              DeliveryMode?
-  modeReason        String?
-  promiseP50Min     Int?
-  promiseP10Min     Int?
-  promiseP90Min     Int?
-  promiseBy         DateTime?      @db.Timestamptz
-  etaSource         EtaSource?
-  riskScore         Float?
-  riskLevel         RiskLevel?
-  riskReasons       String[]
-  addressId         String?
-  createdAt         DateTime       @default(now()) @db.Timestamptz
-  updatedAt         DateTime       @updatedAt @db.Timestamptz
-  acceptedAt        DateTime?      @db.Timestamptz
-  loadedAt          DateTime?      @db.Timestamptz
-  arrivedAt         DateTime?      @db.Timestamptz
-  deliveredAt       DateTime?      @db.Timestamptz
-  cancelledAt       DateTime?      @db.Timestamptz
+  mode               DeliveryMode?
+  modeReason         String?
+  promiseP50Min      Int?
+  promiseP10Min      Int?
+  promiseP90Min      Int?
+  promiseBy          DateTime?     @db.Timestamptz
+  etaSource          EtaSource?
+  riskScore          Float?
+  riskLevel          RiskLevel?
+  riskReasons        String[]
+  addressId          String?
+  createdAt          DateTime      @default(now()) @db.Timestamptz
+  updatedAt          DateTime      @updatedAt @db.Timestamptz
+  acceptedAt         DateTime?     @db.Timestamptz
+  loadedAt           DateTime?     @db.Timestamptz
+  arrivedAt          DateTime?     @db.Timestamptz
+  deliveredAt        DateTime?     @db.Timestamptz
+  cancelledAt        DateTime?     @db.Timestamptz
 
-  user      User        @relation(fields: [userId], references: [id])
-  hub       Hub         @relation(fields: [hubId], references: [id])
-  dropPoint DropPoint   @relation(fields: [dropPointId], references: [id])
+  user      User           @relation(fields: [userId], references: [id])
+  hub       Hub            @relation(fields: [hubId], references: [id])
+  dropPoint DropPoint      @relation(fields: [dropPointId], references: [id])
   items     OrderItem[]
   events    OrderEvent[]
   rating    Rating?
@@ -536,12 +536,12 @@ model Order {
 }
 
 model OrderItem {
-  id            String @id @default(cuid())
-  orderId       String
-  productId     String
-  qty           Int
+  id             String @id @default(cuid())
+  orderId        String
+  productId      String
+  qty            Int
   unitPricePaise Int
-  weightG       Int
+  weightG        Int
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id])
@@ -578,9 +578,9 @@ model OrderLegTimes {
 }
 
 model Rating {
-  orderId String   @id
-  stars   Int      @db.SmallInt
-  comment String?
+  orderId   String   @id
+  stars     Int      @db.SmallInt
+  comment   String?
   createdAt DateTime @default(now()) @db.Timestamptz
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -592,22 +592,22 @@ model Rating {
 // Flights, telemetry, airspace, weather, holds
 // ----------------------------------------------------------------------------
 model Flight {
-  id              String                                      @id
-  orderId         String
-  droneId         String
-  route           Unsupported("geography(LineString, 4326)")?
-  returnRoute     Unsupported("geography(LineString, 4326)")?
-  distanceKm      Decimal?                                    @db.Decimal
+  id               String                                      @id
+  orderId          String
+  droneId          String
+  route            Unsupported("geography(LineString, 4326)")?
+  returnRoute      Unsupported("geography(LineString, 4326)")?
+  distanceKm       Decimal?                                    @db.Decimal
   plannedDurationS Int?
-  cruiseAltM      Decimal?                                    @db.Decimal
-  status          FlightStatus                                @default(planned)
-  phase           String?
-  startedAt       DateTime?                                   @db.Timestamptz
-  deliveredAt     DateTime?                                   @db.Timestamptz
-  endedAt         DateTime?                                   @db.Timestamptz
-  energyUsedWh    Decimal?                                    @db.Decimal
-  abortReason     String?
-  createdAt       DateTime                                    @default(now()) @db.Timestamptz
+  cruiseAltM       Decimal?                                    @db.Decimal
+  status           FlightStatus                                @default(planned)
+  phase            String?
+  startedAt        DateTime?                                   @db.Timestamptz
+  deliveredAt      DateTime?                                   @db.Timestamptz
+  endedAt          DateTime?                                   @db.Timestamptz
+  energyUsedWh     Decimal?                                    @db.Decimal
+  abortReason      String?
+  createdAt        DateTime                                    @default(now()) @db.Timestamptz
 
   drone Drone @relation(fields: [droneId], references: [id])
 
@@ -633,31 +633,31 @@ model Telemetry {
 }
 
 model AirspaceZone {
-  id        String                                          @id
-  name      String
-  zoneType  ZoneType
-  geometry  Unsupported("geography(MultiPolygon, 4326)")
-  maxAltM   Decimal?                                        @db.Decimal
-  activeFrom DateTime?                                      @db.Timestamptz
-  activeTo  DateTime?                                       @db.Timestamptz
-  source    String?
-  isSeed    Boolean                                         @default(false)
-  note      String?
-  createdBy String?
-  createdAt DateTime                                        @default(now()) @db.Timestamptz
+  id         String                                       @id
+  name       String
+  zoneType   ZoneType
+  geometry   Unsupported("geography(MultiPolygon, 4326)")
+  maxAltM    Decimal?                                     @db.Decimal
+  activeFrom DateTime?                                    @db.Timestamptz
+  activeTo   DateTime?                                    @db.Timestamptz
+  source     String?
+  isSeed     Boolean                                      @default(false)
+  note       String?
+  createdBy  String?
+  createdAt  DateTime                                     @default(now()) @db.Timestamptz
 
   @@map("airspace_zones")
 }
 
 model WeatherObservation {
-  id          BigInt   @id @default(autoincrement())
-  observedAt  DateTime @db.Timestamptz
-  tempC       Float?
-  windMps     Float?
-  gustMps     Float?
-  rainMmH     Float?
+  id           BigInt   @id @default(autoincrement())
+  observedAt   DateTime @db.Timestamptz
+  tempC        Float?
+  windMps      Float?
+  gustMps      Float?
+  rainMmH      Float?
   visibilityKm Float?
-  source      String?
+  source       String?
 
   @@index([observedAt])
   @@map("weather_observations")
@@ -692,30 +692,30 @@ model Setting {
 }
 
 model Payment {
-  id                     String   @id @default(cuid())
-  orderId                String
-  provider               String   @default("stripe")
+  id                      String   @id @default(cuid())
+  orderId                 String
+  provider                String   @default("stripe")
   providerPaymentIntentId String?
-  providerChargeId       String?
-  amountPaise            Int
-  currency               String   @default("inr")
-  status                 String
-  raw                    Json?
-  eventId                String?  @unique
-  createdAt              DateTime @default(now()) @db.Timestamptz
+  providerChargeId        String?
+  amountPaise             Int
+  currency                String   @default("inr")
+  status                  String
+  raw                     Json?
+  eventId                 String?  @unique
+  createdAt               DateTime @default(now()) @db.Timestamptz
 
   @@index([orderId])
   @@map("payments")
 }
 
 model Upload {
-  id        String   @id
-  userId    String
-  kind      String
+  id         String   @id
+  userId     String
+  kind       String
   storageKey String
-  mime      String?
-  sizeBytes Int?
-  createdAt DateTime @default(now()) @db.Timestamptz
+  mime       String?
+  sizeBytes  Int?
+  createdAt  DateTime @default(now()) @db.Timestamptz
 
   @@index([userId])
   @@map("uploads")
@@ -782,14 +782,14 @@ model Address {
 }
 
 model MedicineMaster {
-  id              String            @id @default(cuid())
+  id              String           @id @default(cuid())
   productId       String?
   brand           String?
   salt            String?
   strength        String?
   form            String?
-  schedule        MedicineSchedule  @default(otc)
-  isJanAushadhi   Boolean           @default(false)
+  schedule        MedicineSchedule @default(otc)
+  isJanAushadhi   Boolean          @default(false)
   jaDrugCode      String?
   mrpPaisePerUnit Int?
 
@@ -798,17 +798,17 @@ model MedicineMaster {
 }
 
 model Prescription {
-  id               String             @id
-  userId           String
-  fileId           String?
-  orderId          String?
-  status           PrescriptionStatus @default(uploaded)
-  parse            Json?
-  reviewedBy       String?
-  pharmacistRegNo  String?
-  reviewedAt       DateTime?          @db.Timestamptz
-  note             String?
-  createdAt        DateTime           @default(now()) @db.Timestamptz
+  id              String             @id
+  userId          String
+  fileId          String?
+  orderId         String?
+  status          PrescriptionStatus @default(uploaded)
+  parse           Json?
+  reviewedBy      String?
+  pharmacistRegNo String?
+  reviewedAt      DateTime?          @db.Timestamptz
+  note            String?
+  createdAt       DateTime           @default(now()) @db.Timestamptz
 
   items PrescriptionItem[]
 
@@ -817,15 +817,15 @@ model Prescription {
 }
 
 model PrescriptionItem {
-  id                    String  @id @default(cuid())
-  prescriptionId        String
-  lineNo                Int
-  rawText               String?
-  productId             String?
-  qty                   Int?
-  confidence            Float?
-  genericOffered        Boolean @default(false)
-  genericProductId      String?
+  id                      String   @id @default(cuid())
+  prescriptionId          String
+  lineNo                  Int
+  rawText                 String?
+  productId               String?
+  qty                     Int?
+  confidence              Float?
+  genericOffered          Boolean  @default(false)
+  genericProductId        String?
   customerAcceptedGeneric Boolean?
 
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
@@ -838,15 +838,15 @@ model PrescriptionItem {
 // ML outputs & assistant
 // ----------------------------------------------------------------------------
 model DemandForecast {
-  id          BigInt        @id @default(autoincrement())
-  scope       ForecastScope
-  hubId       String?
-  tsHour      DateTime      @db.Timestamptz
-  predicted   Float
-  lower       Float?
-  upper       Float?
+  id           BigInt        @id @default(autoincrement())
+  scope        ForecastScope
+  hubId        String?
+  tsHour       DateTime      @db.Timestamptz
+  predicted    Float
+  lower        Float?
+  upper        Float?
   modelVersion String?
-  generatedAt DateTime      @default(now()) @db.Timestamptz
+  generatedAt  DateTime      @default(now()) @db.Timestamptz
 
   @@index([scope, hubId, tsHour])
   @@map("demand_forecast")
@@ -867,41 +867,41 @@ model HotspotCell {
 }
 
 model HotspotCluster {
-  id          BigInt                                 @id @default(autoincrement())
+  id          BigInt                                @id @default(autoincrement())
   center      Unsupported("geography(Point, 4326)")
   radiusM     Int
   orders      Int
-  generatedAt DateTime                               @default(now()) @db.Timestamptz
+  generatedAt DateTime                              @default(now()) @db.Timestamptz
 
   @@map("hotspot_clusters")
 }
 
 model StockForecast {
-  id              BigInt    @id @default(autoincrement())
-  hubId           String
-  productId       String
-  forecastDate    DateTime  @db.Date
-  forecast7d      Float?
-  safetyStock     Int?
-  reorderPoint    Int?
+  id               BigInt    @id @default(autoincrement())
+  hubId            String
+  productId        String
+  forecastDate     DateTime  @db.Date
+  forecast7d       Float?
+  safetyStock      Int?
+  reorderPoint     Int?
   suggestedRestock Int?
-  daysOfCover     Float?
-  risk            StockRisk @default(ok)
-  modelVersion    String?
-  generatedAt     DateTime  @default(now()) @db.Timestamptz
+  daysOfCover      Float?
+  risk             StockRisk @default(ok)
+  modelVersion     String?
+  generatedAt      DateTime  @default(now()) @db.Timestamptz
 
   @@index([hubId, productId])
   @@map("stock_forecast")
 }
 
 model MlRun {
-  id          BigInt    @id @default(autoincrement())
-  job         MlJob
+  id           BigInt    @id @default(autoincrement())
+  job          MlJob
   modelVersion String?
-  metrics     Json?
-  status      String?
-  startedAt   DateTime? @db.Timestamptz
-  finishedAt  DateTime? @db.Timestamptz
+  metrics      Json?
+  status       String?
+  startedAt    DateTime? @db.Timestamptz
+  finishedAt   DateTime? @db.Timestamptz
 
   @@map("ml_runs")
 }
@@ -939,4 +939,194 @@ model DailySummary {
   generatedAt DateTime @default(now()) @db.Timestamptz
 
   @@map("daily_summaries")
+}
+
+// ----------------------------------------------------------------------------
+// Reference data (SkyDrop data-gap packages, 2026-12-17): real open-data tables
+// for Halifax (ref_hx_*) and Ahmedabad (ref_amd_*), loaded by
+// prisma/importReference.ts from git-ignored data/raw CSVs. Synthetic training
+// sets stay as CSVs (ML only) and are NOT imported here. lat/lon kept as doubles
+// (the source packages' own choice); add a geography column in a later migration
+// if a query needs spatial indexing. source_kind is preserved on every row so
+// real vs synthetic/proxy provenance is never lost.
+// ----------------------------------------------------------------------------
+
+model RefHxMedicineProduct {
+  drugCode                  BigInt    @id @map("drug_code")
+  din                       String    @unique
+  brandName                 String?   @map("brand_name")
+  descriptor                String?
+  className                 String?   @map("class_name")
+  numberOfActiveIngredients Int?      @map("number_of_active_ingredients")
+  companyName               String?   @map("company_name")
+  lastUpdateDate            DateTime? @map("last_update_date") @db.Date
+  sourceKind                String?   @map("source_kind")
+
+  @@map("ref_hx_medicine_products")
+}
+
+model RefHxMedicineIngredient {
+  id                    Int     @id @default(autoincrement())
+  drugCode              BigInt? @map("drug_code")
+  din                   String?
+  ingredientName        String? @map("ingredient_name")
+  strength              String?
+  strengthUnit          String? @map("strength_unit")
+  dosageUnit            String? @map("dosage_unit")
+  dosageValue           String? @map("dosage_value")
+  pharmaceuticalForm    String? @map("pharmaceutical_form")
+  routeOfAdministration String? @map("route_of_administration")
+  source                String?
+  sourceKind            String? @map("source_kind")
+
+  @@index([drugCode])
+  @@map("ref_hx_medicine_ingredients")
+}
+
+model RefHxWeatherHourly {
+  stationName         String?   @map("station_name")
+  climateIdentifier   String    @map("climate_identifier")
+  eventTsUtc          DateTime  @map("event_ts_utc") @db.Timestamptz
+  localDate           DateTime? @map("local_date")
+  tempC               Float?    @map("temp_c")
+  dewPointC           Float?    @map("dew_point_c")
+  relativeHumidityPct Float?    @map("relative_humidity_pct")
+  precipMm            Float?    @map("precip_mm")
+  stationPressureKpa  Float?    @map("station_pressure_kpa")
+  visibilityKm        Float?    @map("visibility_km")
+  weatherDesc         String?   @map("weather_desc")
+  windDirectionDeg    Float?    @map("wind_direction_deg")
+  windSpeedMps        Float?    @map("wind_speed_mps")
+  latDeg              Float?    @map("lat_deg")
+  lonDeg              Float?    @map("lon_deg")
+  sourceKind          String?   @map("source_kind")
+
+  @@id([climateIdentifier, eventTsUtc])
+  @@map("ref_hx_weather_hourly")
+}
+
+model RefHxCivicAddress {
+  civId       BigInt  @id @map("civ_id")
+  civicNumber Int?    @map("civic_number")
+  civicAlpha  String? @map("civic_alpha")
+  unitNum     String? @map("unit_num")
+  streetName  String? @map("street_name")
+  community   String?
+  postalCode  String? @map("postal_code")
+  district    String?
+  pid         String?
+  latDeg      Float?  @map("lat_deg")
+  lonDeg      Float?  @map("lon_deg")
+  sourceKind  String? @map("source_kind")
+
+  @@index([community])
+  @@map("ref_hx_civic_addresses")
+}
+
+model RefAmdPincode {
+  id           Int     @id @default(autoincrement())
+  circleName   String? @map("circle_name")
+  regionName   String? @map("region_name")
+  divisionName String? @map("division_name")
+  officeName   String? @map("office_name")
+  pincode      String?
+  officeType   String? @map("office_type")
+  delivery     String?
+  district     String?
+  stateName    String? @map("state_name")
+  latitude     Float?
+  longitude    Float?
+  sourceKind   String? @map("source_kind")
+
+  @@index([pincode])
+  @@map("ref_amd_pincodes")
+}
+
+model RefAmdPoi {
+  id         Int     @id @default(autoincrement())
+  osmId      String? @map("osm_id")
+  osmType    String? @map("osm_type")
+  category   String?
+  name       String?
+  latDeg     Float?  @map("lat_deg")
+  lonDeg     Float?  @map("lon_deg")
+  sourceKind String? @map("source_kind")
+
+  @@index([category])
+  @@map("ref_amd_pois")
+}
+
+model RefAmdBuilding {
+  id          Int     @id @default(autoincrement())
+  osmId       String? @map("osm_id")
+  building    String?
+  levels      String?
+  centroidLat Float?  @map("centroid_lat")
+  centroidLon Float?  @map("centroid_lon")
+  sourceKind  String? @map("source_kind")
+
+  @@map("ref_amd_buildings_core")
+}
+
+model RefAmdRoad {
+  id         Int     @id @default(autoincrement())
+  osmId      String? @map("osm_id")
+  highway    String?
+  name       String?
+  fromLat    Float?  @map("from_lat")
+  fromLon    Float?  @map("from_lon")
+  toLat      Float?  @map("to_lat")
+  toLon      Float?  @map("to_lon")
+  points     String?
+  sourceKind String? @map("source_kind")
+
+  @@index([highway])
+  @@map("ref_amd_roads_core")
+}
+
+model RefAmdWeatherHourly {
+  id             Int      @id @default(autoincrement())
+  timestampLocal DateTime @map("timestamp_local")
+  tempC          Float?   @map("temp_c")
+  humidityPct    Float?   @map("humidity_pct")
+  precipMm       Float?   @map("precip_mm")
+  windSpeedKmh   Float?   @map("wind_speed_kmh")
+  windDirDeg     Float?   @map("wind_dir_deg")
+  sourceKind     String?  @map("source_kind")
+
+  @@index([timestampLocal])
+  @@map("ref_amd_weather_hourly")
+}
+
+model RefAmdJanAushadhiProduct {
+  id          Int     @id @default(autoincrement())
+  drugCode    String? @map("drug_code")
+  genericName String? @map("generic_name")
+  pack        String?
+  mrpInr      String? @map("mrp_inr")
+  sourceKind  String? @map("source_kind")
+
+  @@index([drugCode])
+  @@map("ref_amd_jan_aushadhi_products")
+}
+
+model RefAmdMonsoonHeatDaily {
+  date       DateTime @id @db.Date
+  rainMm     Float?   @map("rain_mm")
+  tmaxC      Float?   @map("tmax_c")
+  label      String?
+  sourceKind String?  @map("source_kind")
+
+  @@map("ref_amd_monsoon_heat_daily")
+}
+
+model RefAmdHubCandidate {
+  id         Int     @id @default(autoincrement())
+  cell       String?
+  poiCount   Int?    @map("poi_count")
+  lat        Float?
+  lon        Float?
+  sourceKind String? @map("source_kind")
+
+  @@map("ref_amd_hub_candidates")
 }
