@@ -236,6 +236,53 @@ async function loadOrders(staging = false) {
   console.log(`  ${orderRows.length} orders, ${itemRows.length} order items (status delivered)`);
 }
 
+// S6-DA-01: fixed demo extras baked into the demo dump — 3 named customers,
+// their addresses, one prescription history for Meena, and 2 visible stock-out
+// risks. Deterministic; runs only on the demo-reset path (after loadStatic, so
+// it survives the users truncate). OTP 123456 for these is enabled by demo mode
+// (S6-BE-01), not here.
+const DEMO_HUB = 'hub_navrangpura';
+const DEMO_CUSTOMERS = [
+  { id: 'usr_demo_meena', phone: '+919876500001', name: 'Meena', role: 'customer' as const },
+  { id: 'usr_demo_arjun', phone: '+919876500002', name: 'Arjun', role: 'customer' as const },
+  { id: 'usr_demo_riya', phone: '+919876500003', name: 'Riya', role: 'customer' as const },
+];
+async function loadDemoExtras() {
+  await prisma.user.createMany({ data: DEMO_CUSTOMERS, skipDuplicates: true });
+
+  // Meena: Home in Satellite; Arjun: Work in Prahlad Nagar; Riya: no address.
+  const addresses = [
+    { id: 'adr_demo_meena_home', userId: 'usr_demo_meena', label: 'Home', text: 'A-704, Sangath Flats, nr. Jodhpur Cross Roads, Satellite, Ahmedabad 380015', lng: 72.5120, lat: 23.0300 },
+    { id: 'adr_demo_arjun_work', userId: 'usr_demo_arjun', label: 'Work', text: '3rd Floor, Sapath Hexa, Prahlad Nagar, Ahmedabad 380015', lng: 72.5030, lat: 23.0100 },
+  ];
+  for (const a of addresses) {
+    await prisma.$executeRaw`
+      INSERT INTO addresses (id, "userId", label, text, pin, "mismatchFlag", "createdAt")
+      VALUES (${a.id}, ${a.userId}, ${a.label}, ${a.text},
+              ST_GeogFromText(${`SRID=4326;POINT(${a.lng} ${a.lat})`}), false, now())`;
+  }
+
+  // Meena's prescription history: one approved prescription with a generic offered.
+  await prisma.prescription.create({
+    data: {
+      id: 'rx_demo_meena_1', userId: 'usr_demo_meena', status: 'approved',
+      reviewedBy: 'usr_hubstaff', pharmacistRegNo: 'GJ-PH-0001',
+      reviewedAt: new Date('2027-01-05T10:00:00Z'), createdAt: new Date('2027-01-05T09:30:00Z'),
+      note: 'Simulated prescription history.',
+      items: { create: [{ lineNo: 1, rawText: 'Paracetamol 500mg x10', productId: prd('SKD0001'), qty: 1, confidence: 0.98, genericOffered: true }] },
+    },
+  });
+
+  // 2 visible stock-out risks at the demo hub (on-hand below reorder point).
+  for (const [sku, qty] of [['SKD0001', 6], ['SKD0002', 3]] as const) {
+    await prisma.inventory.updateMany({
+      where: { hubId: DEMO_HUB, productId: prd(sku) },
+      data: { quantity: qty },
+    });
+  }
+  console.log(`  demo extras: ${DEMO_CUSTOMERS.length} customers, ${addresses.length} addresses, 1 prescription, 2 stock-out risks`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const staging = args.includes('--staging');
@@ -262,6 +309,7 @@ async function main() {
   if (staging) console.log('Staging seed: no demo accounts, orders flagged simulated.');
   if (mode === 'static' || mode === 'all') await loadStatic(staging);
   if (mode === 'orders' || mode === 'all') await loadOrders(staging);
+  if (args.includes('--demo-reset')) await loadDemoExtras();
   const count = await prisma.order.count();
   console.log(`Done. orders in db: ${count}`);
 }

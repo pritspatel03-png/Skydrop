@@ -82,3 +82,6 @@ tools/visual/report/
 
 # graphify knowledge graph output
 graphify-out/
+
+# S6-DA-01 demo dump (rebuild with make demo-build-dump)
+data/demo/

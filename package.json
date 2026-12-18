@@ -18,6 +18,8 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "demo:reset": "node scripts/demo/reset.mjs",
+    "demo:build-dump": "bash scripts/demo/build-dump.sh",
+    "demo:verify": "node scripts/demo/verify-reset.mjs",
     "demo:order-stream": "tsx scripts/demo/order-stream.ts",
     "demo:scenario": "tsx scripts/demo/scenario.ts",
     "demo:weather": "tsx scripts/demo/weather.ts",

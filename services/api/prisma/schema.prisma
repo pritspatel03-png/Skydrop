@@ -941,6 +941,17 @@ model DailySummary {
   @@map("daily_summaries")
 }
 
+// Demo dataset version stamp (S6-DA-01). One row per key; data_version is shown
+// on the dashboard and in docs/metrics.md so every pitch number is traceable to
+// a fixed, rebuildable demo build.
+model Meta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now()) @db.Timestamptz
+
+  @@map("meta")
+}
+
 // ----------------------------------------------------------------------------
 // Reference data (SkyDrop data-gap packages, 2026-12-17): real open-data tables
 // for Halifax (ref_hx_*) and Ahmedabad (ref_amd_*), loaded by

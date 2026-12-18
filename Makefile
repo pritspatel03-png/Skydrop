@@ -1,6 +1,6 @@
 # SkyDrop dev targets. Windows without `make`: run the command shown under each target.
 
-.PHONY: up down logs migrate seed test demo-reset osrm-build
+.PHONY: up down logs migrate seed test demo-build-dump demo-reset demo-verify osrm-build
 
 up:            ## docker compose up -d --build
 	docker compose up -d --build
@@ -20,8 +20,14 @@ seed:
 test:          ## npm test across workspaces + python tests
 	npm test --workspaces --if-present
 
-demo-reset:
+demo-build-dump: ## bash scripts/demo/build-dump.sh (rebuild the fixed demo dump)
+	npm run demo:build-dump
+
+demo-reset:    ## restore skydrop_demo from the fixed dump (fast, < 60s)
 	npm run demo:reset
+
+demo-verify:   ## reset twice and check timing + identical insights
+	npm run demo:verify
 
 osrm-build:    ## bash data/scripts/osrm_prepare.sh (build Ahmedabad routing graph)
 	bash data/scripts/osrm_prepare.sh
