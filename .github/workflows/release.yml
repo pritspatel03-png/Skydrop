@@ -25,7 +25,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [[ -z "$BEFORE" ]] || ! git diff --quiet "$BEFORE" HEAD -- apps/customer_app apps/hub_app packages package.json package-lock.json .github/workflows/release.yml; then
+          if [[ -z "$BEFORE" ]] || ! git diff --quiet "$BEFORE" HEAD -- apps/customer_app apps/hub_app packages package.json package-lock.json deploy/android.sh .github/workflows/release.yml; then
             echo "android=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Deploy and check the exact main revision
@@ -92,6 +92,8 @@ jobs:
         app: [customer_app, hub_app]
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -101,6 +103,4 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: |
-          : "${EXPO_TOKEN:?Set EXPO_TOKEN in GitHub Actions secrets}"
-          npx --yes eas-cli@18.4.0 build --platform android --profile staging --non-interactive --wait
+        run: bash ../../deploy/android.sh
