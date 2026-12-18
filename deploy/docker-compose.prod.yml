@@ -19,8 +19,6 @@ services:
       - "443:443"
     env_file: .env.prod
     volumes:
-      - rx_data:/home/node/.skydrop/rx
-    volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
@@ -36,6 +34,8 @@ services:
       dockerfile: services/api/Dockerfile.prod
     restart: unless-stopped
     env_file: .env.prod
+    volumes:
+      - rx_data:/home/node/.skydrop/rx
     depends_on:
       redis:
         condition: service_healthy
