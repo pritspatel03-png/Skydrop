@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 // S3-UI-01 DroneCard + HubLoginLayout.
-import { useWindowDimensions, Pressable, Text, View, type ViewProps } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Keyboard, useWindowDimensions, Pressable, Text, View, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { theme, Logo } from '@skydrop/ui-native';
@@ -43,10 +44,16 @@ export function DroneCard({ name, bay, batteryPct, state }: { name: string; bay:
 export function HubLoginLayout({ slogan, subtitle, children }: { slogan: string; subtitle: string; children: ViewProps['children'] }) {
   const { width, height } = useWindowDimensions();
   const wide = width >= 900 && width > height;
-  const compact = height < 660;
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  const compact = typing || height < 660;
   return (
-    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: h.ink }}>
-      <SafeAreaView edges={['top', 'left']} style={wide ? { width: '35.18%', paddingHorizontal: 40, paddingBottom: 48 } : { paddingHorizontal: 20, paddingBottom: compact ? 8 : 22 }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: h.ink }}>
+      <SafeAreaView edges={['top', 'left', ...(wide ? ['bottom' as const] : [])]} style={wide ? { width: '35.18%', paddingHorizontal: 40, paddingBottom: 22 } : { paddingHorizontal: 20, paddingBottom: compact ? 8 : 22 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: wide ? 24 : 4 }}>
           <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: h.marigold, alignItems: 'center', justifyContent: 'center' }}>
             <Logo variant="mark" tone="mono-ink" size={26} />
@@ -60,8 +67,8 @@ export function HubLoginLayout({ slogan, subtitle, children }: { slogan: string;
         </Text>
       </SafeAreaView>
       <SafeAreaView edges={wide ? ['top','right','bottom'] : ['left','right','bottom']} style={{ flex: 1, backgroundColor: h.bgScreen }}>
-        <View style={{ flex: 1, width: '100%', alignSelf: 'center', paddingHorizontal: wide ? 72 : 16, paddingTop: wide ? 40 : 12, paddingBottom: wide ? 32 : 0 }}>{children}</View>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: wide ? 72 : 16, paddingTop: wide ? 40 : 12, paddingBottom: wide ? 32 : 0 }}>{children}</ScrollView>
       </SafeAreaView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

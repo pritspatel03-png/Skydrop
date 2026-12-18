@@ -1,3 +1,4 @@
+import { preview } from '../../../visual/seed';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -6,7 +7,7 @@ import { theme, haptics, DroneLoader } from '@skydrop/ui-native';
 import { ApiError, parseKg, kgToG, weightStatus } from '@skydrop/shared';
 import {
   HubButton, HubAlert, HubEmptyState, PickRow, PackProgress,
-  WeightField, NumPad, CenterDialog, WeightOkChip, HubTabBar, HubScreenTopBar, type HubTab,
+  WeightField, NumPad, CenterDialog, WeightOkChip, HubTabBar, useHubLayout, HubScreenTopBar, type HubTab,
 } from '../../../components/hub';
 import { apiBaseUrl } from '../../../lib/api';
 import { getPickList, packHubOrder, rejectHubOrder, shortOrderId } from '../../../lib/hubOrders';
@@ -16,8 +17,9 @@ const h = theme.hub;
 
 // S3-FE-02: pick the items, confirm weight within tolerance, mark packed.
 export default function Pack() {
+  const layout = useHubLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const orderId = id ?? '';
+  const orderId = preview() ? 'ord_2417' : (id ?? '');
   const router = useRouter();
   const qc = useQueryClient();
   const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
@@ -25,8 +27,8 @@ export default function Pack() {
   const query = useQuery({ queryKey: ['pick-list', orderId], queryFn: () => getPickList(orderId), enabled: !!orderId });
   const data = query.data;
 
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [weight, setWeight] = useState('');
+  const [picked, setPicked] = useState<Set<string>>(new Set(preview('HM-04--too-heavy','S3x-05') ? ['para','ors'] : preview() ? ['para'] : []));
+  const [weight, setWeight] = useState(preview('HM-04--too-heavy','S3x-05') ? '1.80' : '');
   const [viewRx, setViewRx] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -129,7 +131,7 @@ export default function Pack() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+    <View style={layout.page}>
       <HubScreenTopBar
         title={`Pack ${shortId}`}
         sub={data ? `Target ${(expectedG / 1000).toFixed(2)} kg · ±${toleranceG} g` : 'Pick, weigh, hand over'}

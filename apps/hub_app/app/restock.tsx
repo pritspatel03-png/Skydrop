@@ -1,8 +1,9 @@
+import { preview } from '../visual/seed';
 import { useState } from 'react';
 import { ScrollView, Text, View, Pressable } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { theme, haptics, SlideBanner } from '@skydrop/ui-native';
-import { HubButton, HubTabBar, HubScreenTopBar, type HubTab } from '../components/hub';
+import { HubButton, HubTabBar, useHubLayout, HubScreenTopBar, type HubTab } from '../components/hub';
 import { useHubStore } from '../lib/store';
 
 const h = theme.hub;
@@ -15,7 +16,7 @@ const SUGGESTED: Line[] = [
   { id: 'prd_cet', name: 'Cetirizine 10 mg', by: 'by Wed', note: 'Needs ~35 in 7 days · lasts 2.8 days', qty: 30 },
 ];
 
-type Status = 'submitted' | 'approved' | 'received';
+type Status = 'submitted' | 'approved' | 'received' | 'cancelled';
 interface Request { id: string; status: Status; when: string; who: string; items: string; added?: string }
 const REQUESTS: Request[] = [
   { id: 'RR-0042', status: 'submitted', when: 'Today 10:36', who: 'Priya', items: 'Paracetamol 60 · ORS 45 · Cetirizine 30' },
@@ -23,21 +24,53 @@ const REQUESTS: Request[] = [
   { id: 'RR-0035', status: 'received', when: 'Mon 11:02', who: 'Rakesh', items: 'Insulin pen needles 20', added: '+20 added' },
 ];
 const BADGE: Record<Status, { label: string; fg: string; bg: string }> = {
+  cancelled: { label: 'Cancelled', fg: h.slate, bg: h.bgSand },
   submitted: { label: 'Submitted', fg: h.skyStrong, bg: h.skyTint },
   approved: { label: 'Approved', fg: h.droneText, bg: h.droneTint },
   received: { label: 'Received', fg: h.leaf, bg: h.leafTint },
 };
 
 export default function Restock() {
-  const router = useRouter();
-  const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
-  const [tab, setTab] = useState<'new' | 'list'>('new');
-  const [qty, setQty] = useState<Record<string, number>>(Object.fromEntries(SUGGESTED.map((l) => [l.id, l.qty])));
-  const [sentId, setSentId] = useState<string | null>(null);
+  const params = useLocalSearchParams<{ tab?: string; ids?: string }>();
+  if (preview('HM-07--requests','S4x-04')) return <RestockForm tab="list" />;
+  return <RestockForm key={JSON.stringify([params.tab, params.ids])} {...params} />;
+}
 
-  const lines = SUGGESTED.map((l) => ({ ...l, qty: qty[l.id] }));
+function RestockForm({ tab: initialTab, ids }: { tab?: string; ids?: string }) {
+  const layout = useHubLayout();
+  const router = useRouter();
+  const selected = ids?.split(',');
+  const available = selected ? [...SUGGESTED,
+    { id: 'prd_ins', name: 'Insulin pen needles', by: 'by Thu', note: 'Lasts 4.3 days', qty: 10 },
+    { id: 'prd_amlo', name: 'Amlodipine 5 mg (generic)', by: '', note: 'Lasts 13 days', qty: 0 },
+    { id: 'prd_strip', name: 'Glucometer strips × 25', by: '', note: 'Lasts 17 days', qty: 0 },
+  ].filter((line) => selected.includes(line.id)) : SUGGESTED;
+  const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
+  const [tab, setTab] = useState<'new' | 'list'>(initialTab === 'list' ? 'list' : 'new');
+  const [qty, setQty] = useState<Record<string, number>>(Object.fromEntries(available.map((l) => [l.id, l.qty])));
+  const [notice, setNotice] = useState('');
+  const [requests, setRequests] = useState(REQUESTS);
+  const staffName = useHubStore(s => s.user?.name) ?? 'Staff';
+
+  const lines = available.map((l) => ({ ...l, qty: qty[l.id] }));
   const totalUnits = lines.reduce((s, l) => s + l.qty, 0);
   const bump = (id: string, d: number) => { haptics.light(); setQty((q) => ({ ...q, [id]: Math.max(0, (q[id] ?? 0) + d) })); };
+
+  const submit = () => {
+    if (!totalUnits) return;
+    const id = 'RR-' + String(43 + requests.length - REQUESTS.length).padStart(4, '0');
+    const items = lines.filter(line => line.qty > 0).map(line => line.name + ' × ' + line.qty).join(' · ');
+    setRequests(current => [{id, items, when: 'Just now', who: staffName, status: 'submitted'}, ...current]);
+    setNotice(id + ' submitted · Simulated');
+    setTab('list');
+    haptics.success();
+  };
+
+  const updateStatus = (id: string, status: 'received' | 'cancelled') => {
+    setRequests(current => current.map(row => row.id === id ? {...row, status} : row));
+    setNotice(id + ' ' + BADGE[status].label.toLowerCase() + ' · Simulated');
+    haptics.light();
+  };
 
   const onTab = (k: HubTab) => {
     if (k === 'stock') { router.replace('/inventory'); return; }
@@ -45,7 +78,7 @@ export default function Restock() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+    <View style={layout.page}>
       <HubScreenTopBar
         title={tab === 'new' ? 'Restock request' : 'Restock requests'}
         sub={tab === 'new' ? `${lines.length} items · ${totalUnits} units` : 'Navrangpura'}
@@ -64,13 +97,15 @@ export default function Restock() {
               <Text style={{ fontSize: 15, color: h.droneText, fontWeight: '600' }}>✦ Suggested from the 7-day forecast, safety stock and 2-day supplier time. Packs of 5. You can change it.</Text>
             </View>
             {lines.map((l) => (
-              <View key={l.id} style={{ borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard, padding: 14, gap: 10 }}>
+              <View key={l.id} style={{ flexDirection: layout.wide ? 'row' : 'column', alignItems: layout.wide ? 'center' : 'stretch', borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard, padding: 14, gap: 10 }}>
+                <View style={{flex: layout.wide ? 1 : undefined, gap: 8}}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={{ fontSize: 17, fontWeight: '700', color: h.ink }}>{l.name}</Text>
                   <Text style={{ fontSize: 14, color: h.slate }}>{l.by}</Text>
                 </View>
                 <Text style={{ fontSize: 14, color: h.slate }}>{l.note}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, overflow: 'hidden' }}>
+                </View>
+                <View style={{ width: layout.wide ? 264 : undefined, flexDirection: 'row', alignItems: 'center', borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, overflow: 'hidden' }}>
                   <Pressable onPress={() => bump(l.id, -5)} style={{ width: 72, height: 60, backgroundColor: h.bgSand, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 28, fontWeight: '700' }}>−</Text></Pressable>
                   <Text style={{ flex: 1, textAlign: 'center', fontSize: 24, fontWeight: '800', color: h.ink, fontFamily: theme.fonts.heading }}>{l.qty}</Text>
                   <Pressable onPress={() => bump(l.id, 5)} style={{ width: 72, height: 60, backgroundColor: h.bgSand, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 28, fontWeight: '700' }}>+</Text></Pressable>
@@ -78,24 +113,25 @@ export default function Restock() {
               </View>
             ))}
           </ScrollView>
-          <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderColor: h.lineStrong }}>
+          <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderColor: h.lineStrong }}>
             <View style={{ width: 130 }}><HubButton label="Cancel" variant="outline" xl onPress={() => router.replace('/inventory')} /></View>
-            <View style={{ flex: 1 }}><HubButton label="Send request" variant="primary" xl onPress={() => { haptics.success(); setSentId('RR-0043'); setTab('list'); }} /></View>
+            <View style={layout.wide ? {width: 200} : { flex: 1 }}><HubButton label="Send request" variant={totalUnits ? "primary" : "disabled"} xl onPress={submit} /></View>
           </View>
         </>
       ) : (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 }}>
-          {sentId ? (
+          {notice ? (
             <SlideBanner from="top">
               <View style={{ backgroundColor: h.leafTint, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: h.leaf }}>✓ {sentId} sent to the supplier desk</Text>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: h.leaf }}>✓ {notice}</Text>
               </View>
             </SlideBanner>
           ) : null}
-          {REQUESTS.map((r) => {
+          {requests.map((r) => {
             const b = BADGE[r.status];
             return (
-              <View key={r.id} style={{ borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard, padding: 14, gap: 8 }}>
+              <View key={r.id} style={{ flexDirection: layout.wide ? 'row' : 'column', alignItems: layout.wide ? 'center' : 'stretch', borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard, padding: 14, gap: 8 }}>
+                <View style={{flex: layout.wide ? 1 : undefined, gap: 6}}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Text style={{ fontSize: 20, fontWeight: '700', color: h.ink }}>{r.id}</Text>
                   <View style={{ backgroundColor: b.bg, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 2 }}><Text style={{ fontSize: 13, fontWeight: '700', color: b.fg }}>{b.label}</Text></View>
@@ -104,8 +140,9 @@ export default function Restock() {
                 <Text style={{ fontSize: 15, color: h.ink }}>
                   {r.items}{r.added ? <Text style={{ color: h.leaf, fontWeight: '700' }}> · {r.added}</Text> : null}
                 </Text>
-                {r.status === 'submitted' ? <HubButton label="Cancel request" variant="outline" onPress={() => {}} /> : null}
-                {r.status === 'approved' ? <HubButton label="Mark received" variant="primary" onPress={() => {}} /> : null}
+                </View>
+                {r.status === 'submitted' ? <HubButton label="Cancel request" variant="outline" onPress={() => updateStatus(r.id, 'cancelled')} /> : null}
+                {r.status === 'approved' ? <HubButton label="Mark received" variant="primary" onPress={() => updateStatus(r.id, 'received')} /> : null}
               </View>
             );
           })}

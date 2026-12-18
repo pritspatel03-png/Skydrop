@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -27,7 +27,14 @@ export default function RootLayout() {
   });
   const reduced = useReducedMotion();
   const [showSplash, setShowSplash] = useState(true);
+  const finishSplash = useCallback(() => setShowSplash(false), []);
   if (!loaded) return null;
+  if (__DEV__ && process.env.EXPO_PUBLIC_GALLERY === '1') {
+    // Keep the local fixture driver out of production builds.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Gallery = require('../visual/Gallery').default;
+    return <Gallery />;
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -36,13 +43,14 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerShown: false,
+            statusBarStyle: 'dark',
             animation: reduced ? 'fade' : 'slide_from_right',
             animationDuration: reduced ? 150 : 250,
           }}
         />
         {/* B-M2: splash lift-off continues from the native splash. */}
         {showSplash && (
-          <SplashLiftOff backgroundColor="#0E1B2C" tone="light" onDone={() => setShowSplash(false)} />
+          <SplashLiftOff backgroundColor="#0E1B2C" tone="light" onDone={finishSplash} />
         )}
       </View>
     </QueryClientProvider>

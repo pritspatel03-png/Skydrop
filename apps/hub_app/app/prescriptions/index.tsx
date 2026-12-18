@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { theme } from '@skydrop/ui-native';
-import { StatusCounter, HubTabBar, type HubTab } from '../../components/hub';
+import { StatusCounter, HubTabBar, useHubLayout, type HubTab } from '../../components/hub';
 import { useHubStore } from '../../lib/store';
 
 const h = theme.hub;
@@ -36,6 +36,7 @@ const TABS = [
 ] as const;
 
 export default function Prescriptions() {
+  const layout = useHubLayout();
   const { reduced } = useMotion();
   const router = useRouter();
   const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
@@ -65,7 +66,7 @@ export default function Prescriptions() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+    <View style={layout.page}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: h.bgScreen }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 12 }}>
           <View>

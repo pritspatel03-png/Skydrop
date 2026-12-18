@@ -1,6 +1,6 @@
 // HM-02 bottom tab bar (phone). Orders/Pack/Load/Stock/Rx; Rx only for pharmacists.
-import { View, Text, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, Pressable, useWindowDimensions } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { theme, Pop, haptics } from '@skydrop/ui-native';
 
@@ -16,16 +16,35 @@ const TABS: { key: HubTab; label: string; icon: keyof typeof Ionicons.glyphMap }
   { key: 'rx', label: 'Rx', icon: 'document-text-outline' },
 ];
 
+const RAIL_WIDTH = 104;
+
+export function useHubLayout() {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const wide = width >= 900 && width > height;
+  return {
+    wide,
+    page: {
+      flex: 1,
+      backgroundColor: h.bgScreen,
+      paddingLeft: wide ? RAIL_WIDTH + insets.left : 0,
+      paddingBottom: wide ? insets.bottom : 0,
+      paddingRight: wide ? insets.right : 0,
+    },
+  };
+}
+
 export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }: {
   active: HubTab;
   onPress: (key: HubTab) => void;
   badges?: Partial<Record<HubTab, number>>;
   isPharmacist?: boolean;
 }) {
+  const { wide } = useHubLayout();
   const tabs = TABS.filter((t) => t.key !== 'rx' || isPharmacist);
   return (
-    <SafeAreaView edges={['bottom']} style={{ backgroundColor: h.ink }}>
-      <View style={{ flexDirection: 'row', height: 64, paddingHorizontal: 4 }}>
+    <SafeAreaView edges={wide ? ['top', 'left', 'bottom'] : ['bottom']} style={[{ backgroundColor: h.ink }, wide && {position: 'absolute', left: 0, top: 0, bottom: 0}]}>
+      <View style={wide ? {width: RAIL_WIDTH, paddingHorizontal: 12, gap: 8} : { flexDirection: 'row', height: 64, paddingHorizontal: 4 }}>
         {tabs.map((t) => {
           const on = t.key === active;
           const badge = badges[t.key];
@@ -37,7 +56,7 @@ export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }:
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={t.label}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }}
+              style={[{ alignItems: 'center', justifyContent: 'center', gap: 3 }, wide ? { height: 72, borderRadius: 16, backgroundColor: on ? h.marigold : 'transparent' } : { flex: 1 }]}
             >
               <Pill style={{ width: 56, height: 32, borderRadius: 16, backgroundColor: on ? h.marigold : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={t.icon} size={22} color={on ? h.ink : '#E8EEF7'} />
@@ -47,7 +66,7 @@ export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }:
                   </View>
                 ) : null}
               </Pill>
-              <Text style={{ fontSize: 12, fontWeight: on ? '800' : '600', color: on ? h.marigold : '#E8EEF7' }}>{t.label}</Text>
+              <Text style={{ fontSize: 12, fontWeight: on ? '800' : '600', color: on ? (wide ? h.ink : h.marigold) : '#E8EEF7' }}>{t.label}</Text>
             </Pressable>
           );
         })}

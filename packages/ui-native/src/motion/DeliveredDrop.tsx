@@ -29,7 +29,7 @@ export function DeliveredDrop({ children, label = 'Delivered' }: { children?: Re
     drop.value = withDelay(500, withSpring(1, { damping: 14, stiffness: 180 }, (f) => { if (f) runOnJS(haptics.success)(); }));
     cardO.value = withDelay(680, withTiming(1, { duration: 250 }));
     cardY.value = withDelay(680, withTiming(0, { duration: 250 }));
-  }, [reduced]);
+  }, [reduced, cardO, cardY, drop, rot, tx, ty]);
 
   const markStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { rotate: `${rot.value}deg` }],

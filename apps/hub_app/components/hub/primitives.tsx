@@ -1,5 +1,6 @@
 // S3-UI-01 hub primitives: buttons, alerts, tags, counters, progress bars.
 import { Pressable, Text, View, type ViewProps, type ViewStyle } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { theme, AnimatedBar, PressScale } from '@skydrop/ui-native';
 
 const h = theme.hub;
@@ -33,7 +34,8 @@ export function HubAlert({ kind, children }: { kind: 'error' | 'warning' | 'info
   }[kind];
   return (
     <View style={{ backgroundColor: map.bg, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', gap: 10 }}>
-      <Text style={{ color: map.fg, fontSize: 17, lineHeight: 24, flex: 1 }}>{children}</Text>
+      {kind === 'error' && <Ionicons name="alert-circle-outline" size={22} color={map.fg} />}
+      <Text accessibilityRole={kind === 'error' ? 'alert' : undefined} style={{ color: map.fg, fontFamily: theme.fonts.regular, fontSize: 15, lineHeight: 20, flex: 1 }}>{children}</Text>
     </View>
   );
 }

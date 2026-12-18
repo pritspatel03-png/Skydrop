@@ -1,3 +1,4 @@
+import { preview } from '../../../visual/seed';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -6,7 +7,7 @@ import { theme, haptics, sound, DroneLoader } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import {
   HubButton, HubAlert, DroneCard, CameraScanner, StepList, ResultPanel,
-  HubScreenTopBar, HubTabBar, type HubTab,
+  HubScreenTopBar, HubTabBar, useHubLayout, type HubTab,
 } from '../../../components/hub';
 import { listHubOrders, loadHubDrone, shortOrderId, type LoadResult } from '../../../lib/hubOrders';
 import { useHubStore } from '../../../lib/store';
@@ -23,8 +24,9 @@ function etaMinutes(iso: string | null): number | null {
 
 // S3-FE-03: confirm the assigned drone, scan (or type) the box QR, launch.
 export default function Load() {
+  const layout = useHubLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const orderId = id ?? '';
+  const orderId = preview() ? 'ord_2417' : (id ?? '');
   const router = useRouter();
   const qc = useQueryClient();
   const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
@@ -40,8 +42,8 @@ export default function Load() {
 
   const [manual, setManual] = useState(false);
   const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<LoadResult | null>(null);
+  const [error, setError] = useState<string | null>(preview('HM-05--wrong-box','S3x-08') ? 'Wrong box. Scan the box for this order.' : null);
+  const [result, setResult] = useState<LoadResult | null>(preview('HM-05--launched','S3x-07') ? {id:orderId,status:'in_flight',flight:{id:'test',eta_at:new Date(Date.now()+720000).toISOString()}} : null);
 
   const bay = drone ? `Bay ${(drone.id.match(/\d+/)?.[0] ?? '1').replace(/^0+/, '') || '1'}` : 'Bay —';
 
@@ -79,7 +81,7 @@ export default function Load() {
   if (result) {
     const eta = etaMinutes(result.flight?.eta_at ?? null);
     return (
-      <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+      <View style={layout.page}>
         <HubScreenTopBar title={`Load ${shortId}`} sub={bay} onBack={() => router.replace('/orders')} />
         <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 4, gap: 16 }}>
           <ResultPanel
@@ -99,7 +101,7 @@ export default function Load() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+    <View style={layout.page}>
       <HubScreenTopBar title={`Load ${shortId}`} sub={bay} onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, gap: 16, paddingBottom: 24 }} style={{ flex: 1 }}>
         {ready.isLoading ? (

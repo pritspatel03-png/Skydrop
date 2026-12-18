@@ -1,11 +1,35 @@
 // S3-UI-01 overlays: CenterDialog, ReasonRadio, HubToast, CameraScanner (S3-M6 scan line).
 import { useEffect, useRef } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View, type ViewProps } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useReducedMotion } from 'react-native-reanimated';
 import { theme } from '@skydrop/ui-native';
 import { useReduceMotion } from './motion';
 
 const h = theme.hub;
+
+export function HubActionSheet({ children, onClose }: {
+  children: ViewProps['children']; onClose: () => void;
+}) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const wide = width >= 900 && width > height;
+  const reduced = useReducedMotion();
+  return (
+    <Modal visible transparent animationType={reduced ? 'none' : wide ? 'fade' : 'slide'} onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', paddingTop: insets.top }}>
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: h.scrim }]} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+        <View style={{ width: wide ? 560 : '100%', maxHeight: '96%', backgroundColor: h.bgCard, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderBottomLeftRadius: wide ? 28 : 0, borderBottomRightRadius: wide ? 28 : 0 }}>
+          <ScrollView bounces={false} contentContainerStyle={{ padding: wide ? 24 : 16, paddingBottom: wide ? 24 : insets.bottom + 12, gap: wide ? 12 : 10 }}>
+            {!wide && <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: h.lineInput }} />}
+            {children}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
 
 export function CenterDialog({ visible, title, onClose, children }: {
   visible: boolean; title: string; onClose: () => void; children: ViewProps['children'];

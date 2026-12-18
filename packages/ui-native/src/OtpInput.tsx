@@ -7,17 +7,32 @@ export interface OtpInputProps {
   onChange: (code: string) => void;
   length?: number;
   error?: boolean;
+  autoFocus?: boolean;
 }
 
 // One hidden full-length input (so paste and SMS autofill deliver the whole code)
 // rendered behind the visual digit boxes. Tapping anywhere focuses the input.
-export function OtpInput({ value, onChange, length = 6, error = false }: OtpInputProps) {
+export function OtpInput({ value, onChange, length = 6, error = false, autoFocus = true }: OtpInputProps) {
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const digits = Array.from({ length }, (_, i) => value[i] ?? '');
   const focus = () => inputRef.current?.focus();
 
   return (
     <Pressable style={styles.wrap} onPress={focus}>
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, length))}
+        keyboardType="number-pad"
+        maxLength={length}
+        autoComplete="off"
+        textContentType="none"
+        importantForAutofill="no"
+        autoFocus={autoFocus}
+        caretHidden
+        accessibilityLabel="One-time code"
+        style={styles.overlay}
+      />
       <View style={styles.row} pointerEvents="none">
         {digits.map((d, i) => {
           const active = i === Math.min(value.length, length - 1);
@@ -28,20 +43,6 @@ export function OtpInput({ value, onChange, length = 6, error = false }: OtpInpu
           );
         })}
       </View>
-      <TextInput
-        ref={inputRef}
-        value={value}
-        onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, length))}
-        keyboardType="number-pad"
-        maxLength={length}
-        autoComplete="off"
-        textContentType="none"
-        importantForAutofill="no"
-        autoFocus
-        caretHidden
-        accessibilityLabel="One-time code"
-        style={styles.overlay}
-      />
     </Pressable>
   );
 }
@@ -50,7 +51,8 @@ const styles = StyleSheet.create({
   wrap: { position: 'relative' },
   row: { flexDirection: 'row', gap: 8 },
   box: {
-    width: 50,
+    flex: 1,
+    maxWidth: 50,
     height: 60,
     borderRadius: theme.radius.input,
     borderWidth: 1.5,
@@ -62,7 +64,7 @@ const styles = StyleSheet.create({
   digit: { fontFamily: theme.fonts.bold, fontSize: 26, color: theme.colors.ink },
   boxActive: { borderWidth: 2, borderColor: theme.colors.primary },
   boxError: { borderColor: theme.colors.error },
-  // Full-cover input: transparent text/caret (boxes behind show the digits) but
+  // Keep the input beneath the opaque boxes to hide Android composing text,
   // kept at opacity 1 — Android can ignore typing on an opacity-0 TextInput.
   overlay: {
     position: 'absolute',
@@ -70,6 +72,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    fontSize: 1,
     color: 'transparent',
     backgroundColor: 'transparent',
   },

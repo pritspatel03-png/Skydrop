@@ -1,10 +1,11 @@
+import { preview } from '../visual/seed';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { theme, haptics, SlideBanner } from '@skydrop/ui-native';
-import { HubButton, HubTabBar, type HubTab } from '../components/hub';
+import { HubButton, HubTabBar, HubActionSheet, useHubLayout, type HubTab } from '../components/hub';
 import { useHubStore } from '../lib/store';
 
 const h = theme.hub;
@@ -20,6 +21,8 @@ const DATA: StockItem[] = [
   { id: 'prd_ors', name: 'ORS sachet', shelf: 'B1', left: 9, lastsDays: 1.3, aiRestock: 45, aiBy: 'today', risk: 'out', reserved: 0 },
   { id: 'prd_cet', name: 'Cetirizine 10 mg', shelf: 'A5', left: 14, lastsDays: 2.8, aiRestock: 30, aiBy: 'Wed', risk: 'low', reserved: 0 },
   { id: 'prd_ins', name: 'Insulin pen needles', shelf: 'F2', left: 11, lastsDays: 4.3, aiRestock: 10, aiBy: 'Thu', risk: 'low', reserved: 2 },
+  { id: 'prd_amlo', name: 'Amlodipine 5 mg (generic)', shelf: 'C4', left: 40, lastsDays: 13, aiRestock: 0, aiBy: '', risk: 'ok', reserved: 2 },
+  { id: 'prd_strip', name: 'Glucometer strips × 25', shelf: 'D2', left: 22, lastsDays: 17, aiRestock: 0, aiBy: '', risk: 'ok', reserved: 0 },
 ];
 
 const RISK_TAG: Record<Exclude<Risk, 'ok'>, { label: string; fg: string; bg: string }> = {
@@ -34,22 +37,25 @@ const REASONS = [
 ] as const;
 
 export default function Inventory() {
+  const layout = useHubLayout();
   const router = useRouter();
   const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
-  const [filter, setFilter] = useState<'low' | 'all'>('low');
+  const [choice, setFilter] = useState<'low' | 'all'>();
+  const filter = choice ?? (layout.wide ? 'all' : 'low');
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set(['prd_para', 'prd_ors', 'prd_cet']));
-  const [editing, setEditing] = useState<StockItem | null>(null);
+  const [editing, setEditing] = useState<StockItem | null>(preview('HM-06--edit','S4x-02') ? DATA[0] : null);
 
-  const lowCount = DATA.filter((d) => d.risk !== 'ok').length;
+  const [stock, setStock] = useState(DATA);
+  const lowCount = stock.filter((d) => d.risk !== 'ok').length;
   const items = useMemo(() => {
-    let list = filter === 'low' ? DATA.filter((d) => d.risk !== 'ok') : DATA;
+    let list = filter === 'low' ? stock.filter((d) => d.risk !== 'ok') : stock;
     if (q.trim()) {
       const n = q.trim().toLowerCase();
       list = list.filter((d) => d.name.toLowerCase().includes(n) || d.shelf.toLowerCase().includes(n));
     }
     return list;
-  }, [filter, q]);
+  }, [filter, q, stock]);
 
   const units = DATA.filter((d) => selected.has(d.id)).reduce((s, d) => s + d.aiRestock, 0);
 
@@ -64,32 +70,55 @@ export default function Inventory() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+    <View style={layout.page}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: h.bgScreen }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontSize: 24, fontWeight: '800', color: h.ink, fontFamily: theme.fonts.heading }}>Stock</Text>
+            <Text style={{ fontSize: 24, fontWeight: '800', color: h.ink, fontFamily: theme.fonts.heading }}>{layout.wide ? 'Stock · Navrangpura Hub' : 'Stock'}</Text>
             <View style={{ backgroundColor: h.bgSand, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
               <Text style={{ fontSize: 11, fontWeight: '700', color: h.slate }}>Simulated</Text>
             </View>
           </View>
           <Text style={{ fontSize: 14, color: h.slate, marginTop: -6 }}>Navrangpura · forecast 02:04</Text>
-          <View style={{ height: 48, borderRadius: 14, backgroundColor: h.bgSand, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
+          <View style={{ flexDirection: layout.wide ? 'row' : 'column', gap: 10 }}>
+          <View style={{ flex: layout.wide ? 1 : undefined, height: 48, borderRadius: 14, backgroundColor: h.bgSand, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
             <Ionicons name="search" size={18} color={h.slate} />
             <TextInput value={q} onChangeText={setQ} placeholder="Search medicine or shelf" placeholderTextColor={h.slate} style={{ flex: 1, fontSize: 15, color: h.ink, padding: 0 }} />
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Chip label={`Low only · ${lowCount}`} on={filter === 'low'} onPress={() => setFilter('low')} />
-            <Chip label="All · 122" on={filter === 'all'} onPress={() => setFilter('all')} />
-            <Chip label="Requests (2)" on={false} onPress={() => router.push('/restock')} />
+            <Chip label={`All · ${DATA.length}`} on={filter === 'all'} onPress={() => setFilter('all')} />
+            <Chip label="Requests (2)" on={false} onPress={() => router.push({ pathname: '/restock', params: { tab: 'list' } })} />
+          </View>
           </View>
         </View>
       </SafeAreaView>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 12 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: layout.wide ? 0 : 12 }}>
+        {layout.wide && <View style={{flexDirection: 'row', paddingLeft: 54, paddingRight: 68, paddingVertical: 10, gap: 12}}>
+          {['Medicine', 'Available', 'Reserved', 'Lasts', 'Risk', 'Suggestion'].map((label, i) =>
+            <Text key={label} style={{flex: i === 0 || i === 5 ? 2.5 : i === 4 ? 1.6 : 1, color: h.slate, fontFamily: theme.fonts.semibold, fontSize: 14}}>{label}</Text>)}
+        </View>}
         {items.map((it) => {
           const on = selected.has(it.id);
           const tag = it.risk !== 'ok' ? RISK_TAG[it.risk] : null;
+          if (layout.wide) {
+            const cell = { flex: 1, fontFamily: theme.fonts.semibold, color: h.ink, fontSize: 15 };
+            return (
+              <View key={it.id} style={{flexDirection:'row', minHeight:76, alignItems:'center', gap:12, paddingHorizontal:12, backgroundColor:on?h.skyTint:h.bgCard, borderBottomColor:h.lineStrong,borderBottomWidth:1}}>
+                <Pressable accessibilityRole="checkbox" accessibilityLabel={it.name} accessibilityState={{checked:on}} onPress={()=>toggle(it.id)} hitSlop={12}>
+                  <Ionicons name={on?'checkbox':'square-outline'} size={30} color={on?h.skyStrong:h.slate}/>
+                </Pressable>
+                <View style={{flex:2.5}}><Text style={{fontFamily:theme.fonts.bold,color:h.ink,fontSize:16}}>{it.name}</Text><Text style={{color:h.slate}}>Shelf {it.shelf}</Text></View>
+                <Text style={cell}>{it.left}</Text>
+                <Text style={cell}>{it.reserved}</Text>
+                <Text style={cell}>{it.lastsDays} d</Text>
+                <View style={{flex:1.6}}><Text style={{alignSelf:'flex-start',borderRadius:14,backgroundColor:tag?.bg??h.leafTint,color:tag?.fg??h.leaf,paddingVertical:5,paddingHorizontal:8,fontFamily:theme.fonts.semibold}}>{tag?.label??'OK'}</Text></View>
+                <Text style={{...cell,flex:2.5,color:h.droneText}}>{it.aiRestock ? `✦ AI: restock ${it.aiRestock} by ${it.aiBy}` : '—'}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${it.name}`} onPress={()=>setEditing(it)} style={{width:56,height:56,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:h.bgCard,borderWidth:1,borderColor:h.lineStrong}}><Ionicons name="pencil-outline" size={20} color={h.ink}/></Pressable>
+              </View>
+            );
+          }
           return (
             <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: on ? h.skyStrong : h.lineStrong, backgroundColor: on ? h.skyTint : h.bgCard, padding: 12 }}>
               <Pressable onPress={() => toggle(it.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} hitSlop={8}
@@ -102,7 +131,7 @@ export default function Inventory() {
                   {tag ? <View style={{ backgroundColor: tag.bg, borderRadius: 13, paddingHorizontal: 9, paddingVertical: 2 }}><Text style={{ fontSize: 13, fontWeight: '700', color: tag.fg }}>{tag.label}</Text></View> : null}
                 </View>
                 <Text style={{ fontSize: 14, color: h.slate }}>Shelf {it.shelf} · <Text style={{ fontWeight: '700', color: h.ink }}>{it.left} left</Text> · lasts {it.lastsDays} d</Text>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: h.droneText }}>✦ AI: restock {it.aiRestock} by {it.aiBy}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: h.droneText }}>{it.aiRestock ? `✦ AI: restock ${it.aiRestock} by ${it.aiBy}` : 'OK'}</Text>
               </Pressable>
             </View>
           );
@@ -113,7 +142,7 @@ export default function Inventory() {
         <SlideBanner from="bottom" style={{ marginHorizontal: 16, marginBottom: 8 }}>
           <View style={{ backgroundColor: h.ink, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, paddingLeft: 14, paddingRight: 10 }}>
             <Text style={{ fontSize: 15, fontWeight: '600', color: '#FFFFFF' }}>{selected.size} selected · {units} units</Text>
-            <Pressable onPress={() => router.push('/restock')} style={{ backgroundColor: h.marigold, borderRadius: 16, paddingHorizontal: 14, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => router.push({ pathname: '/restock', params: { ids: [...selected].join(',') } })} style={{ backgroundColor: h.marigold, borderRadius: 16, paddingHorizontal: 14, height: 48, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: h.ink }}>Add to request</Text>
             </Pressable>
           </View>
@@ -122,7 +151,10 @@ export default function Inventory() {
 
       <HubTabBar active="stock" onPress={onTab} badges={{ stock: 4, rx: 3 }} isPharmacist={isPharmacist} />
 
-      <UpdateStockSheet item={editing} onClose={() => setEditing(null)} />
+      <UpdateStockSheet key={editing?.id} item={editing} onClose={() => setEditing(null)} onSave={(id, left) => {
+        setStock(current => current.map(item => item.id === id ? {...item, left} : item));
+        setEditing(null);
+      }} />
     </View>
   );
 }
@@ -135,20 +167,17 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-function UpdateStockSheet({ item, onClose }: { item: StockItem | null; onClose: () => void }) {
-  const [qty, setQty] = useState(0);
+function UpdateStockSheet({ item, onClose, onSave }: { item: StockItem | null; onClose: () => void; onSave: (id: string, left: number) => void }) {
+  const [qty, setQty] = useState<number>();
   const [reason, setReason] = useState<string>('received');
   // Reset the editable quantity whenever a new item opens.
   const baseQty = item ? item.left + item.aiRestock : 0;
-  const shown = item && qty === 0 ? baseQty : qty;
+  const shown = qty ?? baseQty;
   const change = item ? shown - item.left : 0;
 
   if (!item) return null;
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: h.scrim }} onPress={onClose} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 16, paddingBottom: 28, gap: 14 }}>
-        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: h.lineInput }} />
+    <HubActionSheet onClose={onClose}>
         <View>
           <Text style={{ fontSize: 22, fontWeight: '700', color: h.ink, fontFamily: theme.fonts.heading }}>Update stock</Text>
           <Text style={{ fontSize: 14, color: h.slate }}>{item.name} · Shelf {item.shelf}</Text>
@@ -171,19 +200,19 @@ function UpdateStockSheet({ item, onClose }: { item: StockItem | null; onClose: 
         {REASONS.map((r) => {
           const on = reason === r.key;
           return (
-            <Pressable key={r.key} onPress={() => setReason(r.key)} style={{ borderRadius: 14, borderWidth: on ? 3 : 2, borderColor: on ? h.skyStrong : h.lineStrong, backgroundColor: on ? h.skyTint : '#FFFFFF', paddingVertical: 8, paddingHorizontal: 12 }}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: h.ink }}>{r.title}</Text>
-              <Text style={{ fontSize: 13, color: h.slate }}>{r.sub}</Text>
+            <Pressable key={r.key} accessibilityRole="radio" accessibilityState={{checked: on}} onPress={() => setReason(r.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: on ? 3 : 2, borderColor: on ? h.skyStrong : h.lineStrong, backgroundColor: on ? h.skyTint : '#FFFFFF', paddingVertical: 8, paddingHorizontal: 12 }}>
+              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} color={on ? h.skyStrong : h.slate} size={22} />
+              <View style={{flex:1}}><Text style={{ fontSize: 16, fontWeight: '700', color: h.ink }}>{r.title}</Text>
+              <Text style={{ fontSize: 13, color: h.slate }}>{r.sub}</Text></View>
             </Pressable>
           );
         })}
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-          <View style={{ width: 117 }}><HubButton label="Cancel" variant="outline" xl onPress={() => { setQty(0); onClose(); }} /></View>
-          <View style={{ flex: 1 }}><HubButton label={`Save · ${shown} on shelf`} variant="primary" xl onPress={() => { setQty(0); onClose(); }} /></View>
+          <View style={{ width: 117 }}><HubButton label="Cancel" variant="outline" xl onPress={onClose} /></View>
+          <View style={{ flex: 1 }}><HubButton label={`Save · ${shown} on shelf`} variant="primary" xl onPress={() => onSave(item.id, shown)} /></View>
         </View>
-      </View>
-    </Modal>
+    </HubActionSheet>
   );
 }
 

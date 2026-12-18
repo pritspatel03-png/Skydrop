@@ -1,5 +1,6 @@
+import { preview } from '../visual/seed';
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, RefreshControl, Text, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
@@ -7,9 +8,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { theme, sound, haptics, DroneLoader, useDronePull, DronePullIndicator } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import {
-  StatusCounter, OrderCard, HubButton, HubAlert, HubEmptyState,
+  StatusCounter, OrderCard, HubButton, HubAlert, HubEmptyState, OfflineBanner,
   WaitingChip, ModeTag, ReasonRadio, HubToast,
-  HubTabBar, type HubTab,
+  HubTabBar, HubActionSheet, useHubLayout, type HubTab,
 } from '../components/hub';
 import { useHubStore } from '../lib/store';
 import {
@@ -41,6 +42,7 @@ function nowIST() {
 
 // S3-FE-01 incoming orders board: live counts, new-order alert, accept/reject.
 export default function Orders() {
+  const layout = useHubLayout();
   const router = useRouter();
   const qc = useQueryClient();
   const { width } = useWindowDimensions();
@@ -63,6 +65,9 @@ export default function Orders() {
     refetchInterval: 30_000, // safety net if the socket drops
   });
 
+  useEffect(() => {
+    if (preview('HM-03--reject','S3x-04') && query.data?.items[0]) setRejecting(query.data.items[0]);
+  }, [query.data]);
   const pull = useDronePull(() => query.refetch()); // B-M3 pull-to-refresh drone
 
   useEffect(() => {
@@ -120,7 +125,7 @@ export default function Orders() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: h.bgScreen }}>
+    <View style={layout.page}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: h.bgScreen }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
@@ -143,6 +148,7 @@ export default function Orders() {
       </SafeAreaView>
 
       <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 12 }}>
+        {preview('HM-02--empty-offline','S3x-09') && <OfflineBanner />}
         {query.isLoading ? (
           <View style={{ paddingVertical: 40 }}><DroneLoader label="Loading orders…" /></View>
         ) : query.isError ? (
@@ -245,10 +251,7 @@ function RejectDialog({ order, busy, onClose, onConfirm }: {
   useEffect(() => { setReason(null); }, [order?.id]);
   if (!order) return null;
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: h.scrim }} onPress={onClose} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: 28, gap: 14 }}>
-        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: h.lineInput }} />
+    <HubActionSheet onClose={onClose}>
         <View>
           <Text style={{ fontSize: 22, fontWeight: '700', color: h.ink, fontFamily: theme.fonts.heading }}>Reject order {shortOrderId(order.id)}?</Text>
           <Text style={{ fontSize: 14, color: h.slate, marginTop: 4 }}>The customer is told and refunded. Stock goes back on the shelf.</Text>
@@ -269,7 +272,6 @@ function RejectDialog({ order, busy, onClose, onConfirm }: {
             />
           </View>
         </View>
-      </View>
-    </Modal>
+    </HubActionSheet>
   );
 }

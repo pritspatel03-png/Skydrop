@@ -1,3 +1,4 @@
+import { preview } from '../../visual/seed';
 import Animated, {
   ZoomIn,
   useAnimatedStyle,
@@ -67,7 +68,8 @@ const input = {
 };
 
 export default function Review() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: routeId } = useLocalSearchParams<{ id: string }>();
+  const id = preview() ? 'rx_2417' : routeId;
   const router = useRouter();
   const query = useQuery({
     queryKey: ['review', id],
@@ -89,6 +91,7 @@ function Editor({ detail }: { detail: Detail }) {
   const [approved, setApproved] = useState(false);
   const cache = useQueryClient();
   const wide = useWindowDimensions().width >= 720;
+  const [photo, setPhoto] = useState(preview('HM-08--review-photo'));
   const [reg, setReg] = useState('');
   const [note, setNote] = useState('');
   const [rows, setRows] = useState<Line[]>(
@@ -132,20 +135,24 @@ function Editor({ detail }: { detail: Detail }) {
   const uri = detail.image_url.startsWith('/') ? apiBaseUrl + detail.image_url : detail.image_url;
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', gap: 14 }}>
-      <View style={{ flex: wide ? 1 : 0 }}>
+      {!wide && <View style={{flexDirection:'row',gap:8}}>
+        <View style={{flex:1}}><Button label="Photo" variant={photo ? 'primary':'secondary'} onPress={()=>setPhoto(true)} /></View>
+        <View style={{flex:1}}><Button label="Review lines" variant={!photo ? 'primary':'secondary'} onPress={()=>setPhoto(false)} /></View>
+      </View>}
+      <View style={{ flex: 1, display: wide || photo ? 'flex' : 'none' }}>
         {detail.mime === 'application/pdf' ? (
           <Button label="Open signed PDF" onPress={() => Linking.openURL(uri)} />
         ) : (
-          <ScrollView maximumZoomScale={4} style={{ height: wide ? '100%' : 235 }}>
+          <ScrollView maximumZoomScale={4} style={{ height: '100%' }}>
             <Image
               source={{ uri, cache: 'reload' }}
               resizeMode="contain"
-              style={{ width: '100%', height: wide ? 600 : 230 }}
+              style={{ width: '100%', height: wide ? 600 : 440 }}
             />
           </ScrollView>
         )}
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 30 }}>
+      <ScrollView style={{ flex: 1, display: wide || !photo ? 'flex' : 'none' }} contentContainerStyle={{ gap: 12, paddingBottom: 30 }}>
         <Caption>
           Verify the original and enter quantities in catalog packs. No automatic approval.
         </Caption>

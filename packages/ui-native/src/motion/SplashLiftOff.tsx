@@ -23,7 +23,7 @@ export function SplashLiftOff({
   useEffect(() => {
     const finish = (f?: boolean) => { if (f) runOnJS(onDone)(); };
     if (reduced) {
-      containerOpacity.value = withTiming(0, { duration: 200 }, finish);
+      containerOpacity.value = withTiming(0, { duration: 150 }, finish);
       return;
     }
     markY.value = withDelay(300, withTiming(-24, { duration: 350, easing: Easing.out(Easing.cubic) }));
@@ -31,7 +31,7 @@ export function SplashLiftOff({
     dropY.value = withDelay(300, withTiming(16, { duration: 300 }));
     dropOpacity.value = withDelay(300, withTiming(0, { duration: 300 }));
     containerOpacity.value = withDelay(650, withTiming(0, { duration: 200 }, finish));
-  }, [reduced]);
+  }, [reduced, containerOpacity, dropOpacity, dropY, markScale, markY, onDone]);
 
   const cStyle = useAnimatedStyle(() => ({ opacity: containerOpacity.value }));
   const mStyle = useAnimatedStyle(() => ({ transform: [{ translateY: markY.value }, { scale: markScale.value }] }));

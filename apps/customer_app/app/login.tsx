@@ -51,7 +51,7 @@ export default function Phone() {
   };
 
   return (
-    <Screen>
+    <Screen avoidKeyboard>
       <View style={{ gap: 16 }}>
         <Logo variant="horizontal" tone="dark" size={36} style={{ marginBottom: 4 }} />
         <H1>{t('enterMobile')}</H1>

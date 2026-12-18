@@ -63,7 +63,7 @@ export default function Verify() {
   };
 
   return (
-    <Screen>
+    <Screen avoidKeyboard>
       <View style={{ gap: 14 }}>
         <BackButton onPress={() => router.back()} />
         <H1>{t('enterCode')}</H1>

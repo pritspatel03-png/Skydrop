@@ -1,17 +1,18 @@
 import Constants from 'expo-constants';
 import { ApiClient } from '@skydrop/shared';
 import { useAppStore } from './store';
-import { refreshSession, onUnauthorized } from './auth';
 
 const baseUrl =
+  process.env.EXPO_PUBLIC_API_BASE_URL ??
   (Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ?? 'http://localhost:8000';
 export const apiBaseUrl = baseUrl;
 
 export const api = new ApiClient({
   baseUrl,
   getToken: () => useAppStore.getState().accessToken,
-  refresh: () => refreshSession(),
-  onUnauthorized,
+  // Resolve session callbacks after the client is initialized. Auth itself uses this client.
+  refresh: async () => (await import('./auth')).refreshSession(),
+  onUnauthorized: () => { void import('./auth').then((auth) => auth.onUnauthorized()); },
 });
 
 // English only. The shared client no longer sends a language preference.
