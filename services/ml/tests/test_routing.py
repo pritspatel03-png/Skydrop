@@ -9,9 +9,7 @@ Plus: Redis cache behaviour and travel_time basics (no infra needed).
 
 from __future__ import annotations
 
-import json
 import time
-import urllib.error
 
 import pytest
 

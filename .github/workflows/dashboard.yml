@@ -1,27 +1,20 @@
 name: dashboard
 on:
-  pull_request:
-    paths:
-      - 'apps/dashboard/**'
-      - 'packages/**'
-      - '.github/workflows/dashboard.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'apps/dashboard/**'
-      - 'packages/**'
+  workflow_call:
 
 jobs:
   dashboard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run lint -w apps/dashboard
       - run: npm run typecheck -w apps/dashboard
       - run: npm test -w apps/dashboard
       - run: npm run build -w apps/dashboard
+      - run: npm test -w packages/shared
+      - run: test -s apps/website/index.html && grep -qi '<title' apps/website/index.html

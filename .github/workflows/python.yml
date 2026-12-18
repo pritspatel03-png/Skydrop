@@ -1,15 +1,6 @@
 name: python
 on:
-  pull_request:
-    paths:
-      - 'services/ml/**'
-      - 'services/simulator/**'
-      - '.github/workflows/python.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'services/ml/**'
-      - 'services/simulator/**'
+  workflow_call:
 
 jobs:
   python:
@@ -21,11 +12,12 @@ jobs:
       run:
         working-directory: services/${{ matrix.service }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: pip
-      - run: pip install -e ".[dev]"
+          cache-dependency-path: services/${{ matrix.service }}/pyproject.toml
+      - run: pip install -e ".[dev]" ruff==0.15.22
       - run: ruff check .
-      - run: pytest
+      - run: python -m pytest

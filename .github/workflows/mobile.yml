@@ -1,17 +1,6 @@
 name: mobile
 on:
-  pull_request:
-    paths:
-      - 'apps/customer_app/**'
-      - 'apps/hub_app/**'
-      - 'packages/**'
-      - '.github/workflows/mobile.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'apps/customer_app/**'
-      - 'apps/hub_app/**'
-      - 'packages/**'
+  workflow_call:
 
 jobs:
   mobile:
@@ -20,10 +9,10 @@ jobs:
       matrix:
         app: [customer_app, hub_app]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run lint -w apps/${{ matrix.app }}

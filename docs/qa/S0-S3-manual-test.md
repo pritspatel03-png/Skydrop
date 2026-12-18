@@ -33,7 +33,7 @@ EXPO_PUBLIC_API_BASE_URL=http://<LAN-IP>:8000 npx expo start   # scan QR in Expo
 **Fast drones (optional):** `SIM_SPEED_MULTIPLIER=20` in `.env` before `make up`, or
 ```bash
 curl -X POST http://localhost:8200/sim/v1/config \
-  -H "X-Service-Token: dev-sim-service-token" -H "Content-Type: application/json" \
+  -H "X-Service-Token: $SIM_SERVICE_TOKEN" -H "Content-Type: application/json" \
   -d '{"speed_multiplier": 20}'
 ```
 

@@ -1,7 +1,8 @@
 # Production image for the drone simulator. arm64/amd64. Non-root.
 FROM python:3.11-slim
 WORKDIR /app
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]>=0.32" "redis>=5.2" "sentry-sdk>=2.0" && useradd -m appuser
+COPY pyproject.toml ./
+RUN python -c "import tomllib; print(*tomllib.load(open('pyproject.toml','rb'))['project']['dependencies'],sep='\n')" > requirements.txt && pip install --no-cache-dir -r requirements.txt && useradd -m appuser
 COPY app ./app
 USER appuser
 EXPOSE 8200
