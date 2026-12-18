@@ -79,7 +79,6 @@ export default function DropPoint() {
       </View>
 
       <Sheet style={styles.sheet}>
-        <View style={styles.grabber} />
         <H2>Drop point</H2>
         {isLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 24 }} />

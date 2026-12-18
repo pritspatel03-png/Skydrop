@@ -63,7 +63,7 @@ export function Demand() {
   return (
     <div className="flex h-full flex-col">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-4 xl:pr-64">
+      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-4 xl:pr-28">
         <h1 className="font-head text-xl font-bold text-d-text">Demand hotspots</h1>
 
         <div className="ml-auto flex items-center gap-2">
@@ -92,7 +92,7 @@ export function Demand() {
       ) : query.isError ? (
         <DarkEmptyState title="Could not load demand" body="The insights API did not respond. Check the ML service and try again." />
       ) : (
-        <div className="relative flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 min-w-[800px] flex-1">
           {/* Map + slider overlay */}
           <div className="relative min-h-0 flex-1 p-3">
             <HexDemandMap
@@ -108,7 +108,7 @@ export function Demand() {
                 >
                   All day
                 </button>
-                <div className={allDay ? 'pointer-events-none opacity-40' : ''} style={{ minWidth: 460 }}>
+                <div className={allDay ? 'pointer-events-none opacity-40' : ''} style={{ width:'min(460px,38vw)' }}>
                   <HourSlider
                     hour={hour}
                     playing={playing && !allDay}
@@ -119,7 +119,7 @@ export function Demand() {
               </div>
             </div>
             {/* Legend */}
-            <div className="absolute bottom-6 left-6 rounded-card bg-d-panel/95 px-3 py-2 text-[12px] text-d-muted backdrop-blur">
+            <div className="absolute top-6 left-6 rounded-card bg-d-panel/95 px-3 py-2 text-[12px] text-d-muted backdrop-blur">
               <div className="mb-1">Orders per hex</div>
               <div className="flex items-center gap-2">
                 low

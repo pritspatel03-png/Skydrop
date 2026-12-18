@@ -7,17 +7,23 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "channel": "development"
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "channel": "preview"
     },
     "staging": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "channel": "staging",
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://skydrop-api.duckdns.org/api/v1",
@@ -25,8 +31,20 @@
       }
     },
     "production": {
-      "android": { "buildType": "app-bundle" },
+      "android": {
+        "buildType": "app-bundle"
+      },
       "channel": "production"
+    },
+    "demo": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://skydrop-demo.duckdns.org/api/v1",
+        "EXPO_PUBLIC_WS_URL": "wss://skydrop-demo.duckdns.org/api/v1/ws"
+      }
     }
   },
   "submit": {

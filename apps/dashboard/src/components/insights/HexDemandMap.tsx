@@ -10,10 +10,11 @@ import { heatColor } from '../../lib/heatScale';
 export interface HexCell { h3: string; orders: number; intensity: number; area?: string }
 export interface MapCluster { id: number; center: { lat: number; lng: number }; radius_m: number; orders: number }
 
+const DEFAULT_CENTER: [number,number] = [72.57,23.03];
 const STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
 export function HexDemandMap({
-  cells, clusters = [], showClusters = false, center = [72.57, 23.03],
+  cells, clusters = [], showClusters = false, center = DEFAULT_CENTER,
 }: {
   cells: HexCell[];
   clusters?: MapCluster[];
@@ -25,7 +26,7 @@ export function HexDemandMap({
 
   useEffect(() => {
     if (!ref.current || map.current) return;
-    map.current = new maplibregl.Map({ container: ref.current, style: STYLE, center, zoom: 11, attributionControl: false });
+    map.current = new maplibregl.Map({ container: ref.current, style: STYLE, center, zoom: 11, attributionControl: {compact:true} });
     return () => { map.current?.remove(); map.current = null; };
   }, [center]);
 
@@ -44,7 +45,7 @@ export function HexDemandMap({
       const src = m.getSource('hexes') as maplibregl.GeoJSONSource | undefined;
       if (src) { src.setData(data); return; }
       m.addSource('hexes', { type: 'geojson', data });
-      m.addLayer({ id: 'hexes-fill', type: 'fill', source: 'hexes', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.7 } });
+      m.addLayer({ id: 'hexes-fill', type: 'fill', source: 'hexes', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.83 } });
       m.addLayer({ id: 'hexes-line', type: 'line', source: 'hexes', paint: { 'line-color': '#0A1320', 'line-width': 1 } });
       const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
       m.on('mousemove', 'hexes-fill', (e) => {

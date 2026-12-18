@@ -1,14 +1,18 @@
+import { preview } from '../../../visual/seed';
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'react-native-qrcode-svg';
-import { Screen, Button, DeliveredDrop, theme } from '@skydrop/ui-native';
+import { BackButton, Card, Caption, H2, Screen, Button, DeliveredDrop, theme } from '@skydrop/ui-native';
 import { getOrder, getHandoff, rateOrder } from '../../../lib/orders';
 import { useOrderSocket, type OrderMsg } from '../../../lib/useOrderSocket';
 
 export default function Collect() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const router=useRouter();
+  const { id: routeId } = useLocalSearchParams<{ id: string }>();
+  const id = preview() ? 'ord_2417' : routeId;
   const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id!), enabled: !!id });
   const handoff = useQuery({
     queryKey: ['handoff', id],
@@ -22,8 +26,8 @@ export default function Collect() {
   const [rated, setRated] = useState(false);
 
   const onMessage = (m: OrderMsg) => {
-    if (m.type === 'order_status' && m.status === 'delivered') {
-      setDelivered(true);
+    if (m.type === 'order_status') {
+      if(m.status==='delivered') setDelivered(true);
       void order.refetch();
     }
   };
@@ -82,8 +86,23 @@ export default function Collect() {
   if (!ready) {
     return (
       <Screen>
-        <Text style={styles.title}>Collection code</Text>
-        <Text style={styles.sub}>Your code appears once the delivery is on the way.</Text>
+        <View style={{gap:14}}>
+          <BackButton onPress={()=>router.back()}/>
+          <Text style={styles.title}>Collection code</Text>
+          <Caption>{order.data.drop_point.name}</Caption>
+          <Card style={{alignItems:'center',gap:16,paddingVertical:30}}>
+            <View style={{backgroundColor:theme.colors.surfaceAlt,borderRadius:60,padding:26}}>
+              <Ionicons name="lock-closed-outline" size={54} color={theme.colors.primary}/>
+            </View>
+            <H2 style={{textAlign:'center',maxWidth:280}}>Code will appear when the {ground?'delivery':'drone'} is on the way</H2>
+            <Caption>{order.data.status_label}</Caption>
+            <View style={{flexDirection:'row',gap:10}}>
+              {[0,1,2,3].map(i=><View key={i} style={{backgroundColor:theme.colors.sand,width:46,height:56,borderRadius:14}}/>)}
+            </View>
+          </Card>
+        </View>
+        <View style={{flex:1}}/>
+        <Button variant="secondary" label="Track order" onPress={()=>router.replace({pathname:'/orders/[id]/track',params:{id:id!}})}/>
         <Text style={styles.simNote}>Simulated data</Text>
       </Screen>
     );

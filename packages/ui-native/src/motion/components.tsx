@@ -87,7 +87,7 @@ export function CountUp({ to, from = 0, format = (n) => String(Math.round(n)), s
   const [n, setN] = useState(reduced ? to : from);
   useEffect(() => {
     if (reduced) { setN(to); return; }
-    const dur = duration ?? durations.big;
+    const dur = Math.max(1, duration ?? durations.big);
     const start = Date.now();
     let raf = 0;
     const tick = () => {
@@ -97,7 +97,7 @@ export function CountUp({ to, from = 0, format = (n) => String(Math.round(n)), s
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [to]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [to, from, reduced, duration]);
   return <Text testID={testID} style={style}>{format(n)}</Text>;
 }
 
@@ -150,8 +150,8 @@ export function SlideBanner({ children, from = 'top', style, testID }:
   return (
     <Animated.View
       testID={testID}
-      entering={reduced ? FadeIn : enter.duration(durations.base)}
-      exiting={reduced ? FadeOut : exit.duration(durations.base)}
+      entering={reduced ? undefined : enter.duration(durations.base)}
+      exiting={reduced ? undefined : exit.duration(durations.base)}
       style={style}
     >
       {children}
@@ -165,7 +165,7 @@ export function StaggerItem({ index, children, step = 40, max = 6, style }:
   const { reduced } = useMotion();
   return (
     <Animated.View
-      entering={reduced ? FadeIn : FadeIn.duration(durations.base).delay(Math.min(index, max) * step)}
+      entering={reduced ? undefined : FadeIn.duration(durations.base).delay(Math.min(index, max) * step)}
       style={style}
     >
       {children}
@@ -179,8 +179,8 @@ export function AnimatedBar({ progress, color, trackColor = '#EFEAE1', height = 
   const { reduced, d } = useMotion();
   const p = useSharedValue(progress);
   const c = useSharedValue(1);
-  useEffect(() => { p.value = reduced ? progress : withTiming(progress, { duration: d('base') }); }, [progress]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { c.value = reduced ? 1 : withTiming(1, { duration: d('base') }); }, [color]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { p.value = reduced ? progress : withTiming(progress, { duration: d('base') }); }, [progress, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { c.value = reduced ? 1 : withTiming(1, { duration: d('base') }); }, [color, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
   const fill = useAnimatedStyle(() => ({
     width: `${Math.max(0, Math.min(1, p.value)) * 100}%`,
     backgroundColor: interpolateColor(c.value, [0, 1], [color, color]),
@@ -237,8 +237,17 @@ export function GlideMarker({ left, top, heading = 0, children, style, testID }:
   useEffect(() => {
     l.value = reduced ? left : withTiming(left, { duration: d('big') });
     t.value = reduced ? top : withTiming(top, { duration: d('big') });
-  }, [left, top]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { r.value = reduced ? heading : withTiming(heading, { duration: d('base') }); }, [heading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [left, top, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (reduced) {
+      r.value = heading;
+      return;
+    }
+    // Take the shortest arc, including when the heading crosses north.
+    const current = r.value;
+    const delta = (((heading - current + 180) % 360) + 360) % 360 - 180;
+    r.value = withTiming(current + delta, { duration: d('base') });
+  }, [heading, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
   const anim = useAnimatedStyle(() => ({
     position: 'absolute',
     left: `${l.value * 100}%`,

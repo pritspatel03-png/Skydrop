@@ -6,6 +6,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 COMPOSE="docker compose --env-file .env.prod -f docker-compose.prod.yml"
+# Demo stack (fake data, fixed OTP) comes up only when .env.demo exists on the VM.
+if [ -f .env.demo ]; then
+  COMPOSE="docker compose --env-file .env.prod --env-file .env.demo --profile demo -f docker-compose.prod.yml"
+fi
 NEW_TAG="${1:-latest}"
 PREV_TAG="$(cat .deployed_tag 2>/dev/null || echo latest)"
 
@@ -15,6 +19,11 @@ $COMPOSE pull || { echo "pull failed; for the manual fallback run: IMAGE_TAG=$NE
 
 echo "==> running DB migrations (uses DIRECT_DATABASE_URL)"
 $COMPOSE run --rm api npx prisma migrate deploy
+
+if [ -f .env.demo ]; then
+  echo "==> running DB migrations on the demo database"
+  $COMPOSE run --rm api-demo npx prisma migrate deploy
+fi
 
 echo "==> starting services"
 $COMPOSE up -d

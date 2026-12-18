@@ -1,3 +1,5 @@
+import { RoutePreview } from '../components/RoutePreview';
+import { HealthBadge } from '../components/HealthBadge';
 import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -10,12 +12,16 @@ const OSM_STYLE: maplibregl.StyleSpecification = {
   sources: {
     osm: {
       type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tiles: ['https://basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png'],
       tileSize: 256,
-      attribution: '© OpenStreetMap contributors',
+      attribution:
+        '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://carto.com/attributions">© CARTO</a>',
     },
   },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+  layers: [
+    { id: 'night', type: 'background', paint: { 'background-color': '#0e1828' } },
+    { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-opacity': 0.54 } },
+  ],
 };
 const AHMEDABAD: [number, number] = [72.5714, 23.0225];
 
@@ -23,7 +29,7 @@ const AHMEDABAD: [number, number] = [72.5714, 23.0225];
 function phaseColor(phase: string | undefined, status: string | undefined): string {
   const p = phase ?? status ?? '';
   if (['takeoff', 'cruise_out', 'lowering', 'delivering', 'in_flight_out'].includes(p))
-    return '#0B6BCB'; // blue
+    return '#a799ff'; // blue
   if (['cruise_back', 'returning'].includes(p)) return '#7C3AED'; // purple
   if (['charging', 'landed'].includes(p)) return '#1F9D55'; // green
   if (['emergency_landing', 'fault', 'grounded'].includes(p)) return '#D64545'; // red
@@ -46,6 +52,7 @@ interface Live {
 
 import { MapHolds, Supervisor } from './Fleet';
 export function LiveMap() {
+  const [preview, setPreview] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const loaded = useRef(false);
@@ -111,7 +118,12 @@ export function LiveMap() {
         id: 'routes',
         type: 'line',
         source: 'routes',
-        paint: { 'line-color': '#0B6BCB', 'line-width': 2, 'line-opacity': 0.5 },
+        paint: {
+          'line-color': '#a799ff',
+          'line-width': 3,
+          'line-opacity': 0.95,
+          'line-dasharray': [3, 2],
+        },
       });
       map.addSource('drops', {
         type: 'geojson',
@@ -221,20 +233,50 @@ export function LiveMap() {
   return (
     <div className="relative h-full w-full">
       <div ref={ref} data-testid="live-map" className="h-full w-full" />
+      {preview && <RoutePreview />}
       <MapHolds />
-      <select
-        aria-label="Inspect drone"
-        className="absolute left-4 bottom-10 rounded-xl border border-d-line bg-d-panel p-3 text-sm text-d-text"
-        value={selected?.id ?? ''}
-        onChange={(e) => setSelected(drones.current.get(e.target.value) ?? null)}
-      >
-        <option value="">Inspect drone</option>
-        {droneIds.map((id) => (
-          <option key={id}>{id}</option>
-        ))}
-      </select>
+      <div className="absolute bottom-14 left-4 flex items-center gap-3">
+        <button
+          className={preview ? 'action' : 'tab-on'}
+          aria-pressed={preview}
+          onClick={() => {
+            setSelected(null);
+            setPreview(!preview);
+          }}
+        >
+          {preview ? 'Simulated preview · Return to live map' : 'Preview routes'}
+        </button>
+        {!preview && <HealthBadge />}
+      </div>
+      {preview ? (
+        <div className="absolute bottom-3 left-4 tab-on">
+          <span className="text-d-flight">◆ Drone</span> ·{' '}
+          <span className="text-d-packing">● Bike</span> ·{' '}
+          <span className="text-d-delivered">■ Walk</span>
+        </div>
+      ) : (
+        <>
+          <div className="absolute bottom-3 left-4 flex gap-4 rounded-xl border border-d-line bg-d-panel px-3 py-2 text-xs font-semibold">
+            <span className="text-d-flight">● Outbound</span>
+            <span className="text-violet-400">● Returning</span>
+            <span className="text-d-delivered">● Drop point</span>
+            <span className="text-d-hold">● Grounded / fault</span>
+          </div>
+          <select
+            aria-label="Inspect drone"
+            className="absolute left-4 bottom-28 rounded-xl border border-d-line bg-d-panel p-3 text-sm text-d-text"
+            value={selected?.id ?? ''}
+            onChange={(e) => setSelected(drones.current.get(e.target.value) ?? null)}
+          >
+            <option value="">Inspect drone</option>
+            {droneIds.map((id) => (
+              <option key={id}>{id}</option>
+            ))}
+          </select>
+        </>
+      )}
       {selected && (
-        <div className="absolute right-4 top-4 max-h-[95%] overflow-auto w-[340px] rounded-2xl border border-d-line bg-d-panel p-[14px] shadow-lg">
+        <div className="drawer-in absolute z-10 right-4 top-4 max-h-[95%] overflow-auto w-[340px] rounded-2xl border border-d-line bg-d-panel p-[14px] shadow-lg">
           <div className="flex items-center justify-between">
             <h2 className="font-head font-bold text-d-text">{selected.id}</h2>
             <button className="text-d-muted" onClick={() => setSelected(null)}>

@@ -15,3 +15,10 @@
 	}
 	reverse_proxy api:8000
 }
+
+# Fake-data demo API (fixed OTP 123456). Only live when DEMO_API_DOMAIN is set and
+# the compose "demo" profile is up; the default host never resolves publicly.
+{$DEMO_API_DOMAIN:demo.localhost} {
+	encode gzip zstd
+	reverse_proxy api-demo:8000
+}

@@ -91,7 +91,7 @@ export function Orders() {
   const [params, setParams] = useSearchParams();
   const hubId = useAuth((s) => s.hubId);
   const [filters, setFilters] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(params.get('order'));
 
   const status = params.get('status') ?? '';
   const q = params.get('q') ?? '';
@@ -147,7 +147,7 @@ export function Orders() {
   return (
     <div className="flex h-full">
       <div className="flex-1 overflow-auto p-5">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between xl:pr-64">
           <h1 className="font-head text-xl font-bold">Orders</h1>
           <button
             aria-expanded={filters}
@@ -253,7 +253,7 @@ function OrderDrawer({
   const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id) });
   const timeline = useQuery({ queryKey: ['timeline', id], queryFn: () => getTimeline(id) });
   return (
-    <div className="drawer-in w-[420px] shrink-0 overflow-auto border-l border-d-line bg-d-panel p-5">
+    <div className="drawer-in fixed inset-y-0 right-0 z-30 shadow-[0_0_0_100vw_rgba(5,10,18,.7)] w-[420px] max-w-full shrink-0 overflow-auto border-l border-d-line bg-d-panel p-5">
       <div className="flex items-center justify-between">
         <h2 className="font-head text-xl font-bold text-d-text">{id}</h2>
         <button aria-label="Close drawer" className="text-d-muted" onClick={onClose}>

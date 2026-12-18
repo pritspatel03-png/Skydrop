@@ -75,12 +75,255 @@ body {
   animation: b-drone-hover 1.6s ease-in-out infinite;
 }
 @keyframes b-rotor-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes b-drone-hover {
-  0%, 100% { transform: translateY(-3px); }
-  50% { transform: translateY(3px); }
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .b-rotor, .b-hover { animation: none; }
+  .b-rotor,
+  .b-hover {
+    animation: none;
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+.night {
+  font-variant-numeric: tabular-nums;
+}
+.night nav {
+  scrollbar-width: thin;
+}
+.night nav li + li {
+  margin-top: clamp(4px, 0.8vh, 10px);
+}
+.night nav a:hover {
+  background: #18263b;
+  color: white;
+}
+.night :focus-visible {
+  outline: 2px solid #79adff;
+  outline-offset: 2px;
+}
+.night button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.night dialog {
+  border: 1px solid #30435e;
+  box-shadow: 0 24px 72px #0006;
+}
+.night th {
+  font-size: 12px;
+  color: #9fb0c7;
+  font-weight: 500;
+  text-align: left;
+}
+.night tbody tr:hover {
+  background: #1a2b43;
+}
+.night .maplibregl-popup-content {
+  background: #18263b;
+  color: #e8eef7;
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.night .maplibregl-popup-tip {
+  display: none;
+}
+.night .maplibregl-map {
+  background: #0e1828;
+}
+.reports article {
+  background: #111c2e;
+  padding: 16px;
+  border: 1px solid #24344d;
+  border-radius: 13px;
+  min-width: 0;
+  align-self: start;
+  overflow: auto;
+}
+.reports h2 {
+  font:
+    700 16px 'Plus Jakarta Sans',
+    sans-serif;
+  margin-bottom: 14px;
+}
+.reports h3 {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 3px 0;
+}
+.reports small {
+  color: #9fb0c7;
+  font-size: 12px;
+}
+.reports table {
+  width: 100%;
+  font-size: 13px;
+}
+.reports :is(td, th) {
+  padding: 10px;
+  border-bottom: 1px solid #24344d;
+}
+.reports button,
+.drone-switch,
+.action,
+.tab-on {
+  border-radius: 24px;
+  padding: 9px 16px;
+  border: 1px solid #30435e;
+  font-weight: 600;
+  font-size: 13px;
+}
+.night .tab-on {
+  border-radius: 9px;
+  background: #18263b;
+  padding: 8px 12px;
+}
+.night .action {
+  background: #ff9f1c;
+  color: #0a1320;
+  border-color: transparent;
+  font-weight: 700;
+}
+.drone-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #2b2210;
+  border-color: #ffbf40;
+}
+.drone-switch[aria-pressed='true'] {
+  background: #1f1a4a;
+  border-color: #9d90ff;
+}
+.drone-switch span {
+  width: 46px;
+  border-radius: 20px;
+  padding: 3px;
+  background: #24344d;
+}
+.drone-switch span:before {
+  content: '';
+  display: block;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: white;
+}
+.drone-switch[aria-pressed='true'] span {
+  background: #7969f5;
+}
+.drone-switch[aria-pressed='true'] span:before {
+  transform: translateX(19px);
+}
+.ring-chart,
+.ring-chart strong {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border-radius: 50%;
+  width: 104px;
+  height: 104px;
+}
+.ring-chart strong {
+  background: #111c2e;
+  width: 76px;
+  height: 76px;
+  font-size: 22px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night button:not(:disabled):active {
+    transform: scale(0.97);
+  }
+  .night button:not(:disabled):hover {
+    filter: brightness(1.16);
+    border-color: #5b9bff;
+  }
+  .drone-switch span,
+  .drone-switch span:before {
+    transition: all 0.25s ease;
+  }
+  .night :is(article, aside, .ring-chart, section .bg-d-panel.border) {
+    animation: night-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .night :is(article, section .bg-d-panel.border):nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .night :is(article, section .bg-d-panel.border):nth-child(n + 3) {
+    animation-delay: 85ms;
+  }
+  .reports button span,
+  .reports .h-2\.5 {
+    transform-origin: bottom left;
+    animation: grow 0.5s ease-out backwards;
+    transition: background 0.2s;
+  }
+  .night nav a {
+    transition:
+      background 0.18s,
+      transform 0.18s;
+  }
+  .night nav a:hover {
+    transform: translateY(-2px);
+  }
+  @keyframes grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes night-in {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+  }
+}
+@media (max-width: 900px) {
+  .night nav {
+    width: 58px;
+  }
+  .night nav a {
+    width: 42px;
+    height: 42px;
+  }
+  .night table {
+    white-space: nowrap;
+  }
+  .night td {
+    padding-right: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .night dialog[open] {
+    animation: reveal 0.18s ease-out;
+  }
+  .forecast-series {
+    animation: chart-sweep 0.75s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes chart-sweep {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
 }

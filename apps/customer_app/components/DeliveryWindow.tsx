@@ -1,7 +1,8 @@
+import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut, FadeInUp, LinearTransition } from 'react-native-reanimated';
 import { useMotion } from '@skydrop/ui-native';
 import { useQuery } from '@tanstack/react-query';
-import { Caption, Card, theme } from '@skydrop/ui-native';
+import { Body, Caption, Card, theme } from '@skydrop/ui-native';
 import { api } from '../lib/api';
 import { useAppStore } from '../lib/store';
 import { useT } from '../lib/i18n';
@@ -54,12 +55,61 @@ export function DeliveryWindow({ estimate }: { estimate?: Quote['estimate'] }) {
             entering={reduced ? undefined : FadeIn.duration(250)}
             exiting={reduced ? undefined : FadeOut.duration(250)}
           >
-            <Caption style={{ fontWeight: '700', color: theme.colors.ink }}>
-              {t(held ? 'bikeEta' : 'compareEta', {
-                drone: (data.drone_range_min ?? data.eta_range_min).join('–'),
-                bike: data.bike_range_min?.join('–') ?? '',
-              })}
-            </Caption>
+            {estimate &&
+            !held &&
+            data.drone_range_min?.length &&
+            data.bike_range_min?.length &&
+            data.mode !== 'walk' ? (
+              <View style={{ gap: 10 }}>
+                <Body style={{ fontWeight: '700' }}>{t('deliveryOptions')}</Body>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {(['drone', 'bike'] as const).map((mode) => {
+                    const active = data.mode === mode;
+                    const color = theme.modes[mode];
+                    return (
+                      <View
+                        key={mode}
+                        style={{
+                          flex: 1,
+                          padding: 12,
+                          gap: 3,
+                          borderRadius: 16,
+                          borderWidth: 1.5,
+                          borderColor: active ? color : theme.colors.sand,
+                          backgroundColor: active ? color + '10' : theme.colors.surface,
+                        }}
+                      >
+                        <Caption style={{ fontWeight: '700', color }}>
+                          {t(mode === 'drone' ? 'droneOption' : 'bikeOption')}
+                        </Caption>
+                        <Body style={{ fontWeight: '700' }}>
+                          {t('minuteRange', {
+                            range:
+                              (mode === 'drone' ? data.drone_range_min : data.bike_range_min)?.join(
+                                '–',
+                              ) ?? '',
+                          })}
+                        </Body>
+                        <Caption>{t(mode === 'drone' ? 'autoDrone' : 'riderOption')}</Caption>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : (
+              <Caption style={{ fontWeight: '700', color: theme.colors.ink }}>
+                {held || data.mode === 'bike'
+                  ? t('bikeEta', {
+                      bike: data.bike_range_min?.join('–') || data.eta_range_min.join('–'),
+                    })
+                  : data.mode === 'walk' || !data.bike_range_min?.length
+                    ? t('minuteRange', { range: data.eta_range_min.join('–') })
+                    : t('compareEta', {
+                        drone: (data.drone_range_min ?? data.eta_range_min).join('–'),
+                        bike: data.bike_range_min.join('–'),
+                      })}
+              </Caption>
+            )}
           </Animated.View>
         )}
       </Animated.View>

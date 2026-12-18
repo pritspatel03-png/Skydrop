@@ -1,3 +1,4 @@
+import { preview } from '../visual/seed';
 import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -20,9 +21,10 @@ const TOP_SEARCHES = ['Paracetamol', 'Vitamin C', 'Hand sanitizer', 'Band-aid', 
 export default function Search() {
   const router = useRouter();
   const hubId = useAppStore((s) => s.defaultDropPoint?.hub_id);
-  const [text, setText] = useState('');
+  const initial = preview('S1x-03') ? 'Paracetamol' : preview('S1x-06--no-results') ? 'xyzmed' : '';
+  const [text, setText] = useState(initial);
   const [focused, setFocused] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initial);
 
   // 400 ms debounce, min 2 chars.
   useEffect(() => {
@@ -56,7 +58,7 @@ export default function Search() {
             onBlur={() => setFocused(false)}
             focused={focused}
             placeholder="Search e.g. paracetamol"
-            autoFocus
+            autoFocus={!initial}
             returnKeyType="search"
             left={<Ionicons name="search" size={18} color={theme.colors.muted} />}
           />
@@ -97,12 +99,17 @@ export default function Search() {
         </ScrollView>
       ) : results.isLoading ? (
         <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 32 }} />
+      ) : results.isError && !items.length ? (
+        <View style={styles.center}><Body>Could not load results.</Body>
+        <Pressable accessibilityRole="button" onPress={()=>void results.refetch()} style={styles.chip}><Body>Try again</Body></Pressable></View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
-          <Body style={{ fontWeight: '600' }}>No results for “{query}”</Body>
-          <View style={styles.chips}>
+          <View style={{padding:25,backgroundColor:theme.colors.surfaceAlt,borderRadius:60}}><Ionicons name="search-outline" size={56} color={theme.colors.primary}/></View>
+          <Body style={{ fontFamily:theme.fonts.heading,fontSize:21,textAlign:'center' }}>No results for “{query}”</Body>
+          <Caption>Check the spelling or browse a category.</Caption>
+          <View style={[styles.chips,{maxWidth:255,justifyContent:'center'}]}>
             {categories.data?.items.map((c) => (
-              <Pressable key={c.id} style={styles.chip} onPress={() => router.push({ pathname: '/products', params: { category: c.id, title: c.name } })}>
+              <Pressable key={c.id} style={[styles.chip,{backgroundColor:theme.colors.surface,borderWidth:1,borderColor:theme.colors.border}]} onPress={() => router.push({ pathname: '/products', params: { category: c.id, title: c.name } })}>
                 <Caption style={{ fontWeight: '600', color: theme.colors.ink }}>{c.name}</Caption>
               </Pressable>
             ))}

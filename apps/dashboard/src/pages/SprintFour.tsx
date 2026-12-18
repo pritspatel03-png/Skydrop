@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { KpiBar } from '../components/KpiBar';
+import { getOpsOrders } from '../lib/ops';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, useAuth } from '../lib/auth';
@@ -167,14 +170,17 @@ export function Stock() {
               </table>
               {!rows.length && 'No matching products'}
             </div>
-            <aside className={panel+" !pt-3.5"}>
+            <aside className={panel + ' !pt-3.5'}>
               <strong className="block mb-2.5 text-base leading-5">Top 10 by 7-day forecast</strong>
               {top.map((i, n) => (
                 <div
                   key={i.product_id}
                   className="grid h-8 grid-cols-[120px_1fr_32px] items-center gap-2 text-[13px]"
                 >
-                  <span className="truncate" title={i.name}>{i.name}</span> <span className="order-last text-right">{i.forecast_7d}</span>
+                  <span className="truncate" title={i.name}>
+                    {i.name}
+                  </span>{' '}
+                  <span className="order-last text-right">{i.forecast_7d}</span>
                   <motion.div
                     initial={reduced ? false : { scaleX: 0 }}
                     animate={{ scaleX: 1 }}
@@ -243,103 +249,208 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
     },
   });
   const s = summary.data;
+
+  const orders = useQuery({
+    queryKey: ['live-orders', hub],
+    queryFn: () =>
+      getOpsOrders(
+        new URLSearchParams({
+          status: 'placed,paid,accepted,packing,ready,in_flight,arrived,on_hold',
+          limit: '50',
+          ...(hub ? { hub_id: hub } : {}),
+        }),
+      ),
+    refetchInterval: 10000,
+  });
+  const [expanded, setExpanded] = useState(true);
+  const counts = Object.entries(s?.by_mode ?? {});
+  const total = counts.reduce((sum, [, v]) => sum + v, 0);
+  const colors: Record<string, string> = { bike: '#ffc24d', walk: '#3dd68c', drone: '#9d90ff' };
+  let angle = 0;
+  const slices = counts.map(([key, v]) => {
+    const start = angle;
+    angle += (360 * v) / (total || 1);
+    return (colors[key] ?? '#5b9bff') + ' ' + start + 'deg ' + angle + 'deg';
+  });
   return (
-    <section className="flex h-full text-sm">
-      <div className="min-w-0 flex-1">
-        <LiveMap />
-      </div>
-      <aside className="w-[340px] xl:pt-20 space-y-4 overflow-auto border-l border-d-line bg-d-panel p-4">
-        <h1 className="font-head text-xl font-bold">Live operations</h1>
+    <section className="flex h-full min-w-[760px] flex-col text-sm">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-d-line xl:pr-64">
+        <KpiBar />
         <button
-          className={button}
           disabled={!modes.data}
           onClick={() => setConfirm(!modes.data?.drones_enabled)}
+          className="drone-switch"
+          aria-pressed={modes.data?.drones_enabled}
         >
-          Drones {modes.data ? (modes.data.drones_enabled ? 'on' : 'off') : 'unavailable'}
+          Drones {modes.data ? (modes.data.drones_enabled ? 'ON' : 'OFF') : 'unavailable'}
+          <span />
         </button>
-        {modes.data?.drones_enabled === false && (
-          <p className="text-d-packing">{modes.data.affected_orders} orders moved to bikes</p>
-        )}
-        <p className="text-xs text-d-muted">Simulated data</p>
-        {(modes.error || list.error || summary.error) && (
-          <p role="alert">{(modes.error || list.error || summary.error)?.message}</p>
-        )}
-        {riders ? (
-          <>
-            <h2>Riders ({list.data?.items.length ?? 0})</h2>
-            {list.isPending
-              ? 'Loading riders…'
-              : list.data?.items.length === 0
-                ? 'No riders'
-                : list.data?.items.map((r) => (
-                    <div key={r.id} className={panel}>
-                      <strong>{r.name}</strong> · {r.status.replaceAll('_', ' ')}
-                      <p className="text-d-muted">
-                        {r.current_orders.join(' · ') || 'No active orders'}
+      </header>
+      <div className="flex flex-1 min-h-[450px]">
+        <aside className="w-[240px] shrink-0 overflow-auto border-r border-d-line p-4 space-y-3">
+          <h2 className="text-d-muted font-semibold">Live orders</h2>
+          {orders.isPending
+            ? 'Loading orders…'
+            : orders.error
+              ? 'Orders unavailable'
+              : !orders.data.items.length
+                ? 'No active orders'
+                : orders.data.items.map((o) => (
+                    <Link
+                      key={o.id}
+                      to={'/orders?order=' + encodeURIComponent(o.id)}
+                      className="block rounded-xl border border-d-line bg-d-panel p-3 hover:border-d-link"
+                    >
+                      <div className="flex gap-2 justify-between">
+                        <strong className="truncate" title={o.id}>
+                          {o.id}
+                        </strong>
+                        <small className={o.hold_reason ? 'text-d-packing' : 'text-d-flight'}>
+                          {o.hold_reason ? 'Hold' : o.drone_id ? '◆ Drone' : ''}
+                        </small>
+                      </div>
+                      <p className="mt-1 capitalize text-d-muted text-xs truncate">
+                        {o.status.replaceAll('_', ' ')} · {o.age_min} min
                       </p>
-                      {r.deliveries_today} today
-                    </div>
+                    </Link>
                   ))}
-          </>
-        ) : s ? (
-          <>
-            <h2>Dispatch today</h2>
-            {Object.entries(s.by_mode).map(([k, v]) => (
-              <p key={k} className="capitalize">
-                {k} · {v}
-              </p>
-            ))}
-            <table className="w-full text-left">
-              <thead>
-                <tr>
-                  <th>Metric</th>
-                  <th>AI</th>
-                  <th>Baseline</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(['on_time_pct', 'avg_cost_inr', 'avg_co2_g'] as const).map((k, i) => (
-                  <tr key={k} className="h-12">
-                    <td>{['On time %', 'Cost ₹', 'CO₂ g'][i]}</td>
-                    <td>{s[k]}</td>
-                    <td>{s.baseline[k]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {s.batched_pct}% batched
-          </>
-        ) : summary.isPending ? (
-          'Loading dispatch…'
-        ) : null}
-        {confirm !== null && (
-          <dialog
-            className="fixed inset-0 !m-auto w-[440px] space-y-4 rounded-card bg-d-panel p-6 text-d-text backdrop:bg-black/60"
-            ref={(el) => {
-              if (el && !el.open) el.showModal();
-            }}
-            onCancel={() => setConfirm(null)}
+        </aside>
+        <div className="relative flex-1">
+          <LiveMap />
+          <aside className="absolute top-4 right-4 max-h-[80%] overflow-auto w-[320px] space-y-3 rounded-2xl border border-d-line bg-d-panel p-4 shadow-xl">
+            <div className="flex items-center gap-2">
+              <Link className={!riders ? 'tab-on' : ''} to="/dispatch">
+                Dispatch today
+              </Link>
+              <Link className={riders ? 'tab-on' : ''} to="/riders">
+                Riders ({list.data?.items.length ?? '—'})
+              </Link>
+              <button
+                className="ml-auto text-lg px-2"
+                aria-expanded={expanded}
+                aria-label="Toggle details"
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? '−' : '+'}
+              </button>
+            </div>
+            {expanded && (
+              <>
+                {modes.data?.drones_enabled === false && (
+                  <p className="text-d-packing">
+                    {modes.data.affected_orders} orders moved to bikes
+                  </p>
+                )}
+                {riders ? (
+                  <>
+                    <h2>Riders ({list.data?.items.length ?? 0})</h2>
+                    {list.isPending
+                      ? 'Loading riders…'
+                      : list.data?.items.length === 0
+                        ? 'No riders'
+                        : list.data?.items.map((r) => (
+                            <div key={r.id} className={panel}>
+                              <strong>{r.name}</strong> · {r.status.replaceAll('_', ' ')}
+                              <p className="text-d-muted">
+                                {r.current_orders.join(' · ') || 'No active orders'}
+                              </p>
+                              {r.deliveries_today} today
+                            </div>
+                          ))}
+                  </>
+                ) : s ? (
+                  <>
+                    <div className="flex items-center gap-6">
+                      <div
+                        className="ring-chart"
+                        style={{
+                          background: total
+                            ? 'conic-gradient(' + slices.join(',') + ')'
+                            : '#24344d',
+                        }}
+                      >
+                        <strong>
+                          {total}
+                          <small className="block text-xs text-d-muted">orders</small>
+                        </strong>
+                      </div>
+                      <div className="flex-1">
+                        {counts.map(([key, v]) => (
+                          <p key={key} className="capitalize leading-7">
+                            <span style={{ color: colors[key] }}>● </span>
+                            {key}
+                            <b className="float-right">{v}</b>
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr>
+                          <th>Metric</th>
+                          <th>AI</th>
+                          <th>Baseline</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(['on_time_pct', 'avg_cost_inr', 'avg_co2_g'] as const).map((k, i) => (
+                          <tr key={k} className="h-9">
+                            <td>{['On time %', 'Cost ₹', 'CO₂ g'][i]}</td>
+                            <td>{s[k]}</td>
+                            <td>{s.baseline[k]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {s.batched_pct}% batched
+                  </>
+                ) : summary.isPending ? (
+                  'Loading dispatch…'
+                ) : null}
+                {(riders ? list.error : summary.error) && (
+                  <p className="text-d-muted">
+                    Data unavailable.{' '}
+                    <button
+                      className="text-d-link"
+                      onClick={() => void (riders ? list : summary).refetch()}
+                    >
+                      Retry
+                    </button>
+                  </p>
+                )}
+                <p className="text-xs text-d-muted">Simulated data</p>
+              </>
+            )}
+          </aside>
+        </div>
+      </div>
+      {confirm !== null && (
+        <dialog
+          className="fixed inset-0 !m-auto w-[440px] space-y-4 rounded-card bg-d-panel p-6 text-d-text backdrop:bg-black/60"
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onCancel={() => setConfirm(null)}
+        >
+          <h2 className="text-xl font-bold">Turn drones {confirm ? 'on' : 'off'}?</h2>
+          <p>
+            {confirm
+              ? 'New orders may use drones where allowed.'
+              : 'Open drone orders will be replanned onto bikes. Flights already in progress will finish.'}
+          </p>
+          {update.error && <p role="alert">{update.error.message}</p>}
+          <button className={button} onClick={() => setConfirm(null)}>
+            Cancel
+          </button>{' '}
+          <button
+            className="action"
+            disabled={update.isPending}
+            onClick={() => update.mutate(confirm)}
           >
-            <h2 className="text-xl font-bold">Turn drones {confirm ? 'on' : 'off'}?</h2>
-            <p>
-              {confirm
-                ? 'New orders may use drones where allowed.'
-                : 'Open drone orders will be replanned onto bikes. Flights already in progress will finish.'}
-            </p>
-            {update.error && <p role="alert">{update.error.message}</p>}
-            <button className={button} onClick={() => setConfirm(null)}>
-              Cancel
-            </button>{' '}
-            <button
-              className={button}
-              disabled={update.isPending}
-              onClick={() => update.mutate(confirm)}
-            >
-              Confirm
-            </button>
-          </dialog>
-        )}
-      </aside>
+            Turn drones {confirm ? 'on' : 'off'}
+          </button>
+        </dialog>
+      )}
     </section>
   );
 }

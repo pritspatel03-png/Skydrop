@@ -103,7 +103,51 @@ services:
     mem_limit: 320m
     logging: *logging
 
+  # ---- Demo stack (profile "demo"): fake data, fixed OTP, own DB + redis + sim.
+  # Reads .env.demo. Shares the ml container. Never mix with real data.
+  api-demo:
+    profiles: ["demo"]
+    image: ${REGISTRY}/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env.demo
+    volumes:
+      - rx_demo_data:/home/node/.skydrop/rx
+    depends_on:
+      redis-demo:
+        condition: service_healthy
+    mem_limit: 768m
+    logging: *logging
+
+  sim-demo:
+    profiles: ["demo"]
+    image: ${REGISTRY}/sim:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env.demo
+    depends_on:
+      redis-demo:
+        condition: service_healthy
+    expose:
+      - "8200"
+    mem_limit: 384m
+    logging: *logging
+
+  redis-demo:
+    profiles: ["demo"]
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${DEMO_REDIS_PASSWORD}", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${DEMO_REDIS_PASSWORD}", "ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    mem_limit: 192m
+    logging: *logging
+
 volumes:
+  rx_demo_data:
   caddy_data:
   caddy_config:
   redis_data:

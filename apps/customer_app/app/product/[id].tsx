@@ -1,3 +1,4 @@
+import { preview } from '../../visual/seed';
 import { useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, Pressable, Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,7 +12,8 @@ import { ProductImage } from '../../components/ProductImage';
 
 // Product detail. Stepper is capped at min(max_qty_per_order, available_qty).
 export default function Product() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: routeId } = useLocalSearchParams<{ id: string }>();
+  const id = preview() ? 'para' : routeId;
   const router = useRouter();
   const hubId = useAppStore((s) => s.defaultDropPoint?.hub_id);
   const cart = useAppStore((s) => s.cart);

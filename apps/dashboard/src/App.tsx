@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/Layout';
-import { LiveMap } from './pages/LiveMap';
+import { Reports } from './pages/Reports';
 import { Eta } from './pages/Eta';
 import { Fleet } from './pages/Fleet';
 import { Orders } from './pages/Orders';
@@ -52,7 +52,7 @@ export function App() {
               </RequireAuth>
             }
           >
-            <Route path="/" element={<LiveMap />} />
+            <Route path="/" element={<Dispatch />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/demand" element={<Demand />} />
             <Route path="/peak-time" element={<PeakTime />} />
@@ -61,12 +61,18 @@ export function App() {
             <Route path="/dispatch" element={<Dispatch />} />
             <Route path="/riders" element={<Dispatch riders />} />
             <Route path="/fleet" element={<Fleet />} />
+            {['/reasons', '/metrics', '/demo'].map((path) => (
+              <Route key={path} path={path} element={<Reports />} />
+            ))}
             {navItems
               .filter(
                 (i) =>
                   ![
                     '/',
                     '/orders',
+                    '/reasons',
+                    '/metrics',
+                    '/demo',
                     '/demand',
                     '/peak-time',
                     '/fleet',

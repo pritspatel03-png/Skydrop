@@ -8,6 +8,7 @@ node_modules/
 .env.*
 !.env.example
 !deploy/.env.prod.example
+!deploy/.env.demo.example
 
 # Build output
 dist/

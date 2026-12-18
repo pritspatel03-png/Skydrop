@@ -1,3 +1,4 @@
+import { preview as galleryScene } from '../../visual/seed';
 import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 import { theme, ScanLine, CountUp, haptics, useMotion } from '@skydrop/ui-native';
 import { useEffect, useRef, useState } from 'react';
@@ -20,7 +21,11 @@ export default function Prescriptions() {
   const rx = query.data;
   const [error, setError] = useState('');
   const { reduced } = useMotion();
-  const [preview, setPreview] = useState<{ id: string; uri: string } | null>(null);
+  const [preview, setPreview] = useState<{ id: string; uri: string } | null>(() =>
+    galleryScene('S5x-02--reading', 'S5x-02--read')
+      ? { id: 'rx', uri: 'http://10.0.2.2:18080/test.png' }
+      : null,
+  );
   const [progress, setProgress] = useState<number | null>(null);
   const previous = useRef(rx);
   useEffect(() => {
@@ -118,7 +123,7 @@ export default function Prescriptions() {
                     : ZoomIn.withInitialValues({ transform: [{ scale: 0.9 }] }).duration(250)
                 }
                 style={{
-                  height: 160,
+                  height: rx.status === 'uploaded' ? 300 : 160,
                   overflow: 'hidden',
                   borderRadius: 14,
                   backgroundColor: theme.colors.sandSoft,
@@ -127,9 +132,9 @@ export default function Prescriptions() {
                 <Image
                   source={{ uri: preview.uri }}
                   resizeMode="contain"
-                  style={{ width: '100%', height: 160 }}
+                  style={{ width: '100%', height: rx.status === 'uploaded' ? 300 : 160 }}
                 />
-                {rx.status === 'uploaded' && <ScanLine height={160} />}
+                {rx.status === 'uploaded' && <ScanLine height={300} />}
               </Animated.View>
             )}
             <Animated.View key={rx.status} entering={reduced ? undefined : FadeInUp.duration(250)}>

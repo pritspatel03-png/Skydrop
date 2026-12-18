@@ -1,25 +1,23 @@
+import { preview } from '../visual/seed';
 import { useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Path, Circle, Line } from 'react-native-svg';
+import Svg, { Path, Circle, G, Rect } from 'react-native-svg';
 import { Screen, Body, Caption, theme } from '@skydrop/ui-native';
 import { bootstrap } from '../lib/auth';
 
 // Patang kite-diamond mark with a dashed string tail (C01 design).
 function KiteMark() {
   return (
-    <Svg width={150} height={190} viewBox="0 0 200 240">
-      {/* four panels of the diamond */}
-      <Path d="M100 38 L100 90 L48 90 Z" fill="#8E7DF2" />
-      <Path d="M100 38 L152 90 L100 90 Z" fill="#4C6EF5" />
-      <Path d="M100 90 L152 90 L100 142 Z" fill="#3B55D9" />
-      <Path d="M48 90 L100 90 L100 142 Z" fill="#6F5EE8" />
-      {/* dashed string tail */}
-      <Path d="M100 142 Q 92 184 56 208" stroke="#6C5CE7" strokeWidth={3} strokeDasharray="3 7" strokeLinecap="round" fill="none" />
-      {/* centre hub with a plus */}
-      <Circle cx={100} cy={90} r={12} fill="#FFFFFF" />
-      <Line x1={100} y1={84} x2={100} y2={96} stroke="#4C6EF5" strokeWidth={2.5} strokeLinecap="round" />
-      <Line x1={94} y1={90} x2={106} y2={90} stroke="#4C6EF5" strokeWidth={2.5} strokeLinecap="round" />
+    <Svg width={150} height={170} viewBox="0 0 150 170">
+      <Path d="M18 160 C40 130,70 128,80 98" fill="none" stroke="#7C6CF2" strokeWidth={2} strokeDasharray="5 6" strokeLinecap="round" />
+      <G transform="translate(92 52) rotate(45)">
+        <Rect x={-34} y={-34} width={68} height={68} rx={10} fill="#7C6CF2" />
+        <Rect x={-34} y={-34} width={34} height={34} rx={8} fill="#1E6BF0" />
+        <Path d="M-34 -34L34 34" stroke="#FAF8F4" strokeWidth={3} />
+      </G>
+      <Circle cx={92} cy={52} r={9} fill="#FAF8F4" />
+      <Path d="M88 52h8 M92 48v8" stroke="#0B7A5A" strokeWidth={2.4} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -28,6 +26,7 @@ function KiteMark() {
 export default function Splash() {
   const router = useRouter();
   useEffect(() => {
+    if (preview()) return;
     let cancelled = false;
     (async () => {
       const user = await bootstrap().catch(() => null);
@@ -56,19 +55,19 @@ export default function Splash() {
 }
 
 const styles = StyleSheet.create({
-  bg: { backgroundColor: '#F6F3EE' },
+  bg: { backgroundColor: '#FAF8F4' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  wordmark: { fontFamily: theme.fonts.headingX, fontSize: 42, color: theme.colors.ink, marginTop: 8 },
-  tagline: { color: theme.colors.muted, textAlign: 'center', maxWidth: 260 },
+  wordmark: { fontFamily: theme.fonts.headingX, fontSize: 40, letterSpacing:-0.5, lineHeight:50, color: theme.colors.ink, marginTop: 14 },
+  tagline: { color: theme.colors.muted, textAlign: 'center', maxWidth: 260, fontSize:17,lineHeight:26 },
   track: {
     width: 120,
     height: 4,
     borderRadius: 4,
-    backgroundColor: '#E6E0D6',
+    backgroundColor: '#EFEAE1',
     alignSelf: 'center',
-    marginBottom: 24,
+    position:'absolute', bottom:88,
     overflow: 'hidden',
   },
-  fill: { width: '45%', height: 4, borderRadius: 4, backgroundColor: theme.colors.primary },
-  footer: { textAlign: 'center', marginBottom: 40, color: theme.colors.muted },
+  fill: { width: '48%', height: 4, borderRadius: 4, backgroundColor: theme.colors.primary },
+  footer: { position:'absolute',bottom:40,width:'100%',textAlign: 'center',fontSize:13,lineHeight:18, color: theme.colors.muted },
 });

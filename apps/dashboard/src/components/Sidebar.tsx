@@ -1,9 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import { navItems } from '../nav';
-import { Logo } from './Logo';
 
 const icons: Record<string, string> = {
   '/': 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16',
+  '/dispatch': 'M3 6h16l-4-4m4 4-4 4M21 18H5l4 4m-4-4 4-4',
+  '/demo': 'M6 3l14 9-14 9z',
+  '/metrics': 'M3 3h18v14H3zM12 17v4M8 21h8M6 13l4-5 4 3 4-5',
+  '/reasons': 'M3 20h18M6 15V9m6 6V4m6 11v-4',
   '/orders': 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 4l9 5',
   '/demo/locker': 'M4 3h16v18H4zM4 12h16M10 7h4M10 16h4',
   '/riders':
@@ -25,20 +28,25 @@ export function Sidebar() {
       className="w-[72px] shrink-0 border-r border-d-line bg-d-panel h-full overflow-y-auto py-4"
     >
       <div className="mb-5 flex justify-center">
-        <Logo variant="mark" tone="light" size={36} />
+        <span
+          aria-label="SkyDrop"
+          className="grid size-10 place-items-center rounded-xl bg-[#7969f5]"
+        >
+          <span className="size-2.5 rotate-45 rounded-sm bg-white" />
+        </span>
       </div>
       <ul className="space-y-1">
         {navItems.map((item) => (
           <li key={item.path}>
             <NavLink
               to={item.path}
-              end={item.path === '/'}
+              end
               aria-label={item.label}
               title={item.label}
               className={({ isActive }) =>
                 'mx-auto flex h-12 w-12 items-center justify-center rounded-xl motion-safe:transition-colors ' +
                 (isActive
-                  ? 'bg-d-link/15 text-d-link'
+                  ? 'bg-d-raised ring-1 ring-inset ring-d-link text-d-text'
                   : 'text-d-muted hover:bg-d-raised hover:text-d-text')
               }
             >

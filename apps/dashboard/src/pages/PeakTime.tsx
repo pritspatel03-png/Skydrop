@@ -80,7 +80,7 @@ export function PeakTime() {
   return (
     <div className="flex h-full flex-col overflow-auto">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-3 xl:pr-64">
+      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-3 xl:pr-28">
         <h1 className="font-head text-lg font-bold text-d-text">Peak time</h1>
         <ScopeSwitch options={scopeOptions} value={sel} onChange={setSel} />
         <SimulatedBadge />
@@ -133,7 +133,7 @@ export function PeakTime() {
             </section>
 
             {/* Next 24h forecast */}
-            <section className="order-first xl:col-span-2 xl:h-[284px] rounded-xl border border-d-line bg-d-panel p-4">
+            <section className="order-first xl:col-span-2 xl:min-h-[284px] rounded-xl border border-d-line bg-d-panel p-4">
               <h2 className="mb-2 font-head text-base font-bold text-d-text">Next 24 hours</h2>
               {forecast.data ? (
                 <ForecastChart width={1294} height={204} series={forecast.data.series} />

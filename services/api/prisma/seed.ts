@@ -289,8 +289,10 @@ async function main() {
   const target = new URL(process.env.DATABASE_URL ?? '');
   const local = ['localhost','127.0.0.1','[::1]'].includes(target.hostname);
   if (args.includes('--demo-reset')) {
-    if (!local || target.pathname !== '/skydrop_demo' || staging || process.env.NODE_ENV === 'production') {
-      throw new Error('Demo reset requires local skydrop_demo');
+    // Local skydrop_demo, or a remote skydrop_demo explicitly confirmed (hosted demo stack).
+    const confirmed = process.env.CONFIRM_STAGING_SEED === target.hostname + target.pathname;
+    if (!(local || confirmed) || target.pathname !== '/skydrop_demo' || staging || process.env.NODE_ENV === 'production') {
+      throw new Error('Demo reset requires skydrop_demo (remote: set CONFIRM_STAGING_SEED=host/skydrop_demo)');
     }
     for (const name of ['orders','order_items','order_leg_times']) {
       if (!readCsv(PROCESSED, name+'.csv').length) throw new Error('Missing demo data: '+name);

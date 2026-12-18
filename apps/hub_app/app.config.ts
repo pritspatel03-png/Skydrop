@@ -39,6 +39,7 @@ const config = {
   },
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8000',
+    eas: { projectId: 'beeae823-5228-4fe0-b079-763f3db9533b' },
   },
 } as ExpoConfig;
 

@@ -1,10 +1,11 @@
+import { preview } from '../../../visual/seed';
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { Modal, Pressable, View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
-import { Screen, H1, Body, Caption, Card, Button, BackButton, theme } from '@skydrop/ui-native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Sheet, H2, Screen, H1, Body, Caption, Card, Button, BackButton, theme } from '@skydrop/ui-native';
 import { formatPaise, formatIST } from '@skydrop/shared';
-import { getOrder } from '../../../lib/orders';
+import { getOrder, cancelOrder } from '../../../lib/orders';
 import { quoteCart } from '../../../lib/catalog';
 import { useAppStore } from '../../../lib/store';
 
@@ -13,10 +14,24 @@ const TERMINAL = ['delivered', 'cancelled', 'failed'];
 // Order detail (/orders/<id>/detail): items, totals and where it went. Tapping an
 // order opens this; live orders jump to the tracking map, finished ones can reorder.
 export default function OrderDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: routeId } = useLocalSearchParams<{ id: string }>();
+  const id = preview() ? 'ord_2417' : routeId;
   const router = useRouter();
   const addToCart = useAppStore((s) => s.addToCart);
   const [busy, setBusy] = useState(false);
+  const cache=useQueryClient();
+  const [cancelOpen,setCancelOpen]=useState(preview('S2x-03--cancel-sheet'));
+  const [reason,setReason]=useState('ordered_by_mistake');
+  async function confirmCancel(){
+    if (!id || busy) return;
+    setBusy(true);
+    try {
+      await cancelOrder(id,reason);
+      setCancelOpen(false);
+      await Promise.all([cache.invalidateQueries({queryKey:['order',id]}),cache.invalidateQueries({queryKey:['my-orders']})]);
+    } catch { Alert.alert('Could not cancel this order','Check the latest status and try again.'); }
+    finally {setBusy(false)}
+  }
   const q = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id!), enabled: !!id });
 
   async function reorder() {
@@ -90,12 +105,31 @@ export default function OrderDetail() {
       </ScrollView>
 
       <View style={styles.footer}>
+        {['placed','paid','accepted','packing'].includes(o.status) && <Button label="Cancel order" variant="secondary" onPress={()=>setCancelOpen(true)}/>}
         {terminal ? (
           <Button label={busy ? 'Adding…' : 'Reorder'} loading={busy} onPress={reorder} />
         ) : (
           <Button label="Track live status" onPress={() => router.push(`/orders/${id}/track`)} />
         )}
       </View>
+      <Modal visible={cancelOpen} transparent onRequestClose={()=>setCancelOpen(false)}>
+        <View style={{flex:1,backgroundColor:'#0E1B2C70',justifyContent:'flex-end'}}>
+          <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={()=>setCancelOpen(false)}/>
+          <Sheet style={{paddingBottom:52}}>
+            <H2>Cancel this order?</H2>
+            <Body>Tell us why.</Body>
+            {[['ordered_by_mistake','Ordered by mistake'],['too_slow','Delivery is too slow'],['changed_mind','Changed my mind'],['other','Other']].map(([key,label])=>
+              <Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:reason===key}} onPress={()=>setReason(key)}
+                style={{borderColor:reason===key?theme.colors.primary:'#DED9D0',borderWidth:1.5,borderRadius:16,padding:14,backgroundColor:reason===key?theme.colors.surfaceAlt:'#fff'}}>
+                <Body>{reason===key?'◉  ':'○  '}{label}</Body>
+              </Pressable>)}
+            <View style={{flexDirection:'row',gap:10}}>
+              <View style={{flex:1}}><Button label="Keep order" variant="secondary" onPress={()=>setCancelOpen(false)}/></View>
+              <Pressable disabled={busy} onPress={confirmCancel} style={{flex:1,borderRadius:28,backgroundColor:theme.colors.error,justifyContent:'center',alignItems:'center'}}><Body style={{color:'#fff'}}>Cancel order</Body></Pressable>
+            </View>
+          </Sheet>
+        </View>
+      </Modal>
     </Screen>
   );
 }

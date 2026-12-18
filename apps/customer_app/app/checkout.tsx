@@ -1,3 +1,4 @@
+import { preview } from '../visual/seed';
 import Animated, {
   FadeIn,
   FadeInUp,
@@ -93,13 +94,13 @@ export default function Checkout() {
 
   const { reduced } = useMotion();
   const [complete, setComplete] = useState(false);
-  const [card, setCard] = useState(false);
+  const [card, setCard] = useState(preview('C09','S5x-01--choose','S5x-01--confirming','S5x-01--declined'));
   const [locked, setLocked] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState(preview('S5x-01--confirming'));
   const [priority, setPriority] = useState(false);
   const [notes, setNotes] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(preview('S5x-01--confirming'));
+  const [error, setError] = useState<string | null>(preview('S5x-01--declined') ? t('paymentError') : null);
   const [idempotencyKey] = useState(() => uuidv4());
 
   const items = cart.map((c) => ({ product_id: c.product_id, qty: c.qty }));

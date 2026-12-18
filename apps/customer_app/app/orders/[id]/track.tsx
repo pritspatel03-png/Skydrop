@@ -1,3 +1,4 @@
+import { preview } from '../../../visual/seed';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Polyline } from 'react-native-svg';
 import { Modal, Pressable, View, Text, StyleSheet, ActivityIndicator } from 'react-native';
@@ -27,7 +28,8 @@ function stepFor(status: string): number {
 }
 
 export default function Track() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: routeId } = useLocalSearchParams<{ id: string }>();
+  const id = preview() ? 'ord_2417' : routeId;
   const router = useRouter();
   const q = useQuery({
     queryKey: ['order', id],
@@ -40,7 +42,7 @@ export default function Track() {
   const lastMode = useRef<string | undefined>(undefined);
   const [modeChange, setModeChange] = useState('');
   const [liveRange, setLiveRange] = useState<number[] | null>(null);
-  const [why, setWhy] = useState(false);
+  const [why, setWhy] = useState(preview('S5x-05--why'));
   const [etaS, setEtaS] = useState<number | null>(null);
   const [phase, setPhase] = useState<string | null>(null);
   const initialEta = useRef<number | null>(null);

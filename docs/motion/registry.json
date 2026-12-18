@@ -884,5 +884,61 @@
   ],
   "reducedMotion": "none-or-fade-150",
   "status": "todo"
+ },
+ {
+  "id": "B-M1",
+  "name": "Rotor spin loader",
+  "section": "Brand motions",
+  "where": "Every full-screen or panel loading state (replaces generic spinners on all 3 surfaces)",
+  "spec": "Propellers rotate 360° per 450 ms (linear, loop); whole drone hovers ±3 px over 1.6 s (ease-in-out, loop)",
+  "build": "See docs/motion-brand.md",
+  "apps": [
+   "customer",
+   "hub",
+   "dashboard"
+  ],
+  "reducedMotion": "Static mark + \"Loading…\" text",
+  "status": "done"
+ },
+ {
+  "id": "B-M2",
+  "name": "Splash lift-off",
+  "section": "Brand motions",
+  "where": "Customer + hub app start (after the native splash)",
+  "spec": "Native splash (static mark, same position) → propellers spin up over 300 ms → drone lifts 24 px and scales 1→0.9 over 350 ms (ease-out-cubic) while the drop detaches and falls 16 px, fading → screen cross-fades to the first screen (200 ms)",
+  "build": "See docs/motion-brand.md",
+  "apps": [
+   "customer",
+   "hub"
+  ],
+  "reducedMotion": "Cross-fade only (200 ms)",
+  "status": "todo"
+ },
+ {
+  "id": "B-M3",
+  "name": "Pull-to-refresh drone",
+  "section": "Brand motions",
+  "where": "Customer orders list, hub order queue",
+  "spec": "Pull distance 0→64 px maps to rotor speed 0→1 and drone scale 0.6→1; on release propellers spin (B-M1) until data arrives, then the drone rises out (200 ms)",
+  "build": "See docs/motion-brand.md",
+  "apps": [
+   "customer",
+   "hub"
+  ],
+  "reducedMotion": "Standard platform spinner",
+  "status": "todo"
+ },
+ {
+  "id": "B-M4",
+  "name": "Order delivered drop",
+  "section": "Brand motions",
+  "where": "Customer \"Delivered\" moment (C-screens with the delivered state)",
+  "spec": "Small mark flies in from top-right along an arc (500 ms), drop releases and lands on the drop-point pin with a 1-bounce spring (damping 14), then the confirmation card rises",
+  "build": "See docs/motion-brand.md",
+  "apps": [
+   "customer"
+  ],
+  "reducedMotion": "Instant state + haptic only",
+  "status": "todo"
  }
 ]

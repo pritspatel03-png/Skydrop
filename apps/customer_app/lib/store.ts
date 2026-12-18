@@ -95,7 +95,7 @@ export const useAppStore = create<AppState>()(
       clearSession: () => set({ rxId: null, accessToken: null, user: null }),
     }),
     {
-      name: 'skydrop_state',
+      name: __DEV__ && process.env.EXPO_PUBLIC_GALLERY === '1' ? 'skydrop_gallery' : 'skydrop_state',
       storage: secureStorage,
       partialize: (s) => ({ rxId: s.rxId, defaultDropPoint: s.defaultDropPoint, cart: s.cart }),
       onRehydrateStorage: () => () => useAppStore.setState({ hydrated: true }),

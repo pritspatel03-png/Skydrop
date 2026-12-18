@@ -1,3 +1,4 @@
+import { preview } from '../visual/seed';
 import { useState } from 'react';
 import { View, StyleSheet, Pressable, Text } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -20,10 +21,10 @@ export default function Phone() {
   const t = useT();
   const [country, setCountry] = useState(COUNTRIES[0]);
   const [picking, setPicking] = useState(false);
-  const [phone, setPhone] = useState('');
-  const [focused, setFocused] = useState(false);
+  const [phone, setPhone] = useState(preview() ? '98250 12345' : '');
+  const [focused, setFocused] = useState(preview('C03'));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(preview('S1x-08--too-many-requests') ? 'Too many codes requested. Try again in 8:42.' : null);
   const digits = phone.replace(/\D/g, '');
   const valid = country.re.test(digits);
 

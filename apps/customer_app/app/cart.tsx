@@ -43,11 +43,19 @@ export default function Cart() {
   if (cart.length === 0) {
     return (
       <Screen>
-        <BackButton onPress={() => router.back()} />
+        <View style={{flexDirection:'row', alignItems:'center', gap:12}}>
+          <BackButton onPress={() => router.back()} />
+          <H2>{t('yourCart')}</H2>
+        </View>
         <View style={styles.empty}>
-          <Ionicons name="cart-outline" size={48} color={theme.colors.muted} />
-          <Body style={{ fontWeight: '600' }}>{t('cartEmpty')}</Body>
-          <Button label={t('browseProducts')} variant="secondary" onPress={() => router.replace('/home')} />
+          <View style={{backgroundColor:'#FFF1D6',width:112,height:112,borderRadius:56,alignItems:'center',justifyContent:'center',marginBottom:10}}>
+            <Ionicons name="basket-outline" size={60} color="#8A5300" />
+          </View>
+          <H2>{t('cartEmpty')}</H2>
+          <Body style={{textAlign:'center',maxWidth:270,color:theme.colors.muted}}>{t('emptyCartHint')}</Body>
+        </View>
+        <View style={{paddingBottom:16}}>
+          <Button label={t('startShopping')} onPress={() => router.replace('/home')} />
         </View>
       </Screen>
     );
@@ -61,7 +69,6 @@ export default function Cart() {
   return (
     <Screen padded={false}>
       <ScrollView contentContainerStyle={styles.content}>
-        <DeliveryWindow estimate={quote?.estimate} />
         <View style={styles.headerRow}>
           <BackButton onPress={() => router.back()} />
           <H1 style={{ fontSize: 24 }}>{t('yourCart')}</H1>
@@ -108,6 +115,7 @@ export default function Cart() {
           </Card>
         ) : null}
 
+        {quote && !blocked && <DeliveryWindow estimate={quote.estimate} />}
         {quote?.needs_prescription && <Button label={t(rx ? 'rxOpen' : 'rxUpload')} onPress={() => router.push('/(tabs)/prescriptions')} />}
         {quote && reasons.map((r) => (
           <BlockingCard key={r} reason={r} lines={quote.lines} />
