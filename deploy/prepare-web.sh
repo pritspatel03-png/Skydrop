@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 out="${2:?}/.vercel/output"
-mkdir -p "$out/static"
+# Vercel validates each configured monorepo root even for a prebuilt upload.
+mkdir -p "$out/static" "$2/apps/$1"
 case "$1" in
   dashboard)
     cp -R apps/dashboard/dist/. "$out/static/"
