@@ -88,6 +88,7 @@ export default function Inventory() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Chip label={`Low only · ${lowCount}`} on={filter === 'low'} onPress={() => setFilter('low')} />
             <Chip label={`All · ${DATA.length}`} on={filter === 'all'} onPress={() => setFilter('all')} />
+            <Chip label="Expiry" on={false} onPress={() => router.push('/expiry')} />
             <Chip label="Requests (2)" on={false} onPress={() => router.push({ pathname: '/restock', params: { tab: 'list' } })} />
           </View>
           </View>
