@@ -148,7 +148,16 @@ export default function Home() {
           <Text style={styles.searchText} numberOfLines={1}>
             {t('searchPlaceholder')}
           </Text>
-          <Mic size={20} color={theme.colors.muted} strokeWidth={2} />
+        </Pressable>
+
+        <Pressable accessibilityRole="button" style={styles.talk} onPress={() => router.push('/talk')}>
+          <View style={styles.talkIcon}>
+            <Mic size={22} color={theme.colors.ink} strokeWidth={2} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rxTitle}>{t('talkTile')}</Text>
+            <Text style={styles.rxSub}>{t('talkTileSub')}</Text>
+          </View>
         </Pressable>
 
         {/* upload prescription */}
@@ -267,6 +276,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   searchText: { flex: 1, fontFamily: theme.fonts.regular, fontSize: 16, color: theme.colors.muted },
+  talk: { borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border },
+  talkIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.accent },
   rxCard: {
     backgroundColor: theme.colors.surfaceAlt,
     borderRadius: 20,

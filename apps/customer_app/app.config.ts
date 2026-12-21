@@ -33,7 +33,7 @@ const config = {
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['./withStripeRules.js', ['@stripe/stripe-react-native', { enableGooglePay: false }], 'expo-router', 'expo-font', 'expo-secure-store'],
+  plugins: ['./withStripeRules.js', ['@stripe/stripe-react-native', { enableGooglePay: false }], 'expo-router', 'expo-font', 'expo-secure-store', ['expo-audio', { microphonePermission: 'SkyDrop listens only while you hold the mic, to add what you say to your cart.' }]],
   experiments: {
     typedRoutes: true,
   },
