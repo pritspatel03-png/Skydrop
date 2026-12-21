@@ -7,6 +7,7 @@ import { Sidebar } from './Sidebar';
 
 import { useAuth, logout } from '../lib/auth';
 
+import { sandbox } from '../lib/sandbox';
 export function Layout() {
   const location = useLocation();
   const reduce = useReducedMotion();
@@ -51,7 +52,7 @@ export function Layout() {
                 onClick={() => logout()}
                 className="max-w-36 rounded-button border border-d-line px-2 py-1 text-sm text-d-muted hover:bg-white/5 hover:text-d-text"
               >
-                Logout
+                {sandbox ? 'Exit' : 'Logout'}
               </button>
             </div>
           </div>

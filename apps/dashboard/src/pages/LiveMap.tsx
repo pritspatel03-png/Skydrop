@@ -51,8 +51,9 @@ interface Live {
 }
 
 import { MapHolds, Supervisor } from './Fleet';
+import { sandbox } from '../lib/sandbox';
 export function LiveMap() {
-  const [preview, setPreview] = useState(false);
+  const [preview, setPreview] = useState(sandbox);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const loaded = useRef(false);
@@ -249,7 +250,11 @@ export function LiveMap() {
             setPreview(!preview);
           }}
         >
-          {preview ? 'Simulated preview · Return to live map' : 'Preview routes'}
+          {preview
+            ? sandbox
+              ? 'Inspect test fleet'
+              : 'Simulated preview · Return to live map'
+            : 'Preview routes'}
         </button>
         {!preview && <HealthBadge />}
       </div>

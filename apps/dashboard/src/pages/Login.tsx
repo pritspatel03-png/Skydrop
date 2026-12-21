@@ -9,6 +9,9 @@ export function Login() {
     <div className="flex min-h-full flex-col items-center justify-center gap-8 bg-d-bg px-5">
       <Logo variant="ops" tone="light" size={44} />
       <LoginForm />
+      <a className="text-sm font-semibold text-d-flight hover:underline" href="/sandbox/">
+        Try dashboard with test data →
+      </a>
       <Link className="text-sm text-d-link hover:underline" to="/preview/O01">
         Explore the simulated dashboard →
       </Link>

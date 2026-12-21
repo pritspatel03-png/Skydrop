@@ -47,7 +47,8 @@ export const useAuth = create<AuthState>((set) => ({
   setHub: (hubId) => set({ hubId }),
 }));
 
-export const api = new ApiClient({
+import {sandbox,SampleClient} from "./sandbox";
+export const api = sandbox ? new SampleClient() : new ApiClient({
   baseUrl,
   getToken: () => accessToken,
   refresh: async () => {
@@ -103,6 +104,7 @@ export async function otpVerify(request_id: string, phone: string, otp: string) 
 }
 
 export async function logout() {
+ if(sandbox){window.location.assign("/");return}
   try {
     await api.request('/api/v1/auth/logout', { method: 'POST', body: { refresh_token: getRefresh() }, skipRefresh: true });
   } catch {
@@ -115,6 +117,7 @@ export async function logout() {
 
 // On page load: if a refresh token exists, renew the session and load the user.
 export async function bootstrap() {
+ if(sandbox){useAuth.setState({ready:true,user:{id:'test-operator',role:'admin',name:'Test operator',phone:'',hub_id:null}});return}
   const { setUser, setReady } = useAuth.getState();
   if (getRefresh()) {
     try {

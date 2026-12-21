@@ -42,7 +42,9 @@ svg polyline{animation:plot .85s ease-out}
 @keyframes plot{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 }
 </style>`;
-const scale = () => Math.min(window.innerWidth / 1440, window.innerHeight / 900);
+import { sandbox } from '../lib/sandbox';
+const scale = () =>
+  Math.min(window.innerWidth / 1440, (window.innerHeight - (sandbox ? 36 : 0)) / 900);
 export default function Walkthrough() {
   const { screen = 'O01' } = useParams();
   const id = ids.includes(screen) ? screen : 'O01';

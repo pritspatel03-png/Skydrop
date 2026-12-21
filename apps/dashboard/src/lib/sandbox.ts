@@ -1,0 +1,322 @@
+import { ApiClient } from '@skydrop/shared';
+import { gridDisk, latLngToCell } from 'h3-js';
+export const sandbox =
+  location.pathname === '/sandbox' || location.pathname.startsWith('/sandbox/');
+
+// Every transport method dispatches through request. Unknown calls fail locally.
+export class SampleClient extends ApiClient {
+  constructor() {
+    super({ baseUrl: 'https://sandbox.invalid', getToken: () => null });
+  }
+  async request<T>(path: string, options: Parameters<ApiClient['request']>[1] = {}): Promise<T> {
+    return structuredClone(
+      sample(path, options.method ?? 'GET', (options.body as Record<string, unknown>) ?? {}),
+    ) as T;
+  }
+}
+
+const hubs = ['Navrangpura', 'Satellite', 'Maninagar', 'Bopal'];
+const hub = (i: number) => 'hub_' + hubs[i % 4].toLowerCase();
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const time = (min: number) => new Date(Date.now() + 60000 * min).toISOString();
+const drones = range(8).map((i) => ({
+  id: 'Garud-' + (i + 1),
+  name: 'Garud-' + (i + 1),
+  hub_id: hub(Math.floor(i / 2)),
+  status: [
+    'in_flight_out',
+    'idle',
+    'returning',
+    'charging',
+    'idle',
+    'maintenance',
+    'idle',
+    'charging',
+  ][i],
+  battery_pct: [71, 88, 46, 23, 92, 100, 64, 37][i],
+  health: i === 5 ? 'maintenance' : 'ok',
+  flights_today: [9, 7, 11, 8, 5, 0, 6, 9][i],
+  current_flight_id: i === 0 || i === 2 ? 'F-' + i : null,
+  current_order_id: i === 0 ? 'SD-2417' : i === 2 ? 'SD-2415' : null,
+  location: { lat: 23.025 + Math.sin(i) * 0.036, lng: 72.57 + Math.cos(i) * 0.054 },
+  alt_m: i === 0 || i === 2 ? 55 : 0,
+  next_maintenance_due_at: time((i + 1) * 600),
+  range_km: 8,
+}));
+const orders = range(42).map((i) => {
+  const status =
+    [
+      'in_flight',
+      'packing',
+      'in_flight',
+      'on_hold',
+      'ready',
+      'accepted',
+      'paid',
+      'placed',
+      'arrived',
+      'packing',
+    ][i] ?? 'delivered';
+  return {
+    id: 'SD-' + (2417 - i),
+    hub_id: hub(Math.floor(i / 2)),
+    hub_name: hubs[Math.floor(i / 2) % 4],
+    status,
+    created_at: time(-4 - i * 3),
+    age_min: 4 + 3 * i,
+    priority: i % 7 === 1,
+    drop_point_name: ['Riverfront', 'University Gate', 'Lake Road'][i % 3],
+    total_weight_g: 300 + i * 20,
+    drone_id: drones.find((d) => d.current_order_id === 'SD-' + (2417 - i))?.id ?? null,
+    hold_reason: status === 'on_hold' ? 'Waiting for pharmacist' : null,
+    eta_at: time(4 + i),
+  };
+});
+const safety = {
+  active_holds: [{ id: '1', type: 'manual', hub_id: hub(2), reason: 'Roof repair' }],
+  kite_mode: { enabled: false },
+  thresholds: { wind_mps: 10, gust_mps: 13, rain_mm_h: 2, temp_c: 45, visibility_km: 1 },
+  weather: { wind_mps: 6.4, gust_mps: 9.2, rain_mm_h: 0.4, temp_c: 31, visibility_km: 6 },
+};
+const modes = {
+  drones_enabled: true,
+  bike_batch_max: 3,
+  walk_max_km: 1,
+  replan_interval_s: 60,
+  affected_orders: 0,
+};
+const cityHourly = [
+  2, 1, 1, 1, 2, 3, 4, 5, 8, 11, 12, 10, 9, 8, 10, 12, 15, 19, 26, 32, 27, 18, 11, 5,
+];
+const products = [
+  'Paracetamol 650 mg',
+  'ORS sachet',
+  'Dolo 650',
+  'Cetirizine 10 mg',
+  'Vitamin C',
+  'Pantoprazole 40',
+  'Insulin pen needles',
+  'Amlodipine 5 mg',
+  'Metformin 500',
+  'Glucometer strips',
+];
+function sample(path: string, method: string, body: Record<string, unknown>) {
+  const url = new URL(path, 'https://sandbox.invalid'),
+    p = url.pathname.replace(/^\/api\/v1\//, ''),
+    q = url.searchParams;
+  const id = q.get('hub_id'),
+    matches = (x: { hub_id: string }) => !id || x.hub_id === id;
+  const fleet = drones.filter(matches),
+    local = orders.filter(matches);
+  const [, resource, key, action] = p.split('/');
+  const hourly = id
+    ? cityHourly.map((value) =>
+        Math.round(value * (0.35 - 0.04 * hubs.findIndex((_, i) => hub(i) === id))),
+      )
+    : cityHourly;
+  if (method !== 'GET') {
+    if (p === 'ops/settings/delivery-modes') {
+      modes.drones_enabled = !!body.drones_enabled;
+      modes.affected_orders = modes.drones_enabled ? 0 : 3;
+      return modes;
+    }
+    if (p === 'ops/kite-mode') {
+      safety.kite_mode.enabled = !!body.enabled;
+      return safety;
+    }
+    if (resource === 'holds') {
+      if (method === 'DELETE')
+        safety.active_holds = safety.active_holds.filter((h) => h.id !== key);
+      else
+        safety.active_holds.push({
+          id: String(Date.now()),
+          type: 'manual',
+          hub_id: body.hub_id as string,
+          reason: String(body.reason),
+        });
+      return safety;
+    }
+    const order = orders.find((o) => o.id === key);
+    if (resource === 'orders' && order) {
+      if (action === 'reassign') order.drone_id = String(body.drone_id);
+      else if (action === 'hold') {
+        order.status = 'on_hold';
+        order.hold_reason = String(body.reason);
+      } else if (action === 'release') {
+        order.status = 'packing';
+        order.hold_reason = null;
+      } else throw Error('Unsupported test action');
+      return order;
+    }
+    const drone = drones.find((d) => d.id === key);
+    if (resource === 'drones' && drone && action === 'command') {
+      drone.status = (
+        {
+          pause: 'paused',
+          resume: 'in_flight_out',
+          return_to_hub: 'returning',
+          emergency_land: 'grounded',
+        } as Record<string, string>
+      )[String(body.action)];
+      return drone;
+    }
+    if (p === 'ml/runs') return { accepted: true };
+    throw Error('This action is unavailable in test mode');
+  }
+  switch (p) {
+    case 'health':
+      return { status: 'ok', version: 'test' };
+    case 'ops/fleet/drones':
+      return { items: fleet };
+    case 'ops/fleet/flights':
+      return {
+        items: fleet
+          .filter((d) => d.current_flight_id)
+          .map((d) => ({
+            id: d.current_flight_id,
+            drone_id: d.id,
+            order_id: d.current_order_id,
+            route: {
+              type: 'LineString',
+              coordinates: [
+                [72.53, 23.01],
+                [d.location.lng, d.location.lat],
+                [72.61, 23.055],
+              ],
+            },
+          })),
+      };
+    case 'drop-points/nearby':
+      return { items: drones.map((d) => ({ id: d.id, name: d.name, location: d.location })) };
+    case 'ops/kpis':
+      return {
+        orders_total: local.length,
+        delivered: local.filter((o) => o.status === 'delivered').length,
+        orders_on_hold: local.filter((o) => o.hold_reason).length,
+        cancelled: 0,
+        drones_in_flight: fleet.filter((d) => d.current_flight_id).length,
+        drones_available: fleet.filter((d) => d.status === 'idle').length,
+        avg_delivery_min: modes.drones_enabled ? 21 : 24,
+        on_time_pct: modes.drones_enabled ? 93 : 91,
+      };
+    case 'ops/orders':
+      return {
+        items: local.filter(
+          (o) =>
+            (!q.get('status') || q.get('status')?.split(',').includes(o.status)) &&
+            o.id.includes((q.get('q') ?? '').toUpperCase()) &&
+            (!q.get('from') || o.created_at >= q.get('from')!) &&
+            (!q.get('to') || o.created_at <= q.get('to')!),
+        ),
+        counts_by_status: {},
+        next_cursor: null,
+      };
+    case 'safety/status':
+      return safety;
+    case 'ops/settings/delivery-modes':
+      return modes;
+    case 'ops/riders':
+      return {
+        items: ['Rakesh', 'Imran', 'Sneha', 'Vijay', 'Amit', 'Sana', 'Ravi', 'Isha', 'Dev']
+          .map((name, i) => ({
+            id: 'R' + i,
+            name,
+            hub_id: hub(i),
+            status: i % 3 ? 'on_route' : 'idle',
+            current_orders: i % 3 ? [orders[i].id] : [],
+            deliveries_today: 12 - i,
+          }))
+          .filter(matches),
+      };
+    case 'ops/dispatch/summary': {
+      const drone = modes.drones_enabled ? fleet.filter((d) => d.current_flight_id).length : 0,
+        walk = id ? 1 : 4;
+      return {
+        by_mode: { bike: local.length - drone - walk, walk, drone },
+        on_time_pct: modes.drones_enabled ? 93 : 91,
+        avg_cost_inr: 38,
+        avg_co2_g: 62,
+        baseline: { on_time_pct: 74, avg_cost_inr: 49, avg_co2_g: 88 },
+        batched_pct: 46,
+      };
+    }
+    case 'insights/stock-forecast':
+      return {
+        metrics: { wape: 0.18, baseline_wape: 0.27 },
+        items: products.map((name, i) => ({
+          name,
+          product_id: String(i),
+          on_hand: 4 + i * 5,
+          forecast_7d: 62 - i * 6,
+          days_of_cover: Math.round((70 * (4 + i * 5)) / (62 - i * 6)) / 10,
+          risk: i < 3 ? 'stockout_risk' : i < 6 ? 'low' : 'ok',
+          suggested_restock: Math.max(0, 60 - i * 10),
+        })),
+      };
+    case 'insights/demand-forecast':
+      return {
+        metrics: { mae: 2.1, baseline_mae: 3.4, mape: 11.8, baseline_mape: 19.5 },
+        series: hourly.map((predicted, i) => ({
+          ts: i + ':00',
+          predicted,
+          upper: predicted + 3,
+          lower: Math.max(0, predicted - 3),
+          actual: i < 14 ? predicted + (i % 3) - 1 : null,
+        })),
+        heatmap: { values: range(7).map((day) => hourly.map((v) => v / (35 - day))) },
+      };
+    case 'insights/staffing':
+      return {
+        blocks: range(6).map((i) => ({
+          from: i * 4 + ':00',
+          to: i * 4 + 4 + ':00',
+          forecast_orders: hourly.slice(i * 4, i * 4 + 4).reduce((a, b) => a + b),
+          suggested_drones: [1, 2, 4, 4, 6, 5][i],
+          suggested_operators: i < 2 ? 1 : 2,
+        })),
+      };
+    case 'insights/eta-accuracy':
+      return {
+        count: 3812,
+        mae_min: 5.1,
+        within_promise_pct: 81,
+        eta_jumps_per_order: 0.4,
+        baseline: { mae_min: 8.6, within_promise_pct: 52, count: 3812 },
+        series: range(14).map((i) => ({
+          date: time((i - 13) * 1440).slice(0, 10),
+          mae_min: 6 - i * 0.11 + Math.sin(i) * 0.26,
+          within_promise_pct: 80 + (i % 4),
+        })),
+        by_leg_mae: { pack: 1.4, wait: 2.1, travel: 2.6, handover: 0.9 },
+      };
+    case 'insights/hotspots': {
+      const h = Number(q.get('hour') ?? 19),
+        factor = 0.25 + hourly[h] / 42;
+      const center = latLngToCell(23.03, 72.57, 8);
+      return {
+        cells: gridDisk(center, 10).map((h3, i) => {
+          const intensity = Math.max(0.04, factor * (1 - i / 360 + 0.07 * Math.sin(i + h)));
+          return { h3, intensity, orders: Math.round(intensity * 40) };
+        }),
+        clusters: [{ id: 1, center: { lat: 23.03, lng: 72.57 }, orders: 80, radius_m: 900 }],
+        top_areas: [...hubs, 'Paldi'].map((name, i) => ({
+          name,
+          rank: i + 1,
+          orders: Math.round((38 - i * 5) * factor),
+          share_pct: 30 - i * 5,
+        })),
+      };
+    }
+  }
+  const item = orders.find((o) => o.id === resource);
+  if (p.startsWith('orders/') && item)
+    return key === 'timeline'
+      ? {
+          items: [
+            { status: 'placed', at: item.created_at },
+            { status: item.status, at: time(-1) },
+          ],
+        }
+      : { ...item, status_label: item.status, flight: null };
+  throw Error('No test data for ' + p);
+}

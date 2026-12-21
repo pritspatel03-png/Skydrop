@@ -17,6 +17,7 @@ import { navItems } from './nav';
 import { useAuth, bootstrap } from './lib/auth';
 import { DroneLoader } from './motion/DroneLoader';
 
+import { sandbox } from './lib/sandbox';
 const Walkthrough = lazy(() => import('./pages/Walkthrough'));
 const queryClient = new QueryClient();
 
@@ -41,65 +42,78 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route
-            path="/preview/:screen?"
-            element={
-              <Suspense fallback={<DroneLoader />}>
-                <Walkthrough />
-              </Suspense>
-            }
-          />
-          <Route path="/login" element={<Login />} />
-          <Route path="/demo/locker" element={<LockerSim />} />
-          <Route path="/dev/gallery/:id" element={<Gallery />} />
-          <Route
-            element={
-              <RequireAuth>
-                <Layout />
-              </RequireAuth>
-            }
-          >
-            <Route path="/" element={<Dispatch />} />
-            <Route path="/orders" element={<Orders />} />
-            <Route path="/demand" element={<Demand />} />
-            <Route path="/peak-time" element={<PeakTime />} />
-            <Route path="/eta" element={<Eta />} />
-            <Route path="/stock" element={<Stock />} />
-            <Route path="/dispatch" element={<Dispatch />} />
-            <Route path="/riders" element={<Dispatch riders />} />
-            <Route path="/fleet" element={<Fleet />} />
-            {['/reasons', '/metrics', '/demo'].map((path) => (
-              <Route key={path} path={path} element={<Reports />} />
-            ))}
-            {navItems
-              .filter(
-                (i) =>
-                  ![
-                    '/',
-                    '/orders',
-                    '/reasons',
-                    '/metrics',
-                    '/demo',
-                    '/demand',
-                    '/peak-time',
-                    '/fleet',
-                    '/eta',
-                    '/stock',
-                    '/riders',
-                    '/dispatch',
-                  ].includes(i.path),
-              )
-              .map((i) => (
-                <Route
-                  key={i.path}
-                  path={i.path}
-                  element={<Placeholder title={i.label} sprint={i.sprint} />}
-                />
+      <BrowserRouter basename={sandbox ? '/sandbox' : '/'}>
+        {sandbox && (
+          <div className="flex h-9 items-center justify-center gap-5 bg-d-flightBg text-d-text text-xs">
+            <b className="text-d-flight">Test data</b> Changes stay in this tab{' '}
+            <button className="underline" onClick={() => location.reload()}>
+              Reset
+            </button>
+            <a className="underline" href="/">
+              Exit test mode
+            </a>
+          </div>
+        )}
+        <div style={{ height: sandbox ? 'calc(100% - 36px)' : '100%', position: 'relative' }}>
+          <Routes>
+            <Route
+              path="/preview/:screen?"
+              element={
+                <Suspense fallback={<DroneLoader />}>
+                  <Walkthrough />
+                </Suspense>
+              }
+            />
+            <Route path="/login" element={sandbox ? <Navigate to="/" replace /> : <Login />} />
+            <Route path="/demo/locker" element={<LockerSim />} />
+            <Route path="/dev/gallery/:id" element={<Gallery />} />
+            <Route
+              element={
+                <RequireAuth>
+                  <Layout />
+                </RequireAuth>
+              }
+            >
+              <Route path="/" element={<Dispatch />} />
+              <Route path="/orders" element={<Orders />} />
+              <Route path="/demand" element={<Demand />} />
+              <Route path="/peak-time" element={<PeakTime />} />
+              <Route path="/eta" element={<Eta />} />
+              <Route path="/stock" element={<Stock />} />
+              <Route path="/dispatch" element={<Dispatch />} />
+              <Route path="/riders" element={<Dispatch riders />} />
+              <Route path="/fleet" element={<Fleet />} />
+              {['/reasons', '/metrics', '/demo'].map((path) => (
+                <Route key={path} path={path} element={<Reports />} />
               ))}
-          </Route>
-        </Routes>
+              {navItems
+                .filter(
+                  (i) =>
+                    ![
+                      '/',
+                      '/orders',
+                      '/reasons',
+                      '/metrics',
+                      '/demo',
+                      '/demand',
+                      '/peak-time',
+                      '/fleet',
+                      '/eta',
+                      '/stock',
+                      '/riders',
+                      '/dispatch',
+                    ].includes(i.path),
+                )
+                .map((i) => (
+                  <Route
+                    key={i.path}
+                    path={i.path}
+                    element={<Placeholder title={i.label} sprint={i.sprint} />}
+                  />
+                ))}
+            </Route>
+          </Routes>
+        </div>
       </BrowserRouter>
     </QueryClientProvider>
   );
