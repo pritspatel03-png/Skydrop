@@ -21,7 +21,7 @@ export function HourSlider({
   }, [playing, hour, onHour]);
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="hour-slider flex items-center gap-3">
       <button
         onClick={onTogglePlay}
         aria-label={playing ? 'Pause' : 'Play'}
@@ -39,7 +39,7 @@ export function HourSlider({
         max={23}
         value={hour}
         onChange={(e) => onHour(Number(e.target.value))}
-        className="h-1 flex-1 accent-d-marigold"
+        className="h-1 min-w-0 flex-1 accent-d-marigold"
       />
       <span className="flex items-center gap-2 text-[12px] text-d-muted">
         0

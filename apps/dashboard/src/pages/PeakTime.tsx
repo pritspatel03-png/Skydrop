@@ -80,12 +80,12 @@ export function PeakTime() {
   return (
     <div className="flex h-full flex-col overflow-auto">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-3 xl:pr-28">
+      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-3">
         <h1 className="font-head text-lg font-bold text-d-text">Peak time</h1>
         <ScopeSwitch options={scopeOptions} value={sel} onChange={setSel} />
         <SimulatedBadge />
         {m ? (
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <MetricChip label="Model error" value={`${m.mape ?? '—'}%`} good />
             <MetricChip label="vs baseline" value={`${m.baseline_mape ?? '—'}%`} />
             <MetricChip label="MAE" value={m.mae ?? '—'} />

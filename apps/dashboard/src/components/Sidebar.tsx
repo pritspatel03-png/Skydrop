@@ -1,3 +1,6 @@
+import { useState, useRef } from 'react';
+import { logout, useAuth } from '../lib/auth';
+import { sandbox } from '../lib/sandbox';
 import { NavLink, Link } from 'react-router-dom';
 import { navItems } from '../nav';
 
@@ -22,52 +25,111 @@ const icons: Record<string, string> = {
     'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
 };
 export function Sidebar() {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const user = useAuth((s) => s.user);
+  function close() {
+    setOpen(false);
+    toggle.current?.focus();
+  }
   return (
-    <nav
-      aria-label="Operations"
-      className="w-[72px] shrink-0 border-r border-d-line bg-d-panel h-full overflow-y-auto py-4"
+    <div
+      className="rail-slot"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) close();
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
     >
-      <Link
-        to="/preview/O01"
-        title="Explore simulated dashboard"
-        className="mb-5 flex justify-center"
-      >
-        <span
-          aria-label="SkyDrop"
-          className="grid size-10 place-items-center rounded-xl bg-[#7C6CF2]"
+      {open && <div className="rail-mask" aria-hidden="true" onPointerDown={close} />}
+      <nav aria-label="Operations" className="ops-rail" data-open={open}>
+        <button
+          ref={toggle}
+          type="button"
+          aria-expanded={open}
+          aria-controls="ops-nav"
+          aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'}
+          title={open ? 'Collapse sidebar' : 'Expand sidebar'}
+          className="rail-toggle"
+          onClick={() => setOpen(!open)}
         >
-          <span className="size-2.5 rotate-45 rounded-sm bg-white" />
-        </span>
-      </Link>
-      <ul className="space-y-1">
-        {navItems.map((item) => (
-          <li key={item.path}>
-            <NavLink
-              to={item.path}
-              end
-              aria-label={item.label}
-              title={item.label}
-              className={({ isActive }) =>
-                'mx-auto flex h-12 w-12 items-center justify-center rounded-xl motion-safe:transition-colors ' +
-                (isActive
-                  ? 'bg-d-raised ring-1 ring-inset ring-d-link text-d-text'
-                  : 'text-d-muted hover:bg-d-raised hover:text-d-text')
-              }
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <rect x="2.5" y="4" width="19" height="16" rx="3" />
+            <path d="M9 4v16" />
+            <path d={open ? 'M16 9l-3 3 3 3' : 'M14 9l3 3-3 3'} />
+          </svg>
+          {open && <strong>SkyDrop Ops</strong>}
+        </button>
+        <ul id="ops-nav">
+          {navItems.map((item) => (
+            <li key={item.path}>
+              <NavLink
+                to={item.path}
+                onClick={() => setOpen(false)}
+                end
+                aria-label={item.label}
+                title={item.label}
+                className={({ isActive }) =>
+                  'mx-auto flex h-12 w-12 items-center justify-center rounded-xl motion-safe:transition-colors ' +
+                  (isActive
+                    ? 'bg-d-raised ring-1 ring-inset ring-d-link text-d-text'
+                    : 'text-d-muted hover:bg-d-raised hover:text-d-text')
+                }
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d={icons[item.path]}
+                    stroke="currentColor"
+                    fill="none"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                {open && <span>{item.label}</span>}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+
+        <div className="rail-foot">
+          <Link
+            to="/preview/O01"
+            aria-label="Preview screens"
+            title="Preview screens"
+            onClick={() => setOpen(false)}
+          >
+            <span className="rail-mark" aria-hidden="true" />
+            {open && 'Preview screens'}
+          </Link>
+          {user && (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              aria-label={sandbox ? 'Exit' : 'Logout'}
+              title={sandbox ? 'Exit' : 'Logout'}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d={icons[item.path]}
-                  stroke="currentColor"
-                  fill="none"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                aria-hidden="true"
+              >
+                <path d="M11 4H4v16h7m-1-8h11m-5-5 5 5-5 5" />
               </svg>
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
+              {open && (sandbox ? 'Exit' : 'Log out')}
+            </button>
+          )}
+        </div>
+      </nav>
+    </div>
   );
 }

@@ -272,7 +272,7 @@ export function LiveMap() {
         </>
       )}
       {selected && (
-        <div className="drawer-in absolute z-10 right-4 top-4 max-h-[95%] overflow-auto w-[340px] rounded-2xl border border-d-line bg-d-panel p-[14px] shadow-lg">
+        <div className="drawer-in absolute z-10 right-4 top-4 max-h-[95%] overflow-auto w-[340px] max-w-[calc(100%-32px)] rounded-2xl border border-d-line bg-d-panel p-[14px] shadow-lg">
           <div className="flex items-center justify-between">
             <h2 className="font-head font-bold text-d-text">{selected.id}</h2>
             <button className="text-d-muted" onClick={() => setSelected(null)}>
