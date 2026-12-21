@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 2
+          fetch-depth: 10
       - id: changes
         env:
           BEFORE: ${{ github.event.before }}
@@ -93,7 +93,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 2
+          fetch-depth: 10
       - uses: actions/setup-node@v6
         with:
           node-version: 22
