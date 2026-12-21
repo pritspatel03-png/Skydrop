@@ -9,6 +9,7 @@ import { attachWebSocket } from './lib/ws.js';
 import { startTelemetryIngest, startTelemetryWatchdog } from './services/telemetry.js';
 import { startWeatherPoll } from './services/safety.js';
 import { startEtaUpdates } from './services/eta.js';
+import { expireAssistantSessions } from './services/assistant.js';
 import { startUnpaidSweep } from './services/payments.js';
 
 initSentry();
@@ -28,5 +29,8 @@ server.listen(config.PORT, () => {
   const clean = () => import('./services/rxStorage.js').then(m => m.expireFiles()).catch(() => logger.warn('Prescription retention job failed'));
   void clean();
   setInterval(clean, 86400000);
+  const forget = () => expireAssistantSessions().catch(() => logger.warn('Assistant retention job failed'));
+  void forget();
+  setInterval(forget, 86400000);
   startUnpaidSweep(); // S5-BE-02: auto-cancel unpaid orders after 15 min
 });

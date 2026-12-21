@@ -14,6 +14,7 @@ import { mlRouter } from './ml.js';
 import { insightsRouter } from './insights.js';
 import { safetyRouter } from './safety.js';
 import { rxRouter } from './rx.js';
+import { assistantRouter } from './assistant.js';
 import { paymentsRouter } from './payments.js';
 
 export const v1Router = Router();
@@ -30,6 +31,7 @@ v1Router.use(ordersRouter);
 v1Router.use(safetyRouter);
 v1Router.use(paymentsRouter);
 v1Router.use(rxRouter);
+v1Router.use(assistantRouter);
 v1Router.use('/ops', opsRouter);
 v1Router.use('/hub', hubRouter);
 v1Router.use('/ml', mlRouter);
