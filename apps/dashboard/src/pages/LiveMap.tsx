@@ -7,22 +7,7 @@ import { getFleetDrones, getFleetFlights, getNearbyDropPoints, type Drone } from
 import { useAuth } from '../lib/auth';
 import { useWs } from '../lib/useWs';
 
-const OSM_STYLE: maplibregl.StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: 'raster',
-      tiles: ['https://basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      attribution:
-        '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://carto.com/attributions">© CARTO</a>',
-    },
-  },
-  layers: [
-    { id: 'night', type: 'background', paint: { 'background-color': '#0e1828' } },
-    { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-opacity': 0.54 } },
-  ],
-};
+const OSM_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 const AHMEDABAD: [number, number] = [72.5714, 23.0225];
 
 // Live colour by flight phase (falls back to drone status on first load).
@@ -105,12 +90,13 @@ export function LiveMap() {
     const map = new maplibregl.Map({
       container: ref.current,
       style: OSM_STYLE,
-      center: AHMEDABAD,
-      zoom: 11,
+      center: [72.548,23.03],
+      zoom: 12,
     });
     mapRef.current = map;
     map.on('load', () => {
       loaded.current = true;
+      map.addLayer({id:'night-tint', type:'background', paint:{'background-color':'#102643','background-opacity':0.42}});
       map.addSource('routes', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -121,9 +107,9 @@ export function LiveMap() {
         source: 'routes',
         paint: {
           'line-color': '#a799ff',
-          'line-width': 3,
+          'line-width': 4,
           'line-opacity': 0.95,
-          'line-dasharray': [3, 2],
+          'line-dasharray': [1.5, 1],
         },
       });
       map.addSource('drops', {

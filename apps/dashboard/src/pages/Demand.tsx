@@ -29,21 +29,19 @@ export function Demand() {
   const params = { date_from: dateFrom, date_to: dateTo, hub_id: hubId || undefined };
   const effectiveHour = allDay ? undefined : hour;
 
-  // Prefetch all 24 hours + all-day so moving the slider updates in <500 ms (AC #1).
+  // Prioritize the requested hour and warm only the next playback frame.
   useEffect(() => {
-    for (let h = 0; h < 24; h++) {
+    if (allDay) return;
+    const next = (hour + 1) % 24;
+    const timer = window.setTimeout(() => {
       void qc.prefetchQuery({
-        queryKey: ['hotspots', dateFrom, dateTo, hubId, h],
-        queryFn: () => getHotspots({ ...params, hour: h }),
+        queryKey: ['hotspots', dateFrom, dateTo, hubId, next],
+        queryFn: () => getHotspots({ ...params, hour: next }),
         staleTime: 5 * 60_000,
       });
-    }
-    void qc.prefetchQuery({
-      queryKey: ['hotspots', dateFrom, dateTo, hubId, 'all'],
-      queryFn: () => getHotspots({ ...params }),
-      staleTime: 5 * 60_000,
-    });
-  }, [dateFrom, dateTo, hubId]);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [dateFrom, dateTo, hubId, hour, allDay, qc]);
 
   const query = useQuery({
     queryKey: ['hotspots', dateFrom, dateTo, hubId, effectiveHour ?? 'all'],

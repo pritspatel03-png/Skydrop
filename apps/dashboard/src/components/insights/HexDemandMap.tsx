@@ -26,7 +26,7 @@ export function HexDemandMap({
 
   useEffect(() => {
     if (!ref.current || map.current) return;
-    map.current = new maplibregl.Map({ container: ref.current, style: STYLE, center, zoom: 11, attributionControl: {compact:true} });
+    map.current = new maplibregl.Map({ container: ref.current, style: STYLE, center, zoom: 12, attributionControl: {compact:true} });
     return () => { map.current?.remove(); map.current = null; };
   }, [center]);
 
@@ -54,7 +54,8 @@ export function HexDemandMap({
       });
       m.on('mouseleave', 'hexes-fill', () => popup.remove());
     };
-    if (m.isStyleLoaded()) apply(); else m.once('load', apply);
+    if (m.isStyleLoaded()) apply(); else m.once('idle', apply);
+    return () => { m.off('idle', apply); };
   }, [cells]);
 
   // Clusters as circles (radius scaled by order volume). Toggleable.
@@ -87,7 +88,8 @@ export function HexDemandMap({
       const vis = showClusters ? 'visible' : 'none';
       if (m.getLayer('clusters-circle')) m.setLayoutProperty('clusters-circle', 'visibility', vis);
     };
-    if (m.isStyleLoaded()) apply(); else m.once('load', apply);
+    if (m.isStyleLoaded()) apply(); else m.once('idle', apply);
+    return () => { m.off('idle', apply); };
   }, [clusters, showClusters]);
 
   return <div ref={ref} data-testid="map" className="h-full w-full rounded-card" />;

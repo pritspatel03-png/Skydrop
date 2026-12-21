@@ -1,3 +1,4 @@
+import { useAuth } from '../lib/auth';
 import { Sidebar } from '../components/Sidebar';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -7,7 +8,9 @@ import { getNearbyDropPoints, openLocker } from '../lib/ops';
 const AHMEDABAD = { lat: 23.0225, lng: 72.5714 };
 
 export function LockerSim() {
+  const ready = useAuth((s) => s.ready);
   const dps = useQuery({
+    enabled: ready,
     queryKey: ['locker-dps'],
     queryFn: () => getNearbyDropPoints(AHMEDABAD.lat, AHMEDABAD.lng, 50),
   });

@@ -48,10 +48,7 @@ export const useAuth = create<AuthState>((set) => ({
 }));
 
 import {sandbox,SampleClient} from "./sandbox";
-export const api = sandbox ? new SampleClient() : new ApiClient({
-  baseUrl,
-  getToken: () => accessToken,
-  refresh: async () => {
+async function refreshSession(): Promise<boolean> {
     const rt = getRefresh();
     if (!rt) return false;
     try {
@@ -68,7 +65,12 @@ export const api = sandbox ? new SampleClient() : new ApiClient({
       setRefresh(null);
       return false;
     }
-  },
+  }
+
+export const api = sandbox ? new SampleClient() : new ApiClient({
+  baseUrl,
+  getToken: () => accessToken,
+  refresh: refreshSession,
   onUnauthorized: () => {
     accessToken = null;
     setRefresh(null);
@@ -119,7 +121,7 @@ export async function logout() {
 export async function bootstrap() {
  if(sandbox){useAuth.setState({ready:true,user:{id:'test-operator',role:'admin',name:'Test operator',phone:'',hub_id:null}});return}
   const { setUser, setReady } = useAuth.getState();
-  if (getRefresh()) {
+  if (getRefresh() && (accessToken || await refreshSession())) {
     try {
       const me = await api.get<Me>('/api/v1/me');
       setUser(me);
