@@ -82,3 +82,11 @@ All assumptions are team estimates, tuned so the Plan-B models have signal; data
 - **Demo scenarios:** `npm run demo:scenario -- <prescription-to-cart|monsoon-hold|eta-honesty|override>` (definitions in `scripts/demo/scenario.ts`; later tickets attach executable steps).
 - **Fixed demo dataset (S6-DA-01):** `make demo-build-dump` builds `skydrop_demo` from the seeded world (the fixed CSVs, effectively seed 42), precomputes the hotspots + demand insight rows (`ml/jobs/run_nightly.py`), adds 3 demo customers (Meena/Arjun/Riya), 2 visible stock-out risks at hub_navrangpura, and Meena's approved prescription history, stamps `meta.data_version` (`2027.02.1`), and writes a compressed `data/demo/skydrop_demo.dump` (git-ignored). `make demo-reset` restores that dump (< 60 s, not a re-seed), clears Redis and resets the simulator; `make demo-verify` resets twice and asserts timing + identical insight hash. ETA and SHAP-reason precomputes arrive with their own Sprint 6 tickets (01 carries hotspots + demand only). All rows stay `simulated`.
 - **Drone energy (S7-BE-01, assumed):** 220 W cruise and climb, 300 W hover, 10% more power per kg of payload, 3 m/s climb to 55 m, 30 s lowering, worst-case head and tail wind, charging 80% in 45 min. A drone is assigned only if it keeps 20% after the round trip, and also clears the simulator's 25% pre-flight and 30% return limits. Not measured on real aircraft.
+
+## Sprint 7 assumptions (all simulated)
+
+- **Kite season:** 10–17 January, drones blocked 07:00–19:30. These are settings, not a legal rule or measured kite data.
+- **No-fly zones:** airport rings, cantonment and government areas are approximate shapes. Verify on Digital Sky.
+- **Risk labels:** generated from `data/truth/risk_rules.yaml` with noise. Demo payment stands in for cash on delivery.
+- **Batches:** 1–4 per hub item, summing to stock, expiring 10–400 days out, with one already expired.
+- **Speech:** the only speech test so far uses a synthetic voice, not people.

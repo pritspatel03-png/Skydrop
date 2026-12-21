@@ -255,7 +255,7 @@ export function Airspace() {
     route.reset();
     if (ends.length === 2) route.mutate(ends);
     else if (ends.length === 1) setData(map, 'plan', lines([[ends[0], ends[0]]]));
-  }, [ends, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ends, ready]);
 
   // Flight paths. A changed path leaves a dashed trace and morphs to the new one.
   useEffect(() => {

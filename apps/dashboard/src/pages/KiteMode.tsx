@@ -44,7 +44,7 @@ export function KiteMode() {
   // Reload the form only when the saved version changes, so polling never wipes edits.
   useEffect(() => {
     if (kite.data) setDraft(kite.data);
-  }, [kite.data?.version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kite.data?.version]);
   const save = useMutation({
     mutationFn: (d: Kite) =>
       api.request<Kite>('/api/v1/ops/settings/kite-mode', {

@@ -43,8 +43,8 @@
   "name": "Wrong OTP",
   "section": "What moves, and how to build it",
   "where": "Login",
-  "spec": "Shake \u00b18 px three times, 400 ms, once; error haptic",
-  "build": "Reanimated `withSequence(withTiming(-8), withTiming(8), ...)`; `notificationAsync(Error)` | \u2013",
+  "spec": "Shake ±8 px three times, 400 ms, once; error haptic",
+  "build": "Reanimated `withSequence(withTiming(-8), withTiming(8), ...)`; `notificationAsync(Error)` | –",
   "apps": [
    "customer"
   ],
@@ -57,7 +57,7 @@
   "section": "What moves, and how to build it",
   "where": "Tracking, live map",
   "spec": "Ring every 2 s; marker glides between updates over 1 s linear",
-  "build": "Reanimated loop on ring opacity/scale; interpolate lat/lng with `withTiming(\u2026, {duration: 1000, easing: Easing.linear})` | MapLibre: update GeoJSON every 100 ms with interpolated position; CSS pulse on marker element",
+  "build": "Reanimated loop on ring opacity/scale; interpolate lat/lng with `withTiming(…, {duration: 1000, easing: Easing.linear})` | MapLibre: update GeoJSON every 100 ms with interpolated position; CSS pulse on marker element",
   "apps": [
    "customer"
   ],
@@ -69,8 +69,8 @@
   "name": "Payload meter",
   "section": "What moves, and how to build it",
   "where": "Cart",
-  "spec": "Bar width animates to new weight, 300 ms decelerate; colour changes violet \u2192 haldi over 2.5 kg",
-  "build": "Reanimated `withTiming` on width + `interpolateColor` | \u2013",
+  "spec": "Bar width animates to new weight, 300 ms decelerate; colour changes violet → haldi over 2.5 kg",
+  "build": "Reanimated `withTiming` on width + `interpolateColor` | –",
   "apps": [
    "customer"
   ],
@@ -82,8 +82,8 @@
   "name": "Success",
   "section": "What moves, and how to build it",
   "where": "Order placed, collected",
-  "spec": "Check pops (scale 0.5 \u2192 1.1 \u2192 1), 600 ms, once; success haptic",
-  "build": "Reanimated `withSequence` + `withSpring`; `notificationAsync(Success)` | \u2013",
+  "spec": "Check pops (scale 0.5 → 1.1 → 1), 600 ms, once; success haptic",
+  "build": "Reanimated `withSequence` + `withSpring`; `notificationAsync(Success)` | –",
   "apps": [
    "customer"
   ],
@@ -96,7 +96,7 @@
   "section": "What moves, and how to build it",
   "where": "Ops live map",
   "spec": "Drone routes fade to 25%, bike routes draw in (stroke-dashoffset), banner \"7 orders moved to bikes\", 600 ms",
-  "build": "\u2013 | MapLibre `line-opacity` transition (`transition: {duration: 600}`) + deck.gl `PathLayer` with `transitions`; banner slides down 250 ms",
+  "build": "– | MapLibre `line-opacity` transition (`transition: {duration: 600}`) + deck.gl `PathLayer` with `transitions`; banner slides down 250 ms",
   "apps": [
    "customer"
   ],
@@ -134,7 +134,7 @@
   "name": "Add to cart",
   "section": "Sprint 1 motions (customer app)",
   "where": "Search, product list, product detail",
-  "spec": "Cart badge pops 1 \u2192 1.25 \u2192 1 in 300 ms; \"View cart\" bar slides up 24 px + fades in 250 ms the first time an item is added; light haptic",
+  "spec": "Cart badge pops 1 → 1.25 → 1 in 300 ms; \"View cart\" bar slides up 24 px + fades in 250 ms the first time an item is added; light haptic",
   "build": "`withSequence(withTiming(1.25,{duration:120}), withSpring(1))`; bar `FadeInDown.duration(250)`",
   "apps": [
    "customer"
@@ -198,9 +198,9 @@
   "id": "S1-M6",
   "name": "Splash to welcome",
   "section": "Sprint 1 motions (customer app)",
-  "where": "Splash \u2192 language",
+  "where": "Splash → language",
   "spec": "Logo eases up and shrinks to 70%, then welcome content fades in + rises 8 px; 600 ms total",
-  "build": "Shared value 0\u21921 `withTiming(600, {easing: Easing.out(Easing.cubic)})`; `SplashScreen.hideAsync()` after first frame",
+  "build": "Shared value 0→1 `withTiming(600, {easing: Easing.out(Easing.cubic)})`; `SplashScreen.hideAsync()` after first frame",
   "apps": [
    "customer"
   ],
@@ -212,7 +212,7 @@
   "name": "ETA countdown",
   "section": "Sprint 2 motions (tracking, collect, orders, dashboard, locker)",
   "where": "Tracking (C11, C12, S2x-01)",
-  "spec": "Big ETA number changes once a minute: old rolls up, new comes from below, 150 ms. When the range changes (\"9\u201314\") it cross-fades 250 ms",
+  "spec": "Big ETA number changes once a minute: old rolls up, new comes from below, 150 ms. When the range changes (\"9–14\") it cross-fades 250 ms",
   "build": "Keyed `Animated.Text` with `SlideOutUp/SlideInDown.duration(150)` (same as S1-M2)",
   "apps": [
    "customer"
@@ -225,7 +225,7 @@
   "name": "Status step",
   "section": "Sprint 2 motions (tracking, collect, orders, dashboard, locker)",
   "where": "Tracking stepper (5 steps)",
-  "spec": "New step bar fills left to right over 250 ms, its label turns bold; done steps turn leaf with a \u2713. Light haptic on each step, success haptic on \"Arriving\"",
+  "spec": "New step bar fills left to right over 250 ms, its label turns bold; done steps turn leaf with a ✓. Light haptic on each step, success haptic on \"Arriving\"",
   "build": "Width `withTiming(1, {duration: 250})` on a scaleX bar (transformOrigin left); `Haptics.impactAsync(Light)`",
   "apps": [
    "customer"
@@ -239,7 +239,7 @@
   "section": "Sprint 2 motions (tracking, collect, orders, dashboard, locker)",
   "where": "Tracking map",
   "spec": "Marker glides between telemetry points over 1 s linear (motion #5) and rotates to `heading_deg` over 300 ms (shortest way round). Camera eases to keep drone + drop point in view every 5 s, 800 ms. Ring pulse loops every 2 s",
-  "build": "Interpolate lat/lng in a shared value; rotation via `withTiming`; MapLibre `camera.fitBounds(\u2026, {animationDuration: 800})`",
+  "build": "Interpolate lat/lng in a shared value; rotation via `withTiming`; MapLibre `camera.fitBounds(…, {animationDuration: 800})`",
   "apps": [
    "customer"
   ],
@@ -250,8 +250,8 @@
   "id": "S2-M4",
   "name": "Code reveal",
   "section": "Sprint 2 motions (tracking, collect, orders, dashboard, locker)",
-  "where": "\"Code will appear\" \u2192 collect (S2x-02a \u2192 C13)",
-  "spec": "Lock card cross-fades out; QR and 4-digit code fade in and scale 0.96 \u2192 1, 250 ms; screen brightness ramps up over 400 ms. Last 60 s of validity: countdown chip turns amber",
+  "where": "\"Code will appear\" → collect (S2x-02a → C13)",
+  "spec": "Lock card cross-fades out; QR and 4-digit code fade in and scale 0.96 → 1, 250 ms; screen brightness ramps up over 400 ms. Last 60 s of validity: countdown chip turns amber",
   "build": "`FadeIn` + `withTiming(scale)`; `expo-brightness` stepped 0.1 every 40 ms; `expo-keep-awake`",
   "apps": [
    "customer"
@@ -264,7 +264,7 @@
   "name": "Delivered + rating",
   "section": "Sprint 2 motions (tracking, collect, orders, dashboard, locker)",
   "where": "S2x-02b",
-  "spec": "Check pops 0.5 \u2192 1.1 \u2192 1 in 600 ms with success haptic (motion #7). Stars fill one after another up to the tapped one, 60 ms apart, each scale 1.2 \u2192 1. Chips toggle background 150 ms. After sending, the rating card collapses (height + fade 250 ms) to \"Thanks for rating\"",
+  "spec": "Check pops 0.5 → 1.1 → 1 in 600 ms with success haptic (motion #7). Stars fill one after another up to the tapped one, 60 ms apart, each scale 1.2 → 1. Chips toggle background 150 ms. After sending, the rating card collapses (height + fade 250 ms) to \"Thanks for rating\"",
   "build": "Reanimated `withDelay(i*60, withSequence(...))`; card `Layout`/`FadeOut`",
   "apps": [
    "customer"
@@ -303,7 +303,7 @@
   "name": "Live dashboard",
   "section": "Sprint 2 motions (tracking, collect, orders, dashboard, locker)",
   "where": "Orders table S2x-05, KPI bar, live map O01",
-  "spec": "Changed row flashes `#13233D` \u2192 transparent over 1.5 s; new row inserts with height 0 \u2192 48 px + fade, 250 ms. Drawer slides in from the right 24 px + fade, 250 ms (Esc / close reverses). KPI numbers count to the new value over 400 ms. Filter chips: background/border 150 ms. \"Live \u00b7 updated 3 s ago\" dot pulses every 2 s",
+  "spec": "Changed row flashes `#13233D` → transparent over 1.5 s; new row inserts with height 0 → 48 px + fade, 250 ms. Drawer slides in from the right 24 px + fade, 250 ms (Esc / close reverses). KPI numbers count to the new value over 400 ms. Filter chips: background/border 150 ms. \"Live · updated 3 s ago\" dot pulses every 2 s",
   "build": "`row.animate([{background:'#13233D'},{background:'transparent'}], 1500)`; drawer CSS `transform/opacity 250ms`; number tween with `requestAnimationFrame`",
   "apps": [
    "dashboard"
@@ -316,7 +316,7 @@
   "name": "Locker simulator",
   "section": "Sprint 2 motions (tracking, collect, orders, dashboard, locker)",
   "where": "S2x-06",
-  "spec": "Each typed digit pops in (scale 0.8 \u2192 1, 120 ms). Open press = motion #3. Success: green panel fades in 250 ms, slot B3 glows (box-shadow pulse twice, 600 ms each) and the check pops (motion #7). Wrong code: digit row shakes \u00b18 px three times, 400 ms (motion #4), attempts text turns rose",
+  "spec": "Each typed digit pops in (scale 0.8 → 1, 120 ms). Open press = motion #3. Success: green panel fades in 250 ms, slot B3 glows (box-shadow pulse twice, 600 ms each) and the check pops (motion #7). Wrong code: digit row shakes ±8 px three times, 400 ms (motion #4), attempts text turns rose",
   "build": "CSS keyframes `pop`, `glow`, `shake` classes added for one run",
   "apps": [
    "dashboard"
@@ -329,7 +329,7 @@
   "name": "New order arrives",
   "section": "Sprint 3 motions (hub app, demand and peak-time screens)",
   "where": "Order board (S3x-03)",
-  "spec": "Card slides in from the top of the New column (\u221224 px + fade, 250 ms); its marigold border pulses twice (opacity 1 \u2192 0.4 \u2192 1, 600 ms each) then stays; \"New\" counter bumps (scale 1 \u2192 1.15 \u2192 1, 300 ms). Toast slides up from the bottom 24 px, stays 4 s. Sound \"ding\" + heavy haptic once (not repeated within 3 s)",
+  "spec": "Card slides in from the top of the New column (−24 px + fade, 250 ms); its marigold border pulses twice (opacity 1 → 0.4 → 1, 600 ms each) then stays; \"New\" counter bumps (scale 1 → 1.15 → 1, 300 ms). Toast slides up from the bottom 24 px, stays 4 s. Sound \"ding\" + heavy haptic once (not repeated within 3 s)",
   "build": "`entering={SlideInUp.duration(250)}`; border opacity `withRepeat(withTiming(..),4,true)`; `expo-av` short sound; `Haptics.notificationAsync(Success)`",
   "apps": [
    "hub"
@@ -341,7 +341,7 @@
   "id": "S3-M2",
   "name": "Card moves column",
   "section": "Sprint 3 motions (hub app, demand and peak-time screens)",
-  "where": "Accept \u2192 Packing, Packed \u2192 Ready, Loaded \u2192 In flight",
+  "where": "Accept → Packing, Packed → Ready, Loaded → In flight",
   "spec": "Card fades out of its column (150 ms) while the target column's counter bumps; it appears at the top of the target column with a slide (250 ms). Other cards close the gap with a layout animation",
   "build": "`exiting={FadeOut.duration(150)}`, `entering={FadeInDown.duration(250)}`, `itemLayoutAnimation={LinearTransition}`",
   "apps": [
@@ -355,7 +355,7 @@
   "name": "Cancelled live",
   "section": "Sprint 3 motions (hub app, demand and peak-time screens)",
   "where": "Order board",
-  "spec": "Cancelled card shows a rose \"Cancelled\" tag for 2 s, then collapses (height \u2192 0 + fade, 250 ms)",
+  "spec": "Cancelled card shows a rose \"Cancelled\" tag for 2 s, then collapses (height → 0 + fade, 250 ms)",
   "build": "keyed tag + `Layout` collapse",
   "apps": [
    "hub"
@@ -368,7 +368,7 @@
   "name": "Pick tick",
   "section": "Sprint 3 motions (hub app, demand and peak-time screens)",
   "where": "Pack (H02, S3x-05)",
-  "spec": "Row fill turns sand \u2192 leaf tint (150 ms), check box pops (scale 0.8 \u2192 1, 150 ms), light haptic; when the last item is ticked the \"Packed\" button wakes up (disabled \u2192 marigold cross-fade 250 ms)",
+  "spec": "Row fill turns sand → leaf tint (150 ms), check box pops (scale 0.8 → 1, 150 ms), light haptic; when the last item is ticked the \"Packed\" button wakes up (disabled → marigold cross-fade 250 ms)",
   "build": "`withTiming` on background; `Haptics.impactAsync(Light)`",
   "apps": [
    "hub"
@@ -381,7 +381,7 @@
   "name": "Weight result",
   "section": "Sprint 3 motions (hub app, demand and peak-time screens)",
   "where": "Pack",
-  "spec": "Entered weight in range: green \"Weight OK\" chip pops in (motion #7 small, 300 ms). Out of range: field shakes \u00b18 px 3\u00d7 (motion #4, 400 ms) + error haptic, error card slides down 250 ms",
+  "spec": "Entered weight in range: green \"Weight OK\" chip pops in (motion #7 small, 300 ms). Out of range: field shakes ±8 px 3× (motion #4, 400 ms) + error haptic, error card slides down 250 ms",
   "build": "reuse `useShake`, `FadeInDown`",
   "apps": [
    "hub"
@@ -459,7 +459,7 @@
   "name": "Data refreshed",
   "section": "Sprint 3 motions (hub app, demand and peak-time screens)",
   "where": "Peak time, Demand",
-  "spec": "When `generated_at` changes (job ran) the \"Updated\" chip flashes `#13233D` \u2192 transparent (1.5 s, same as S2-M8) and KPI numbers count to the new values (400 ms)",
+  "spec": "When `generated_at` changes (job ran) the \"Updated\" chip flashes `#13233D` → transparent (1.5 s, same as S2-M8) and KPI numbers count to the new values (400 ms)",
   "build": "Web Animations API",
   "apps": [
    "dashboard"
@@ -472,7 +472,7 @@
   "name": "Low-stock alert",
   "section": "Sprint 4 motions (stock, drones off, riders, zones)",
   "where": "Hub stock (S4x-01, S4x-04)",
-  "spec": "When an item turns low or stock-out risk: toast slides up 24 px + fade (250 ms, stays 4 s), the Stock nav badge pops (scale 1 \u2192 1.25 \u2192 1, 300 ms), the row's risk tag cross-fades to the new colour (250 ms). One warning haptic per alert, max one per 10 s",
+  "spec": "When an item turns low or stock-out risk: toast slides up 24 px + fade (250 ms, stays 4 s), the Stock nav badge pops (scale 1 → 1.25 → 1, 300 ms), the row's risk tag cross-fades to the new colour (250 ms). One warning haptic per alert, max one per 10 s",
   "build": "Toast = S2-M7; badge = Pop; tag = keyed cross-fade",
   "apps": [
    "hub"
@@ -485,7 +485,7 @@
   "name": "Select for restock",
   "section": "Sprint 4 motions (stock, drones off, riders, zones)",
   "where": "Hub stock list (S4x-01)",
-  "spec": "Row tint fades in 150 ms on select; the dark action bar slides up 24 px + fade (250 ms) when the first item is selected and slides away at 0; the \"3 selected \u00b7 135 units\" numbers roll (S1-M2)",
+  "spec": "Row tint fades in 150 ms on select; the dark action bar slides up 24 px + fade (250 ms) when the first item is selected and slides away at 0; the \"3 selected · 135 units\" numbers roll (S1-M2)",
   "build": "SlideBanner bottom + RollingNumber",
   "apps": [
    "hub"
@@ -497,8 +497,8 @@
   "id": "S4-M3",
   "name": "Update stock",
   "section": "Sprint 4 motions (stock, drones off, riders, zones)",
-  "where": "Edit dialog (S4x-02) \u2192 list",
-  "spec": "Dialog fade + scale 0.96 \u2192 1 (250 ms); quantity rolls on +/\u2212; \"Change\" counts. Save: dialog closes, the row's Available counts to the new value (400 ms) and the row flashes leaf tint once (1.2 s). BELOW_RESERVED: the quantity field shakes (M4) + error haptic",
+  "where": "Edit dialog (S4x-02) → list",
+  "spec": "Dialog fade + scale 0.96 → 1 (250 ms); quantity rolls on +/−; \"Change\" counts. Save: dialog closes, the row's Available counts to the new value (400 ms) and the row flashes leaf tint once (1.2 s). BELOW_RESERVED: the quantity field shakes (M4) + error haptic",
   "build": "CountUp + flash; Shake",
   "apps": [
    "hub"
@@ -510,7 +510,7 @@
   "id": "S4-M4",
   "name": "Request sent / status",
   "section": "Sprint 4 motions (stock, drones off, riders, zones)",
-  "where": "Review (S4x-03) \u2192 Requests (S4x-04)",
+  "where": "Review (S4x-03) → Requests (S4x-04)",
   "spec": "Send: success banner slides down (250 ms), the new request card inserts at the top (height + fade 250 ms). Status change: chip cross-fades (250 ms). Mark received: \"+20 added to stock\" pops (M7 small) and the stock badge count updates",
   "build": "Layout insert; keyed chip; Pop",
   "apps": [
@@ -550,7 +550,7 @@
   "name": "Riders and re-plan",
   "section": "Sprint 4 motions (stock, drones off, riders, zones)",
   "where": "Live map, riders tab",
-  "spec": "Rider markers glide between position updates (1 s linear, like #5) along the road. When a new plan arrives (plan_version changes) the affected route lines flash once (opacity 1 \u2192 0.4 \u2192 1, 600 ms) and new stop numbers pop (Pop, 150 ms each)",
+  "spec": "Rider markers glide between position updates (1 s linear, like #5) along the road. When a new plan arrives (plan_version changes) the affected route lines flash once (opacity 1 → 0.4 → 1, 600 ms) and new stop numbers pop (Pop, 150 ms each)",
   "build": "deck.gl transitions; marker interpolation",
   "apps": [
    "dashboard"
@@ -576,7 +576,7 @@
   "name": "Mode changes to bike",
   "section": "Sprint 4 motions (stock, drones off, riders, zones)",
   "where": "Customer tracking (S4x-09)",
-  "spec": "If the order switches drone \u2192 bike (drones turned off before loading): the mode chip flips (rotateY 90\u00b0 out/in, 300 ms) from violet diamond to haldi circle; a toast says \"Your order will come by bike \u2013 drones are paused\"; the ETA rolls (S2-M1); the marker cross-fades to the rider icon",
+  "spec": "If the order switches drone → bike (drones turned off before loading): the mode chip flips (rotateY 90° out/in, 300 ms) from violet diamond to haldi circle; a toast says \"Your order will come by bike – drones are paused\"; the ETA rolls (S2-M1); the marker cross-fades to the rider icon",
   "build": "keyed chip flip; Toast; RollingNumber",
   "apps": [
    "customer"
@@ -586,7 +586,7 @@
  },
  {
   "id": "S5-M1",
-  "name": "Payment confirming \u2192 paid",
+  "name": "Payment confirming → paid",
   "section": "Sprint 5 motions (payments, prescriptions, safety, time ranges, supervision)",
   "where": "Customer checkout (S5x-01)",
   "spec": "Pay tap: button shows a spinner (150 ms cross-fade). While waiting for the webhook: ring spins (1 s linear loop), copy fades in. On paid: ring turns into a leaf check (stroke draw 400 ms) + success haptic, then the screen slides to tracking (#1). Declined: the error card slides down 16 px + fade (250 ms) + error haptic; \"Try again\" pulses once",
@@ -602,7 +602,7 @@
   "name": "Prescription scan",
   "section": "Sprint 5 motions (payments, prescriptions, safety, time ranges, supervision)",
   "where": "Customer upload (S5x-02)",
-  "spec": "After upload: thumbnail scales in (0.9 \u2192 1, 250 ms); a blue scan line sweeps top \u2194 bottom (1.4 s ease-in-out, alternate) while status=parsing; progress bar fills to the real upload % (linear)",
+  "spec": "After upload: thumbnail scales in (0.9 → 1, 250 ms); a blue scan line sweeps top ↔ bottom (1.4 s ease-in-out, alternate) while status=parsing; progress bar fills to the real upload % (linear)",
   "build": "Reanimated loop; progress from upload events",
   "apps": [
    "customer"
@@ -654,7 +654,7 @@
   "name": "Time range live",
   "section": "Sprint 5 motions (payments, prescriptions, safety, time ranges, supervision)",
   "where": "Customer tracking (S5x-05), cart",
-  "spec": "The big minutes roll (S2-M1). The range bar: the shaded band and the \"most likely\" marker glide to new positions (400 ms standard). On a change of \u22652 min an \"Updated\" pill drops in (250 ms, stays 4 s). Why? sheet = #2",
+  "spec": "The big minutes roll (S2-M1). The range bar: the shaded band and the \"most likely\" marker glide to new positions (400 ms standard). On a change of ≥2 min an \"Updated\" pill drops in (250 ms, stays 4 s). Why? sheet = #2",
   "build": "RollingNumber; Reanimated width/translate",
   "apps": [
    "customer"
@@ -667,7 +667,7 @@
   "name": "Pharmacist review",
   "section": "Sprint 5 motions (payments, prescriptions, safety, time ranges, supervision)",
   "where": "Hub Rx (S5x-06, S5x-07)",
-  "spec": "Queue: new prescription card inserts at its sorted place (250 ms) and the Rx badge pops (S4-M1). Review: low-confidence lines pulse their amber border twice on open (2 \u00d7 600 ms). Approve: a leaf \"Approved\" stamp scales 1.2 \u2192 1 (200 ms) over the card, then the card collapses out of the queue (250 ms) + success haptic",
+  "spec": "Queue: new prescription card inserts at its sorted place (250 ms) and the Rx badge pops (S4-M1). Review: low-confidence lines pulse their amber border twice on open (2 × 600 ms). Approve: a leaf \"Approved\" stamp scales 1.2 → 1 (200 ms) over the card, then the card collapses out of the queue (250 ms) + success haptic",
   "build": "Pop; layout remove",
   "apps": [
    "hub"
@@ -706,7 +706,7 @@
   "name": "Accuracy charts",
   "section": "Sprint 5 motions (payments, prescriptions, safety, time ranges, supervision)",
   "where": "Dashboard ETA accuracy (S5x-10)",
-  "spec": "KPIs count up (400 ms). Lines draw left \u2192 right (stroke-dashoffset 800 ms); step bars grow (600 ms, 40 ms stagger). Filter change: lines morph to new points (300 ms)",
+  "spec": "KPIs count up (400 ms). Lines draw left → right (stroke-dashoffset 800 ms); step bars grow (600 ms, 40 ms stagger). Filter change: lines morph to new points (300 ms)",
   "build": "SVG path transition; bar width",
   "apps": [
    "dashboard"
@@ -784,7 +784,7 @@
   "name": "Pin check",
   "section": "Sprint 6 motions (addresses, demo mode, forecast reasons, pitch metrics)",
   "where": "Customer add address (S6x-01)",
-  "spec": "While typing (debounced 500 ms) a small \"Checking\u2026\" spinner shows under the field. Match: green \"Pin matches\" line fades in (150 ms) and the drop-point card rises 12 px + fade (250 ms)",
+  "spec": "While typing (debounced 500 ms) a small \"Checking…\" spinner shows under the field. Match: green \"Pin matches\" line fades in (150 ms) and the drop-point card rises 12 px + fade (250 ms)",
   "build": "Reanimated entering",
   "apps": [
    "customer"
@@ -797,7 +797,7 @@
   "name": "Wrong pin",
   "section": "Sprint 6 motions (addresses, demo mode, forecast reasons, pitch metrics)",
   "where": "Customer add address (S6x-01 middle)",
-  "spec": "Suggested pin drops from 24 px above with a 1-bounce spring (damping 14); the dotted line draws from your pin to it (stroke-dashoffset 400 ms); the distance pill pops (Pop); the warning card slides up 16 px + fade (250 ms) + warning haptic. \"Use suggested place\": your pin glides to the suggested point along the line (500 ms standard), the line shrinks away, the card collapses, the save button wakes up (grey \u2192 marigold)",
+  "spec": "Suggested pin drops from 24 px above with a 1-bounce spring (damping 14); the dotted line draws from your pin to it (stroke-dashoffset 400 ms); the distance pill pops (Pop); the warning card slides up 16 px + fade (250 ms) + warning haptic. \"Use suggested place\": your pin glides to the suggested point along the line (500 ms standard), the line shrinks away, the card collapses, the save button wakes up (grey → marigold)",
   "build": "react-native-svg animated props + Reanimated",
   "apps": [
    "customer"
@@ -838,7 +838,7 @@
   "name": "Demo reset",
   "section": "Sprint 6 motions (addresses, demo mode, forecast reasons, pitch metrics)",
   "where": "Dashboard demo control (S6x-03)",
-  "spec": "Reset asks to confirm (danger dialog). While running, each step's circle turns from a spinner into a \u2713 in order (Pop, 150 ms); when done, the \"Last reset\" line flashes `#13233D` (1.5 s)",
+  "spec": "Reset asks to confirm (danger dialog). While running, each step's circle turns from a spinner into a ✓ in order (Pop, 150 ms); when done, the \"Last reset\" line flashes `#13233D` (1.5 s)",
   "build": "WAAPI",
   "apps": [
    "dashboard"
@@ -851,7 +851,7 @@
   "name": "Scenario running",
   "section": "Sprint 6 motions (addresses, demo mode, forecast reasons, pitch metrics)",
   "where": "Dashboard demo control",
-  "spec": "The started row tints `#13233D` (150 ms) and its button cross-fades to \"\u25a0 Running\"; new log lines insert at the top (fade + 8 px down, 200 ms). Speed segment: the selected border slides to the new option (200 ms)",
+  "spec": "The started row tints `#13233D` (150 ms) and its button cross-fades to \"■ Running\"; new log lines insert at the top (fade + 8 px down, 200 ms). Speed segment: the selected border slides to the new option (200 ms)",
   "build": "WAAPI / FLIP",
   "apps": [
    "dashboard"
@@ -864,7 +864,7 @@
   "name": "Reasons appear",
   "section": "Sprint 6 motions (addresses, demo mode, forecast reasons, pitch metrics)",
   "where": "Dashboard forecast reasons (S6x-04)",
-  "spec": "Bars grow from 0 (600 ms, 40 ms stagger); the two highlighted days fill marigold after the others (150 ms later); reason chips fade in one by one (60 ms stagger); SHAP bars grow left \u2192 right (500 ms)",
+  "spec": "Bars grow from 0 (600 ms, 40 ms stagger); the two highlighted days fill marigold after the others (150 ms later); reason chips fade in one by one (60 ms stagger); SHAP bars grow left → right (500 ms)",
   "build": "CSS transitions",
   "apps": [
    "dashboard"
@@ -877,7 +877,7 @@
   "name": "Metrics refresh",
   "section": "Sprint 6 motions (addresses, demo mode, forecast reasons, pitch metrics)",
   "where": "Dashboard pitch metrics (S6x-05)",
-  "spec": "KPI numbers count up (400 ms); export button shows a spinner, then a toast \"docs/metrics.md updated \u00b7 data version 2027.02.1\" (250 ms in, 4 s)",
+  "spec": "KPI numbers count up (400 ms); export button shows a spinner, then a toast \"docs/metrics.md updated · data version 2027.02.1\" (250 ms in, 4 s)",
   "build": "CountUp + toast",
   "apps": [
    "dashboard"
@@ -890,8 +890,8 @@
   "name": "Hold to talk",
   "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
   "where": "Customer talk to order (S7x-01)",
-  "spec": "Press: mic scales 1 \u2192 1.12 (spring, damping 12) and turns rose; two rings pulse outward, **their size follows the live mic level** (metering every 50 ms, smoothed); the live transcript appears word by word. Release: the transcript bubble lifts from the mic into the chat (shared-element move, 300 ms ease-out) + light haptic. Over 25 s the timer turns amber; at 30 s it stops with a soft haptic",
-  "build": "expo-audio metering \u2192 Reanimated shared value; Layout transitions",
+  "spec": "Press: mic scales 1 → 1.12 (spring, damping 12) and turns rose; two rings pulse outward, **their size follows the live mic level** (metering every 50 ms, smoothed); the live transcript appears word by word. Release: the transcript bubble lifts from the mic into the chat (shared-element move, 300 ms ease-out) + light haptic. Over 25 s the timer turns amber; at 30 s it stops with a soft haptic",
+  "build": "expo-audio metering → Reanimated shared value; Layout transitions",
   "apps": [
    "customer"
   ],
@@ -904,7 +904,7 @@
   "name": "Assistant replies",
   "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
   "where": "Customer talk to order",
-  "spec": "Typing dots (3-dot wave, 900 ms loop) for up to 1.5 s, then the reply bubble grows from its corner (scale 0.92 \u2192 1 + fade, 220 ms). While reply audio plays, the speaker icon turns into a 3-bar equaliser (bars animate with audio level)",
+  "spec": "Typing dots (3-dot wave, 900 ms loop) for up to 1.5 s, then the reply bubble grows from its corner (scale 0.92 → 1 + fade, 220 ms). While reply audio plays, the speaker icon turns into a 3-bar equaliser (bars animate with audio level)",
   "build": "Reanimated; expo-audio status",
   "apps": [
    "customer"
@@ -918,7 +918,7 @@
   "name": "Item lands in cart",
   "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
   "where": "Customer talk to order",
-  "spec": "A chip pops into the cart strip (Pop 0.6 \u2192 1.1 \u2192 1, 300 ms), its \u2713 draws in (stroke 200 ms), the strip auto-scrolls to it, and the \"View cart\" total rolls (S2-M1) + light haptic",
+  "spec": "A chip pops into the cart strip (Pop 0.6 → 1.1 → 1, 300 ms), its ✓ draws in (stroke 200 ms), the strip auto-scrolls to it, and the \"View cart\" total rolls (S2-M1) + light haptic",
   "build": "Pop + RollingNumber",
   "apps": [
    "customer"
@@ -932,7 +932,7 @@
   "name": "Polite refusal",
   "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
   "where": "Customer talk to order (right)",
-  "spec": "Reply as S7-M2, then the \"Ask a pharmacist\" button rises 12 px + fade (250 ms) and glows once (leaf ring 0 \u2192 6 px \u2192 0, 800 ms). Calm, never alarming: no shake, no rose",
+  "spec": "Reply as S7-M2, then the \"Ask a pharmacist\" button rises 12 px + fade (250 ms) and glows once (leaf ring 0 → 6 px → 0, 800 ms). Calm, never alarming: no shake, no rose",
   "build": "Reanimated",
   "apps": [
    "customer"
@@ -960,7 +960,7 @@
   "name": "Kite season",
   "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
   "where": "Customer cart (S7x-02 right)",
-  "spec": "The kite icon sways \u00b16\u00b0 (2 s ease-in-out loop) and its tail waves; the bike option moves to the top with a FLIP reorder (300 ms)",
+  "spec": "The kite icon sways ±6° (2 s ease-in-out loop) and its tail waves; the bike option moves to the top with a FLIP reorder (300 ms)",
   "build": "SVG transform; Layout",
   "apps": [
    "customer"
@@ -1044,7 +1044,7 @@
   "name": "Expiry actions",
   "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
   "where": "Hub expiry (S7x-07, S7x-08)",
-  "spec": "Action tap: Move \u2192 the row slides right and out with a \u2713 (250 ms) and the section count rolls; Discount \u2192 a price tag flips in (rotateY 300 ms). \"Waste avoided\" counts up to the new value (600 ms) + success haptic. Add batch past-date error: field shakes (M4)",
+  "spec": "Action tap: Move → the row slides right and out with a ✓ (250 ms) and the section count rolls; Discount → a price tag flips in (rotateY 300 ms). \"Waste avoided\" counts up to the new value (600 ms) + success haptic. Add batch past-date error: field shakes (M4)",
   "build": "Reanimated layout + Pop",
   "apps": [
    "hub"
@@ -1052,5 +1052,61 @@
   "reducedMotion": "none-or-fade-150",
   "status": "todo",
   "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "B-M1",
+  "name": "Rotor spin loader",
+  "section": "Brand motions",
+  "where": "Every full-screen or panel loading state (replaces generic spinners on all 3 surfaces)",
+  "spec": "Propellers rotate 360° per 450 ms (linear, loop); whole drone hovers ±3 px over 1.6 s (ease-in-out, loop)",
+  "build": "See docs/motion-brand.md",
+  "apps": [
+   "customer",
+   "hub",
+   "dashboard"
+  ],
+  "reducedMotion": "Static mark + \"Loading…\" text",
+  "status": "done"
+ },
+ {
+  "id": "B-M2",
+  "name": "Splash lift-off",
+  "section": "Brand motions",
+  "where": "Customer + hub app start (after the native splash)",
+  "spec": "Native splash (static mark, same position) → propellers spin up over 300 ms → drone lifts 24 px and scales 1→0.9 over 350 ms (ease-out-cubic) while the drop detaches and falls 16 px, fading → screen cross-fades to the first screen (200 ms)",
+  "build": "See docs/motion-brand.md",
+  "apps": [
+   "customer",
+   "hub"
+  ],
+  "reducedMotion": "Cross-fade only (200 ms)",
+  "status": "todo"
+ },
+ {
+  "id": "B-M3",
+  "name": "Pull-to-refresh drone",
+  "section": "Brand motions",
+  "where": "Customer orders list, hub order queue",
+  "spec": "Pull distance 0→64 px maps to rotor speed 0→1 and drone scale 0.6→1; on release propellers spin (B-M1) until data arrives, then the drone rises out (200 ms)",
+  "build": "See docs/motion-brand.md",
+  "apps": [
+   "customer",
+   "hub"
+  ],
+  "reducedMotion": "Standard platform spinner",
+  "status": "todo"
+ },
+ {
+  "id": "B-M4",
+  "name": "Order delivered drop",
+  "section": "Brand motions",
+  "where": "Customer \"Delivered\" moment (C-screens with the delivered state)",
+  "spec": "Small mark flies in from top-right along an arc (500 ms), drop releases and lands on the drop-point pin with a 1-bounce spring (damping 14), then the confirmation card rises",
+  "build": "See docs/motion-brand.md",
+  "apps": [
+   "customer"
+  ],
+  "reducedMotion": "Instant state + haptic only",
+  "status": "todo"
  }
 ]
