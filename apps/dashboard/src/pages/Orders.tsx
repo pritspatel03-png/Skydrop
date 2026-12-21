@@ -1,3 +1,4 @@
+import { HubFilter } from '../components/Layout';
 import { prefersReduced } from '../motion';
 import { OrderControls } from './Fleet';
 import { ACTIONS, RiskChip, RiskPanel } from './Risk';
@@ -174,20 +175,22 @@ export function Orders() {
   return (
     <div className="flex h-full">
       <div className="flex-1 overflow-auto p-5">
-        <div className="mb-4 flex items-center justify-between xl:pr-64">
-          <h1 className="font-head text-xl font-bold">Orders</h1>
-          <span className="mr-auto ml-3 rounded-lg bg-d-raised px-2.5 py-1 text-xs font-bold text-d-muted">Simulated data</span>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <h1 className="font-head text-xl font-bold mr-auto">Orders</h1>
+          <span className="rounded-lg bg-d-raised px-2.5 py-1 text-xs font-bold text-d-muted">Simulated data</span>
+          <HubFilter />
           <select
             aria-label="Filter by risk"
             value={risk}
             onChange={(e) => setRisk(e.target.value)}
-            className="mr-2 min-h-12 rounded-full border border-d-line bg-d-panel px-4 text-xs"
+            className="min-h-12 rounded-full border border-d-line bg-d-panel px-4 text-xs"
           >
             <option value="">Risk: all</option>
             <option value="high">Risk: high</option>
             <option value="medium">Risk: medium</option>
             <option value="low">Risk: low</option>
           </select>
+
           <button
             aria-expanded={filters}
             onClick={() => setFilters(!filters)}
@@ -230,42 +233,50 @@ export function Orders() {
           </div>
         )}
 
-        <table className="w-full min-w-max overflow-hidden rounded-xl ring-1 ring-d-line bg-d-panel text-left text-sm">
-          <thead className="h-11 border-b border-d-line text-xs text-d-muted">
-            {table.getHeaderGroups().map((hg) => (
-              <tr key={hg.id}>
-                {hg.headers.map((h) => (
-                  <th
-                    key={h.id}
-                    className="cursor-pointer select-none px-2 py-1 hover:text-d-text"
-                    onClick={h.column.getToggleSortingHandler()}
-                  >
-                    {flexRender(h.column.columnDef.header, h.getContext())}
-                    {{ asc: ' ▲', desc: ' ▼' }[h.column.getIsSorted() as string] ?? ''}
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr
-                data-order={row.original.id}
-                key={row.id}
-                className="h-12 cursor-pointer border-t border-d-rowLine hover:bg-white/5"
-                tabIndex={0}
-                onKeyDown={e=>{if(e.key==='Enter')setOpenId(row.original.id)}}
-                onClick={() => setOpenId(row.original.id)}
-              >
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-2 py-1">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="overflow-auto rounded-xl">
+          <table className="w-full overflow-hidden rounded-xl ring-1 ring-d-line bg-d-panel text-left text-sm">
+            <thead className="h-11 border-b border-d-line text-xs text-d-muted">
+              {table.getHeaderGroups().map((hg) => (
+                <tr key={hg.id}>
+                  {hg.headers.map((h) => (
+                    <th
+                      key={h.id}
+                      className="cursor-pointer select-none px-2 py-1 hover:text-d-text"
+                      onClick={h.column.getToggleSortingHandler()}
+                    >
+                      {flexRender(h.column.columnDef.header, h.getContext())}
+                      {{ asc: ' ▲', desc: ' ▼' }[h.column.getIsSorted() as string] ?? ''}
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.map((row) => (
+                <tr
+                  data-order={row.original.id}
+                  key={row.id}
+                  className="h-12 cursor-pointer border-t border-d-rowLine hover:bg-white/5"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setOpenId(row.original.id);
+                  }}
+                  onClick={() => setOpenId(row.original.id)}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <td
+                      data-field={String(cell.column.columnDef.header)}
+                      key={cell.id}
+                      className="px-2 py-1"
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {query.isLoading && <p role="status" className="mt-6 text-center text-d-muted">Loading orders…</p>}
         {query.isError && <p role="alert" className="mt-6 text-center text-d-hold">Could not load orders. Retrying…</p>}
         {query.data && data.length === 0 && (

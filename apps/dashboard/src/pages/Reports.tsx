@@ -43,7 +43,7 @@ function Metrics() {
           Export metrics.md
         </a>
       </div>
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {metrics.slice(0, 4).map(([label, value, comparison], index) => (
           <article key={label}>
             <small>{label}</small>
@@ -54,7 +54,7 @@ function Metrics() {
           </article>
         ))}
       </div>
-      <div className="grid grid-cols-[1.6fr_1fr] gap-4">
+      <div className="grid lg:grid-cols-[1.6fr_1fr] gap-4">
         <article>
           <h2>All numbers for the deck</h2>
           <table>
@@ -68,8 +68,13 @@ function Metrics() {
             <tbody>
               {metrics.map((row) => (
                 <tr key={row[0]}>
-                  {row.map((c) => (
-                    <td key={c}>{c}</td>
+                  {row.map((c, index) => (
+                    <td
+                      key={index}
+                      data-field={['Metric', 'SkyDrop', 'Compared with', 'Source'][index]}
+                    >
+                      {c}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -102,7 +107,7 @@ const changes = [
 function Reasons() {
   const [day, setDay] = useState(2);
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid lg:grid-cols-2 gap-4">
       {weeks.map((week, i) => (
         <article key={i}>
           <h2>
@@ -173,8 +178,10 @@ function Reasons() {
           <tbody>
             {changes.map((row) => (
               <tr key={row[0]}>
-                {row.map((c) => (
-                  <td key={c}>{c}</td>
+                {row.map((c, index) => (
+                  <td key={index} data-field={['Hub', 'Day', 'Orders', 'Top reasons'][index]}>
+                    {c}
+                  </td>
                 ))}
               </tr>
             ))}
@@ -212,7 +219,7 @@ function Demo() {
       <p className="rounded-xl border border-d-flight text-d-flight bg-d-flightBg p-3">
         Local simulation only. Scenarios update this log and leave live operations unchanged.
       </p>
-      <div className="grid grid-cols-[1.5fr_1fr] gap-4">
+      <div className="grid lg:grid-cols-[1.5fr_1fr] gap-4">
         <article>
           <h2>Scenarios</h2>
           {scenarios.map(([name, desc], i) => (
@@ -286,7 +293,7 @@ export function Reports() {
   const demo = pathname === '/demo',
     metricsPage = pathname === '/metrics';
   return (
-    <section className="reports min-w-[900px] space-y-4 p-5 text-sm">
+    <section className="reports space-y-4 p-5 text-sm">
       <header className="flex items-center gap-3 h-9">
         <h1 className="font-head text-xl font-bold">
           {demo ? 'Demo control' : metricsPage ? 'Pitch metrics' : 'Forecast reasons'}

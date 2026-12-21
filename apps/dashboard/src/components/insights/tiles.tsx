@@ -23,10 +23,10 @@ export function ScopeSwitch<T extends string>({ options, value, onChange }: {
   options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex h-[38px] items-center gap-1 rounded-[10px] bg-d-panel p-1">
+    <div className="inline-flex flex-wrap min-h-[40px] items-center gap-1 rounded-[10px] bg-d-panel p-1">
       {options.map((o) => (
         <button
-          key={o.value}
+          key={o.value} aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={`h-[30px] rounded-lg px-3 text-[13px] font-semibold ${
             o.value === value ? 'bg-d-raised text-d-text' : 'text-d-muted hover:text-d-text'

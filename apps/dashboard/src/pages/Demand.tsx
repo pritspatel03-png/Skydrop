@@ -62,12 +62,13 @@ export function Demand() {
   return (
     <div className="flex h-full flex-col">
       {/* Top bar */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-4 xl:pr-28">
+      <div className="flex flex-wrap items-center gap-3 border-b border-d-line px-5 py-4">
         <h1 className="font-head text-xl font-bold text-d-text">Demand hotspots</h1>
 
         <div className="ml-auto flex items-center gap-2">
           <input
             type="date"
+            aria-label="From date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
             className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
@@ -75,11 +76,13 @@ export function Demand() {
           <span className="text-d-muted">→</span>
           <input
             type="date"
+            aria-label="To date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
             className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
           />
           <select
+            aria-label="Demand hub"
             value={hubId}
             onChange={(e) => setHubId(e.target.value)}
             className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
@@ -122,7 +125,7 @@ export function Demand() {
               showClusters={showClusters}
             />
             <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
-              <div className="pointer-events-auto flex w-full items-center gap-4 rounded-xl border border-d-line bg-d-panel/95 px-4 py-2 shadow-lg backdrop-blur">
+              <div className="time-controls pointer-events-auto flex w-full items-center gap-4 rounded-xl border border-d-line bg-d-panel/95 px-4 py-2 shadow-lg backdrop-blur">
                 <button
                   onClick={() => setAllDay((v) => !v)}
                   className={`h-12 rounded-lg px-3 text-[13px] font-semibold ${allDay ? 'bg-d-raised text-d-text' : 'text-d-muted hover:text-d-text'}`}

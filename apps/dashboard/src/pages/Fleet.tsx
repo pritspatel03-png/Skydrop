@@ -1,3 +1,4 @@
+import { HubFilter } from '../components/Layout';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../motion';
 import { useState } from 'react';
@@ -160,6 +161,14 @@ export function OrderControls({
     </fieldset>
   );
 }
+const flightLabels: Record<string, string> = {
+  in_flight_out: 'Outbound',
+  autonomous_in_flight: 'Autonomous flight',
+  autonomous_returning: 'Auto return',
+  held_weather: 'Weather hold',
+  held_hub: 'Hub hold',
+  idle: 'Ready',
+};
 export function Fleet() {
   const hub = useAuth((s) => s.hubId);
   const fleet = useQuery({
@@ -185,14 +194,17 @@ export function Fleet() {
       disabled={action.isPending}
       className="h-full min-w-0 space-y-3 overflow-auto p-5 text-sm text-d-text"
     >
-      <h1 className="font-head text-xl font-bold xl:pr-64 leading-10">
-        Fleet and safety{' '}
-        <span className="rounded-lg bg-d-raised px-2.5 py-1.5 text-xs text-d-muted text-d-muted">
-          Simulated data
-        </span>
-      </h1>
-      <div className="grid items-start gap-[14px] xl:grid-cols-[minmax(0,1fr)_320px]">
-        <aside className="xl:col-start-2 xl:row-start-1">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-head text-xl font-bold leading-10">
+          Fleet and safety{' '}
+          <span className="rounded-lg bg-d-raised px-2.5 py-1.5 text-xs text-d-muted text-d-muted">
+            Simulated data
+          </span>
+        </h1>
+        <HubFilter />
+      </header>
+      <div className="grid items-start gap-4 min-[1380px]:grid-cols-[minmax(0,1fr)_304px]">
+        <aside className="max-[1379px]:order-last min-[1380px]:col-start-2 min-[1380px]:row-start-1">
           <div className="rounded-xl border border-d-line bg-d-panel p-[14px]">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-head text-base font-bold">Weather · Ahmedabad</h2>
@@ -298,7 +310,7 @@ export function Fleet() {
               All flights are autonomous. You supervise.
             </span>
           </h2>
-          <table className="w-full text-left text-[13px] [&_td]:px-3 [&_th]:px-3 [&_th]:py-2">
+          <table className="fleet-table w-full text-left text-[13px] [&_td]:px-3 [&_th]:px-3 [&_th]:py-2">
             <thead className="bg-d-raised text-xs text-d-muted">
               <tr>
                 {[
@@ -319,36 +331,54 @@ export function Fleet() {
             <tbody>
               {fleet.data?.items.map((d) => (
                 <tr className="border-t border-d-line" key={d.id}>
-                  <td className="py-3">{d.id}</td>
-                  <td>{d.hub_id}</td>
-                  <td>
+                  <td data-field="Drone" className="py-3">
+                    {d.id}
+                  </td>
+                  <td data-field="Hub">
+                    {d.hub_id.replace(/^hub_/, '').replace(/^./, (c) => c.toUpperCase())}
+                  </td>
+                  <td data-field="Status" data-state={d.status}>
                     <span className="rounded-full bg-d-raised px-2 py-1 font-semibold">
-                      {d.status}
+                      {flightLabels[d.status] ??
+                        d.status.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())}
                     </span>
                   </td>
-                  <td>
+                  <td data-field="Battery">
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 w-10 rounded-full bg-d-raised">
                         <div
-                          className="h-full rounded-full bg-d-delivered"
+                          className={
+                            'h-full rounded-full ' +
+                            ((d.battery_pct ?? 0) < 25
+                              ? 'bg-d-hold'
+                              : (d.battery_pct ?? 0) < 50
+                                ? 'bg-d-packing'
+                                : 'bg-d-delivered')
+                          }
                           style={{ width: (d.battery_pct ?? 0) + '%' }}
                         />
                       </div>
                       {d.battery_pct ?? '—'}%
                     </div>
                   </td>
-                  <td>{d.health}</td>
-                  <td>{d.flights_today}</td>
-                  <td>
+                  <td
+                    data-field="Health"
+                    className={d.health === 'ok' ? 'text-d-delivered' : 'text-d-packing'}
+                  >
+                    {d.health === 'ok' ? 'Healthy' : (d.health ?? 'Unknown').replaceAll('_', ' ')}
+                  </td>
+                  <td data-field="Flights today">{d.flights_today}</td>
+                  <td data-field="Maintenance">
                     {d.next_maintenance_due_at
                       ? new Date(d.next_maintenance_due_at).toLocaleDateString()
                       : '—'}
                   </td>
-                  <td>{d.current_order_id}</td>
-                  <td>
+                  <td data-field="Order">{d.current_order_id ?? '—'}</td>
+                  <td data-field="Command">
                     {d.current_flight_id && (
                       <select
-                        className={button}
+                        aria-label={`Command for ${d.id}`}
+                        className="fleet-command"
                         value=""
                         onChange={(e) => {
                           const command = e.target.value;
@@ -359,7 +389,7 @@ export function Fleet() {
                           }
                         }}
                       >
-                        <option value="">Choose</option>
+                        <option value="">Actions</option>
                         {['pause', 'resume', 'return_to_hub', 'emergency_land'].map((op) => (
                           <option key={op} value={op}>
                             {op.replaceAll('_', ' ')}

@@ -1,3 +1,4 @@
+import { HubFilter } from '../components/Layout';
 import { Link, useLocation } from 'react-router-dom';
 import { KpiBar } from '../components/KpiBar';
 import { getOpsOrders } from '../lib/ops';
@@ -76,14 +77,13 @@ export function Stock() {
     q.data?.top10 ?? [...items].sort((a, b) => b.forecast_7d - a.forecast_7d).slice(0, 10);
   return (
     <section className="space-y-4 p-5 text-sm">
-      <header className="flex items-center gap-4 xl:pr-64">
+      <header className="flex items-center gap-3 flex-wrap">
         <h1 className="font-head text-xl font-bold">Stock forecast</h1>
-        <span className="text-d-muted">Simulated data · {hub ?? 'All hubs'}</span>
-        <button
-          className={button + ' ml-auto'}
-          disabled={!rows.length}
-          onClick={() => download(rows)}
-        >
+        <span className="text-d-muted">Simulated data</span>
+        <div className="ml-auto">
+          <HubFilter />
+        </div>
+        <button className={button} disabled={!rows.length} onClick={() => download(rows)}>
           Export CSV
         </button>
       </header>
@@ -93,7 +93,7 @@ export function Stock() {
         <p role="alert">{q.error.message}</p>
       ) : (
         <>
-          <div className="grid grid-cols-4 gap-3 min-h-[88px]">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 min-h-[88px]">
             {[
               [
                 'Error (WAPE)',
@@ -122,8 +122,8 @@ export function Stock() {
               </div>
             ))}
           </div>
-          <div className="grid items-start gap-4 xl:grid-cols-[1fr_300px]">
-            <div className={panel}>
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <div className={panel + ' stock-items min-w-0 overflow-auto'}>
               <div className="flex gap-2 items-center mb-3 flex-wrap">
                 <h2 className="font-head font-bold text-base mr-2">Items</h2>
                 {['', 'stockout_risk', 'low', 'ok'].map((r, i) => (
@@ -160,13 +160,14 @@ export function Stock() {
                       key={(i.hub_id ?? '') + i.product_id}
                       className="h-[46px] border-b border-d-line"
                     >
-                      <td>{i.name}</td>
-                      <td className="text-d-muted">
+                      <td data-field="Product">{i.name}</td>
+                      <td data-field="Hub" className="text-d-muted">
                         {HUBS.find((h) => h.value === (i.hub_id ?? hub))?.label ?? hub}
                       </td>
-                      <td>{i.on_hand}</td>
-                      <td>{i.forecast_7d}</td>
+                      <td data-field="Available">{i.on_hand}</td>
+                      <td data-field="Next 7 days">{i.forecast_7d}</td>
                       <td
+                        data-field="Days of cover"
                         className={
                           i.risk === 'stockout_risk' ? 'text-d-hold font-semibold' : 'font-semibold'
                         }
@@ -175,6 +176,7 @@ export function Stock() {
                       </td>
 
                       <td
+                        data-field="Risk"
                         className={
                           i.risk === 'ok'
                             ? 'text-d-delivered'
@@ -200,7 +202,7 @@ export function Stock() {
                               : 'Low'}
                         </span>
                       </td>
-                      <td>{i.suggested_restock}</td>
+                      <td data-field="Restock">{i.suggested_restock}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -312,8 +314,11 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
   });
   return (
     <section className="flex h-full ops-map min-w-[760px] flex-col text-sm">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-[14px] border-b border-d-line">
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-[14px] border-b border-d-line">
         <KpiBar riders={list.data?.items.length} />
+        <div className="ml-auto">
+          <HubFilter />
+        </div>
         <button
           disabled={!modes.data}
           onClick={() => setConfirm(!modes.data?.drones_enabled)}
@@ -344,7 +349,15 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
                           {o.id}
                         </strong>
                         <small className={o.hold_reason ? 'text-d-packing' : 'text-d-flight'}>
-                          {o.hold_reason ? 'Hold' : o.drone_id || o.mode === 'drone' ? '◆ Drone' : o.mode === 'bike' ? '● Bike' : o.mode === 'walk' ? '■ Walk' : ''}
+                          {o.hold_reason
+                            ? 'Hold'
+                            : o.drone_id || o.mode === 'drone'
+                              ? '◆ Drone'
+                              : o.mode === 'bike'
+                                ? '● Bike'
+                                : o.mode === 'walk'
+                                  ? '■ Walk'
+                                  : ''}
                         </small>
                       </div>
                       <p className="mt-1 text-d-muted text-[13px] truncate first-letter:uppercase">

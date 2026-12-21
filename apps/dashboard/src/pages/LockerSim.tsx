@@ -55,13 +55,13 @@ export function LockerSim() {
   }
 
   return (
-    <div className="flex h-full bg-d-bg text-d-text">
+    <div className="night flex h-full bg-d-bg text-d-text">
       <Sidebar />
       <main className="flex-1 overflow-auto">
-        <header className="flex h-[68px] items-center gap-4 border-b border-d-line px-5">
+        <header className="flex flex-wrap min-h-[68px] items-center gap-4 border-b border-d-line px-5">
           <h1 className="font-head text-xl font-bold">Locker simulator</h1>
           <span className="rounded-lg bg-d-packingBg px-3 py-2 text-xs font-bold text-d-packing">
-            Demo only · /demo/locker
+            Demo only
           </span>
         </header>
         <div className="grid gap-6 px-5 py-6 lg:grid-cols-[520px_minmax(0,620px)]">

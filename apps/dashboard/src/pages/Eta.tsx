@@ -1,3 +1,4 @@
+import { HubFilter } from '../components/Layout';
 import { motion } from 'motion/react';
 import { useReducedMotion } from '../motion';
 import { CountUp } from '../motion/CountUp';
@@ -36,7 +37,7 @@ export function Eta() {
   const y = (v: number) => 292 - (v / max) * 245;
   return (
     <main className="h-full space-y-3 overflow-auto px-5 py-[18px] text-d-text">
-      <div className="flex flex-wrap items-center justify-between gap-2 xl:pr-64">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-head text-xl font-bold">
           Delivery time accuracy{' '}
           <span className="rounded-lg bg-d-raised px-2.5 py-1.5 text-xs text-d-muted">
@@ -44,6 +45,7 @@ export function Eta() {
           </span>
         </h1>
         <div className="flex flex-wrap items-center gap-2 text-sm">
+          <HubFilter />
           <label>
             From{' '}
             <input
@@ -187,7 +189,9 @@ export function Eta() {
               </svg>
               <div className="flex justify-between text-xs text-d-muted">
                 <span>{days[0]?.date}</span>
-                <span>Peak {Math.max(...days.map((d) => d.mae_min))} min</span>
+                <span>
+                  Peak {days.length ? Math.max(...days.map((d) => d.mae_min)).toFixed(2) : '—'} min
+                </span>
                 <span>{days.at(-1)?.date}</span>
               </div>
             </section>
