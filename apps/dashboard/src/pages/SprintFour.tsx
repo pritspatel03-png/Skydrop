@@ -22,7 +22,7 @@ type Item = {
   risk: string;
 };
 type StockData = {
-  top10?: Pick<Item, 'name' | 'forecast_7d' | 'product_id'>[];
+  top10?: Pick<Item, 'hub_id' | 'name' | 'forecast_7d' | 'product_id'>[];
   items: Item[];
   metrics: { wape: number; baseline_wape: number };
 };
@@ -344,7 +344,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
                           {o.id}
                         </strong>
                         <small className={o.hold_reason ? 'text-d-packing' : 'text-d-flight'}>
-                          {o.hold_reason ? 'Hold' : o.drone_id ? '◆ Drone' : ''}
+                          {o.hold_reason ? 'Hold' : o.drone_id || o.mode === 'drone' ? '◆ Drone' : o.mode === 'bike' ? '● Bike' : o.mode === 'walk' ? '■ Walk' : ''}
                         </small>
                       </div>
                       <p className="mt-1 text-d-muted text-[13px] truncate first-letter:uppercase">

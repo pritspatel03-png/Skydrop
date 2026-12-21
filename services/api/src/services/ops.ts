@@ -76,7 +76,7 @@ export async function opsOrders(opts: {
   const where = Prisma.join(conds, ' AND ');
 
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
-    SELECT o.id, o."createdAt" AS created_at, o.status, o.priority, o."hubId" AS hub_id,
+    SELECT o.id, o."createdAt" AS created_at, o.status, o.mode, o.priority, o."hubId" AS hub_id,
            h.name AS hub_name, dp.name AS drop_point_name, o."totalWeightG" AS total_weight_g,
            o."holdReason" AS hold_reason,
            f."droneId" AS drone_id,
@@ -103,7 +103,7 @@ export async function opsOrders(opts: {
     items: page.map((r) => ({
       id: r.id, created_at: r.created_at, status: r.status, priority: r.priority, hub_id: r.hub_id,
       hub_name: r.hub_name, drop_point_name: r.drop_point_name, total_weight_g: r.total_weight_g,
-      drone_id: r.drone_id ?? null, eta_at: r.eta_at ?? null, age_min: Math.round(Number(r.age_min)), hold_reason: r.hold_reason,
+      mode: r.mode, drone_id: r.drone_id ?? null, eta_at: r.eta_at ?? null, age_min: Math.round(Number(r.age_min)), hold_reason: r.hold_reason,
     })),
     next_cursor: hasMore ? (page[page.length - 1].id as string) : null,
     counts_by_status,

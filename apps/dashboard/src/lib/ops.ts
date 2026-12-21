@@ -34,6 +34,7 @@ export interface OpsOrder {
   hub_name: string;
   drop_point_name: string;
   total_weight_g: number;
+  mode?: string | null;
   drone_id: string | null;
   eta_at: string | null;
   age_min: number;
