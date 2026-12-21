@@ -1,5 +1,5 @@
+import { canFinish } from './droneChoice.js';
 import { prisma } from '../lib/prisma.js';
-import { config } from '../lib/config.js';
 import { AppError } from '../lib/errors.js';
 import { simClient } from '../lib/simClient.js';
 import { publish } from '../lib/events.js';
@@ -49,12 +49,15 @@ export async function controlOrder(
             status: 'idle',
             health: 'ok',
             maxPayloadG: { gte: order.totalWeightG },
-            batteryPct: { gte: config.DISPATCH_MIN_BATTERY },
             rangeKm: { gte: Number(flight.distanceKm) * 2 },
           },
           data: { status: 'assigned' },
         });
-        if (!claimed.count) throw new AppError(409, 'DRONE_NOT_AVAILABLE', 'Drone unavailable');
+        const next = claimed.count ? await tx.drone.findUniqueOrThrow({ where: { id: droneId } }) : null;
+        // Throwing rolls the claim back.
+        if (!next || !(await canFinish(order, next, order.totalWeightG, tx))) {
+          throw new AppError(409, 'DRONE_NOT_AVAILABLE', 'Drone unavailable');
+        }
         await tx.flight.update({ where: { id: flight.id, status: 'planned' }, data: { droneId } });
         await tx.drone.updateMany({
           where: { id: flight.droneId, status: 'assigned' },

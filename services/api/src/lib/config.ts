@@ -26,7 +26,6 @@ const schema = z.object({
   DISPATCH_ACCEPT_S: z.coerce.number().default(20),
   DISPATCH_PACK_S: z.coerce.number().default(60),
   DISPATCH_LOAD_S: z.coerce.number().default(30),
-  DISPATCH_MIN_BATTERY: z.coerce.number().default(60),
   // Secret for signing handoff QR payloads (falls back to JWT_SECRET).
   HANDOFF_SECRET: z.string().default(''),
   // Error tracking (S2-DO-01). Disabled when SENTRY_DSN is empty.

@@ -1,4 +1,5 @@
 import { canFly, modes } from './opsDashboard.js';
+import { chargeIdleDrones, chooseDrone } from './droneChoice.js';
 import { startGround } from './ground.js';
 import { logger } from '../lib/logger.js';
 import { Prisma } from '@prisma/client';
@@ -79,7 +80,11 @@ interface PointRow { lat: number; lng: number }
 
 async function assignAndFly(orderId: string): Promise<void> {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
-  if (!order || order.status !== 'ready') return;
+  if (!order || order.status !== 'ready') {
+    const stale = queue.indexOf(orderId);
+    if (stale >= 0) queue.splice(stale, 1);
+    return;
+  }
 
   if (order.paymentStatus !== 'paid') return;
   if (order.mode === 'bike' || order.mode === 'walk') return startGround(orderId);
@@ -106,23 +111,17 @@ async function assignAndFly(orderId: string): Promise<void> {
     if (!(await canFly(tx))) return false;
     const ready = await tx.$queryRaw<unknown[]>`SELECT id FROM orders WHERE id=${orderId} AND status='ready' FOR UPDATE`;
     if (!ready.length || await tx.flight.findFirst({ where: { orderId, status: { in: ['planned','in_progress'] } } })) return false;
-    const drones = await tx.$queryRawUnsafe<{ id: string }[]>(
-      `SELECT id FROM drones WHERE "hubId"=$1 AND status='idle' AND "batteryPct" >= $2 AND health='ok' AND "maxPayloadG">=$3
-       ORDER BY "batteryPct" DESC LIMIT 1 FOR UPDATE SKIP LOCKED`,
-      order.hubId, config.DISPATCH_MIN_BATTERY, order.totalWeightG,
-    );
-    if (!drones.length) return null;
-    const droneId = drones[0].id;
+    const choice = await chooseDrone(order.hubId, order.dropPointId, order.totalWeightG, tx, true);
+    if (!choice.drone) return null;
+    const droneId = choice.drone.id;
+    const battery = choice.drone;
 
     const [hub] = await tx.$queryRawUnsafe<PointRow[]>(
       `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM hubs WHERE id=$1`, order.hubId);
     const [drop] = await tx.$queryRawUnsafe<PointRow[]>(
       `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM drop_points WHERE id=$1`, order.dropPointId);
-    const [dist] = await tx.$queryRawUnsafe<{ m: number }[]>(
-      `SELECT ST_Distance(h.location, d.location) AS m FROM hubs h, drop_points d WHERE h.id=$1 AND d.id=$2`,
-      order.hubId, order.dropPointId);
-    const distanceKm = Number(dist?.m ?? 0) / 1000;
-    const plannedS = Math.round((Number(dist?.m ?? 0) / 15) + 19 + 30); // cruise + takeoff + lowering
+    const distanceKm = choice.distanceM / 1000;
+    const plannedS = Math.round(choice.distanceM / 15 + 19 + 30); // cruise + takeoff + lowering
 
     await tx.$executeRawUnsafe(
       `INSERT INTO flights (id,"orderId","droneId",route,"returnRoute","distanceKm","plannedDurationS","cruiseAltM",status,phase,"startedAt","createdAt")
@@ -138,7 +137,7 @@ async function assignAndFly(orderId: string): Promise<void> {
 
     await tx.order.update({ where: { id: orderId }, data: { status: 'in_flight', loadedAt: new Date() } });
     await tx.orderEvent.create({ data: { orderId, status: 'in_flight', actorType: 'system' } });
-    return { droneId, hub, drop };
+    return { droneId, hub, drop, battery };
   });
 
   if (assigned === false) return;
@@ -152,7 +151,7 @@ async function assignAndFly(orderId: string): Promise<void> {
       else queue.push(orderId);
     }
     await prisma.orderEvent.create({
-      data: { orderId, status: 'ready', actorType: 'system', note: 'queued: no drone available' },
+      data: { orderId, status: 'ready', actorType: 'system', note: 'queued: NO_DRONE_WITH_ENOUGH_BATTERY' },
     });
     return;
   }
@@ -166,6 +165,7 @@ async function assignAndFly(orderId: string): Promise<void> {
     return_waypoints: [{ lat: assigned.hub.lat, lng: assigned.hub.lng, alt_m: 55 }],
     cruise_speed_mps: 15,
     lower_seconds: 30,
+    ...flightPower(assigned.battery, order.totalWeightG),
   });
 }
 
@@ -177,27 +177,20 @@ export async function assignDroneAtAccept(
   orderId: string,
   hubId: string,
   dropPointId: string,
+  payloadG: number,
 ): Promise<{ id: string; name: string; battery_pct: number } | null> {
   const flightId = newId('flt');
   return prisma.$transaction(async (tx) => {
     if (!(await canFly(tx))) return null;
-    const drones = await tx.$queryRawUnsafe<{ id: string; name: string; batteryPct: number }[]>(
-      `SELECT id, name, "batteryPct" FROM drones
-       WHERE "hubId"=$1 AND status='idle' AND "batteryPct" >= $2 AND health='ok'
-       ORDER BY "batteryPct" DESC LIMIT 1 FOR UPDATE SKIP LOCKED`,
-      hubId, config.DISPATCH_MIN_BATTERY,
-    );
-    if (!drones.length) return null;
-    const drone = drones[0];
+    const choice = await chooseDrone(hubId, dropPointId, payloadG, tx, true);
+    if (!choice.drone) return null;
+    const drone = choice.drone;
     const [hub] = await tx.$queryRawUnsafe<PointRow[]>(
       `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM hubs WHERE id=$1`, hubId);
     const [drop] = await tx.$queryRawUnsafe<PointRow[]>(
       `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM drop_points WHERE id=$1`, dropPointId);
-    const [dist] = await tx.$queryRawUnsafe<{ m: number }[]>(
-      `SELECT ST_Distance(h.location, d.location) AS m FROM hubs h, drop_points d WHERE h.id=$1 AND d.id=$2`,
-      hubId, dropPointId);
-    const distanceKm = Number(dist?.m ?? 0) / 1000;
-    const plannedS = Math.round((Number(dist?.m ?? 0) / 15) + 19 + 30);
+    const distanceKm = choice.distanceM / 1000;
+    const plannedS = Math.round(choice.distanceM / 15 + 19 + 30);
     await tx.$executeRawUnsafe(
       `INSERT INTO flights (id,"orderId","droneId",route,"returnRoute","distanceKm","plannedDurationS","cruiseAltM",status,phase,"createdAt")
        VALUES ($1,$2,$3, ST_GeogFromText($4), ST_GeogFromText($5), $6, $7, 55, 'planned','assigned', now())`,
@@ -207,7 +200,7 @@ export async function assignDroneAtAccept(
       distanceKm, plannedS,
     );
     await tx.$executeRawUnsafe(`UPDATE drones SET status='assigned', "updatedAt"=now() WHERE id=$1`, drone.id);
-    return { id: drone.id, name: drone.name, battery_pct: Number(drone.batteryPct) };
+    return { id: drone.id, name: drone.name, battery_pct: drone.batteryPct };
   });
 }
 
@@ -246,7 +239,9 @@ export async function launchAssignedFlight(orderId: string, droneId: string) {
     await tx.$executeRawUnsafe(
       `UPDATE drones SET status='in_flight_out', "flightsCount"="flightsCount"+1, "updatedAt"=now() WHERE id=$1`, droneId);
     await tx.order.update({ where: { id: orderId }, data: { status: 'in_flight', loadedAt: new Date() } });
-    return { flightId: f.id, plannedS: f.plannedDurationS, hub, drop };
+    const d = await tx.drone.findUniqueOrThrow({ where: { id: droneId } });
+    const battery = { batteryPct: Number(d.batteryPct), batteryWh: Number(d.batteryWh ?? 300), rangeKm: Number(d.rangeKm) };
+    return { battery, flightId: f.id, plannedS: f.plannedDurationS, hub, drop };
   });
   if (!launched) return null;
 
@@ -258,6 +253,7 @@ export async function launchAssignedFlight(orderId: string, droneId: string) {
     return_waypoints: [{ lat: launched.hub.lat, lng: launched.hub.lng, alt_m: 55 }],
     cruise_speed_mps: 15,
     lower_seconds: 30,
+    ...flightPower(launched.battery, order.totalWeightG),
   });
   await publish(`order:${orderId}`, { type: 'order_status', order_id: orderId, status: 'in_flight', at: new Date().toISOString() });
   const etaAt = new Date(Date.now() + (launched.plannedS ?? 0) * 1000).toISOString();
@@ -271,9 +267,12 @@ export async function launchAssignedFlight(orderId: string, droneId: string) {
 // Called when a drone becomes idle again (from telemetry ingest): start the
 // next queued order, priority first (FIFO within a priority class).
 export async function pumpQueue(): Promise<void> {
-  if (!queue.length) return;
-  const next = queue.shift()!;
-  await assignAndFly(next);
+  for (const orderId of [...queue]) await assignAndFly(orderId);
+}
+
+// What the simulator needs to model this flight's battery.
+function flightPower(d: { batteryPct: number; batteryWh: number; rangeKm: number }, payloadG: number) {
+  return { battery_pct: d.batteryPct, battery_wh: d.batteryWh, range_km: d.rangeKm, payload_kg: payloadG / 1000 };
 }
 
 export function queueDepth(): number {
@@ -306,8 +305,14 @@ export async function recoverDispatch() {
 }
 
 export function startRecovery() {
+  let last = Date.now();
   const sweep = async () => {
-    try { await recoverDispatch(); }
+    try {
+      await chargeIdleDrones((Date.now() - last) / 1000);
+      last = Date.now();
+      await pumpQueue();
+      await recoverDispatch();
+    }
     catch (err) { logger.error({ err }, 'Dispatch sweep failed'); }
     finally { setTimeout(sweep, 30000).unref(); }
   };

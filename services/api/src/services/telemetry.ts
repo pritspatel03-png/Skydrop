@@ -124,12 +124,17 @@ export async function handleTelemetry(msg: TelemetryMsg): Promise<void> {
     await prisma.$executeRawUnsafe(`UPDATE drones SET status='autonomous_returning', "updatedAt"=now() WHERE id=$1`, msg.drone_id);
   } else if ((msg.phase === 'landed' || msg.phase === 'charging') && !m.completed) {
     m.completed = true;
-    await prisma.flight.update({ where: { id: msg.flight_id }, data: { status: 'completed', phase: msg.phase, endedAt: new Date() } });
-    await prisma.$executeRawUnsafe(`UPDATE drones SET status='idle', "updatedAt"=now() WHERE id=$1`, msg.drone_id);
-    await publishDroneReturned(m.hubId, msg.drone_id);
-    meta.delete(msg.flight_id);
-    await pumpQueue();
+    // A charging drone keeps reporting its old flight: finish it only once.
+    const done = await prisma.flight.updateMany({ where: { id: msg.flight_id, status: { not: 'completed' } },
+      data: { status: 'completed', phase: msg.phase, endedAt: new Date() } });
+    if (done.count) {
+      await prisma.$executeRawUnsafe(`UPDATE drones SET status='idle', "updatedAt"=now() WHERE id=$1`, msg.drone_id);
+      await publishDroneReturned(m.hubId, msg.drone_id);
+    }
+    await pumpQueue(); // battery rises while charging, so a waiting order may fit now
   }
+
+  if (m.completed && msg.phase === 'charging') meta.delete(msg.flight_id);
 
   // Forward live telemetry to the order, hub and fleet channels.
   const payload = {

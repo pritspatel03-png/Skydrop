@@ -60,7 +60,8 @@ class FleetManager:
     def start_flight(self, payload: dict) -> None:
         drone_id = payload["drone_id"]
         existing = self.drones.get(drone_id)
-        if existing is not None and not existing.done:
+        # A charging drone may take off again; the API checks it has enough battery.
+        if existing is not None and not existing.done and existing.phase != "charging":
             raise SimError(409, "DRONE_BUSY", f"Drone {drone_id} is already flying")
 
         start = (payload["start"]["lat"], payload["start"]["lng"])

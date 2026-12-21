@@ -85,6 +85,27 @@ export const SCENARIOS: Record<string, Scenario> = {
         `dashboard dispatch actions (S5-FE-06).`);
     },
   },
+  'battery-wait': {
+    id: 'battery-wait',
+    title: 'Order waits for a charging drone, then takes off on its own',
+    steps: [
+      'Sets Navrangpura drones to 5% and 21% battery (simulated)',
+      'Place a drone order from a Navrangpura drop point and accept it',
+      'It waits with NO_DRONE_WITH_ENOUGH_BATTERY; the ETA includes the wait',
+      'Drone 2 charges at about 1.8% a minute, then the order flies by itself',
+    ],
+    run: async () => {
+      // Needs DATABASE_URL, like the seed script.
+      const { PrismaClient } = await import('@prisma/client');
+      const db = new PrismaClient();
+      const n = await db.$executeRawUnsafe(
+        `UPDATE drones SET "batteryPct" = CASE id WHEN 'drn_002' THEN 21 ELSE 5 END,
+           "lastSeenAt" = NULL, "updatedAt" = now()
+         WHERE "hubId" = 'hub_navrangpura' AND status = 'idle'`);
+      await db.$disconnect();
+      console.log(`${n} Navrangpura drones set to low battery. Now place and accept an order.`);
+    },
+  },
 };
 
 async function main(): Promise<void> {

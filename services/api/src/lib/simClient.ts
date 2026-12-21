@@ -14,6 +14,7 @@ export interface FlightRequest {
   range_km?: number;
   battery_pct?: number;
   payload_kg?: number;
+  battery_wh?: number;
 }
 
 async function simFetch<T>(path: string, init: RequestInit = {}): Promise<T> {

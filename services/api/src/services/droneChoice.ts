@@ -1,0 +1,79 @@
+// S7-BE-01: which drone can finish this trip now, and if none, when one can.
+import { Prisma } from '@prisma/client';
+import { prisma } from '../lib/prisma.js';
+import { CHARGE_PCT_PER_S, requiredBatteryPct, secondsToCharge } from '../lib/energy.js';
+
+export interface DroneRow {
+  id: string;
+  name: string;
+  status: string;
+  batteryPct: number;
+  batteryWh: number;
+  speedMps: number;
+  rangeKm: number;
+}
+
+export interface Choice {
+  drone: DroneRow | null; // ready now
+  waitS: number | null; // seconds until an idle drone has charged enough; null = none will
+  distanceM: number;
+}
+
+export async function chooseDrone(
+  hubId: string,
+  dropPointId: string,
+  payloadG: number,
+  db: Prisma.TransactionClient = prisma,
+  lock = false,
+): Promise<Choice> {
+  const [dist] = await db.$queryRaw<{ m: number }[]>`
+    SELECT ST_Distance(h.location, d.location) AS m FROM hubs h, drop_points d
+    WHERE h.id = ${hubId} AND d.id = ${dropPointId}`;
+  const distanceM = Number(dist?.m ?? 0);
+  const weather = await db.weatherObservation.findFirst({ orderBy: { observedAt: 'desc' } });
+  const rows = await db.$queryRaw<DroneRow[]>`
+    SELECT id, name, status::text AS status, "batteryPct"::float8 AS "batteryPct",
+      COALESCE("batteryWh", 300)::float8 AS "batteryWh", "cruiseSpeedMps"::float8 AS "speedMps",
+      "rangeKm"::float8 AS "rangeKm"
+    FROM drones WHERE "hubId" = ${hubId} AND status = 'idle' AND health = 'ok' AND "maxPayloadG" >= ${payloadG}
+    ORDER BY "batteryPct" DESC ${lock ? Prisma.sql`FOR UPDATE SKIP LOCKED` : Prisma.empty}`;
+
+  let waitS: number | null = null;
+  for (const drone of rows) {
+    if (drone.rangeKm * 1000 < 2 * distanceM) continue;
+    const needed = requiredBatteryPct({
+      oneWayM: distanceM, payloadG, windMps: Number(weather?.windMps ?? 0),
+      batteryWh: drone.batteryWh, speedMps: drone.speedMps,
+    });
+    if (drone.batteryPct >= needed) return { drone, waitS: 0, distanceM };
+    if (needed > 100) continue;
+    const wait = secondsToCharge(drone.batteryPct, needed);
+    waitS = waitS === null ? wait : Math.min(waitS, wait);
+  }
+  return { drone: null, waitS, distanceM };
+}
+
+/** Can this particular drone finish this order's trip now? */
+export async function canFinish(
+  order: { hubId: string; dropPointId: string },
+  drone: { batteryPct: unknown; batteryWh?: unknown; cruiseSpeedMps?: unknown },
+  payloadG: number,
+  db: Prisma.TransactionClient = prisma,
+): Promise<boolean> {
+  const [dist] = await db.$queryRaw<{ m: number }[]>`
+    SELECT ST_Distance(h.location, d.location) AS m FROM hubs h, drop_points d
+    WHERE h.id = ${order.hubId} AND d.id = ${order.dropPointId}`;
+  const weather = await db.weatherObservation.findFirst({ orderBy: { observedAt: 'desc' } });
+  return Number(drone.batteryPct) >= requiredBatteryPct({
+    oneWayM: Number(dist?.m ?? 0), payloadG, windMps: Number(weather?.windMps ?? 0),
+    batteryWh: Number(drone.batteryWh ?? 300), speedMps: Number(drone.cruiseSpeedMps ?? 15),
+  });
+}
+
+/** The simulator only reports drones it has flown; charge the other idle ones here. */
+export async function chargeIdleDrones(elapsedS: number): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE drones SET "batteryPct" = LEAST(100, "batteryPct" + ${elapsedS * CHARGE_PCT_PER_S}), "updatedAt" = now()
+    WHERE status = 'idle' AND "batteryPct" < 100
+      AND ("lastSeenAt" IS NULL OR "lastSeenAt" < now() - interval '15 seconds')`;
+}

@@ -7,7 +7,7 @@ import { AppError } from '../lib/errors.js';
 import type { AuthUser } from '../middleware/auth.js';
 import { assertOrderAccess } from '../middleware/rbac.js';
 import type { Lang } from '../lib/lang.js';
-import { config } from '../lib/config.js';
+import { canFinish, chooseDrone } from './droneChoice.js';
 import { assignDroneAtAccept, releaseAssignedDrone, launchAssignedFlight } from './dispatch.js';
 import { publishHubOrder } from './hubEvents.js';
 
@@ -95,7 +95,7 @@ export async function acceptHubOrder(user: AuthUser, orderId: string) {
   const order = await loadHubOrder(user, orderId);
   if (order.status !== 'paid') throw new AppError(409, 'INVALID_STATUS', 'Only paid orders can be accepted');
 
-  const drone = order.mode && order.mode !== 'drone' ? null : await assignDroneAtAccept(order.id, order.hubId, order.dropPointId);
+  const drone = order.mode && order.mode !== 'drone' ? null : await assignDroneAtAccept(order.id, order.hubId, order.dropPointId, order.totalWeightG);
   await prisma.$transaction(async (tx) => {
     await tx.order.update({ where: { id: order.id }, data: { status: 'accepted', acceptedAt: new Date() } });
     await tx.orderEvent.create({
@@ -105,9 +105,12 @@ export async function acceptHubOrder(user: AuthUser, orderId: string) {
   });
   await publish('order:' + orderId,{ type: 'order_status', status: 'accepted', order_id: orderId });
   if (drone) await publishHubOrder('drone_assigned', order.id, { assigned_drone: drone });
+  const ground = Boolean(order.mode && order.mode !== 'drone');
+  const waitS = drone || ground ? null : (await chooseDrone(order.hubId, order.dropPointId, order.totalWeightG)).waitS;
   return {
     id: order.id,
     status: 'accepted',
+    next_drone_eta_at: waitS === null ? null : new Date(Date.now() + waitS * 1000).toISOString(),
     assigned_drone: drone,
     queue_reason: drone || (order.mode && order.mode !== 'drone') ? null : 'NO_DRONE_WITH_ENOUGH_BATTERY',
   };
@@ -233,13 +236,15 @@ export async function loadedHubOrder(user: AuthUser, orderId: string, droneId: s
   const [assigned] = await prisma.$queryRawUnsafe<{ droneId: string }[]>(
     `SELECT "droneId" FROM flights WHERE "orderId"=$1 AND status='planned' ORDER BY "createdAt" DESC LIMIT 1`, order.id);
   const weight = await expectedWeightG(order.id);
+  // Re-check the trip with the packed weight and current wind.
+  const enough = drone ? await canFinish(order, drone, weight) : false;
   const ready =
     drone &&
     assigned?.droneId === droneId &&
     drone.hubId === order.hubId &&
     ['idle', 'assigned'].includes(drone.status) &&
     drone.health === 'ok' &&
-    Number(drone.batteryPct) >= config.DISPATCH_MIN_BATTERY &&
+    enough &&
     drone.maxPayloadG >= weight;
   if (!ready) {
     throw new AppError(409, 'DRONE_NOT_READY', 'Drone is not ready for this order', {
@@ -249,7 +254,7 @@ export async function loadedHubOrder(user: AuthUser, orderId: string, droneId: s
         : drone.hubId !== order.hubId ? 'not_at_hub'
         : !['idle', 'assigned'].includes(drone.status) ? 'busy'
         : drone.health !== 'ok' ? 'health'
-        : Number(drone.batteryPct) < config.DISPATCH_MIN_BATTERY ? 'low_battery'
+        : !enough ? 'low_battery'
         : 'payload',
     });
   }

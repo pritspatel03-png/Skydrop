@@ -1,3 +1,4 @@
+import { chooseDrone } from './droneChoice.js';
 import { modes } from './opsDashboard.js';
 import { mlFetch } from '../lib/mlClient.js';
 import { config } from '../lib/config.js';
@@ -201,8 +202,8 @@ export async function estimateEta(hubId: string, dropPointId: string, itemsCount
     }
   } catch { /* Keep the local bike estimate when ML is offline. */ }
   const now = new Date();
-  const [aircraft, riders, restrictions, settings] = await Promise.all([
-    prisma.drone.count({ where: { hubId, status: 'idle', health: 'ok', maxPayloadG: { gte: weight }, batteryPct: { gte: config.DISPATCH_MIN_BATTERY } } }),
+  const [flight, riders, restrictions, settings] = await Promise.all([
+    chooseDrone(hubId, dropPointId, weight),
     prisma.rider.findMany({ where: { hubId, status: 'idle', AND: [
       { OR: [{ shiftStart: null }, { shiftStart: { lte: now } }] },
       { OR: [{ shiftEnd: null }, { shiftEnd: { gt: now } }] },
@@ -212,12 +213,17 @@ export async function estimateEta(hubId: string, dropPointId: string, itemsCount
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }] } }),
     modes(),
   ]);
+  // A charging drone still counts: its wait is added to the drone ETA, and the
+  // faster of that and the bike is chosen.
+  const waitMin = Math.ceil((flight.waitS ?? 0) / 60);
+  const droneMin = drone + waitMin;
   const choice = chooseDelivery({
-    drone, spread, bike, bikeRange, bikeSource, distance: m, aircraft: settings.drones_enabled ? aircraft : 0,
+    drone: droneMin, spread, bike, bikeRange, bikeSource, distance: m, aircraft: settings.drones_enabled && flight.waitS !== null ? 1 : 0,
     vehicles: riders.map(r => r.vehicle), held: restrictions.length > 0,
   });
   return {
-    ...choice, drone_range_min: [drone-spread, drone+spread], drone_eta_min: drone, bike_eta_min: bike,
+    ...choice, drone_range_min: [droneMin-spread, droneMin+spread], drone_eta_min: droneMin, bike_eta_min: bike,
+    battery_wait_min: settings.drones_enabled ? waitMin : 0,
     promise_by: new Date(now.getTime() + choice.eta_range_min[1]*60000).toISOString(),
     bike_range_min: bikeRange, bike_source: bikeSource,
   };
