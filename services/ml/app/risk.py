@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import threading
 from functools import lru_cache
 from pathlib import Path
 
@@ -17,8 +18,17 @@ CODES = {"new_user": "NEW_USER", "demo_payment": "CASH_ON_DELIVERY", "pin_mismat
 MEDIUM, HIGH = 0.2, 0.4
 
 
-@lru_cache
+# Loading LightGBM from two request threads at once crashed the service.
+_LOCK = threading.Lock()
+
+
 def _models():
+    with _LOCK:
+        return _load()
+
+
+@lru_cache
+def _load():
     import lightgbm as lgb
     import numpy as np
     from sklearn.ensemble import IsolationForest

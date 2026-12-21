@@ -1,0 +1,2 @@
+# LightGBM model files break if Git rewrites their line endings.
+services/ml/app/*.txt -text

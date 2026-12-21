@@ -48,7 +48,7 @@ export function AskPanel({ close }: { close: () => void }) {
   return (
     <motion.aside
       aria-label="Ask your data"
-      className="fixed inset-y-0 right-0 z-30 w-full overflow-auto border-l border-d-line bg-d-panel p-[18px] sm:w-[500px] lg:static"
+      className="fixed inset-y-0 right-0 z-30 lg:z-20 w-full overflow-auto border-l border-d-line bg-d-panel p-[18px] sm:w-[500px] lg:relative"
       initial={reduce ? false : { x: 500 }}
       animate={{ x: 0 }}
       transition={{ type: 'spring', duration: 0.28, bounce: 0.1 }}
