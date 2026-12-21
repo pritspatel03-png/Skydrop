@@ -6,45 +6,52 @@ All data is simulated. Run on one Windows laptop, local services only (no stagin
 
 | Suite | Result |
 |---|---|
-| API (Vitest, throwaway database) | 129 passed |
+| API (Vitest, throwaway database) | 135 passed |
 | ML service (pytest) | 32 passed, 2 skipped |
 | Simulator (pytest) | 15 passed |
 | Dashboard (Vitest) | 16 passed |
-| Customer app (Jest) | 5 passed |
-| Hub app (Jest) | 1 passed |
+| Customer app (Jest) | 12 passed |
+| Hub app (Jest) | 5 passed |
 | Type-check: API, dashboard, both apps | clean |
+| Dashboard production build | succeeds (one bundle over 500 kB) |
 
-The customer and hub Jest suites contain no tests for the new screens. The new dashboard pages have no tests.
+The new dashboard pages have no component tests.
 
-## Scenarios
+## Scenarios, on the local stack with the simulator
 
-| Scenario | How checked | Result |
-|---|---|---|
-| Order phrase → cart change | live API, typed text | pass (2 × paracetamol added) |
-| Dose question → refusal | live API | pass |
-| Temporary zone → new route | live API, route check | pass (2.71 km straight → 3.02 km around) |
-| Temporary zone → flight in the air re-routed | not run | — |
-| Kite season on | live API | active; drone → bike covered by a unit test only |
-| Battery-wait | type-check only; no test for battery dispatch and `demo:scenario` not run | **not verified** |
-| Copilot write request | live API and browser | blocked (422) |
-| Risky order → confirm | live API (a low-risk order) | confirm saved; no high-risk order in the browser |
-| Expiry return, past-date batch | live API | pass |
-| Hub expiry screen, talk-to-order screen, kite and battery customer screens | type-check only | **never run on a device** |
+| Scenario | Result |
+|---|---|
+| Closed area across a flight in the air | pass: re-routed, never entered it, arrived |
+| Closed area over the drop point | drone turns back; the order now moves to a bike (was stuck "in flight", also on `main`) |
+| Drone at 25% with a queued order | pass: waited, showed the wait, took off once charged |
+| "My dad's BP tablets, same as last month" | repeats the last order; a prescription medicine is explained, not added. It does **not** check that the last order held a BP medicine |
+| Dose question, copilot write request | refused / blocked |
+| Kite season on, expiry return, past-date batch, risk confirm | pass |
+
+## Screens
+
+- Customer (talk, kite, battery wait) and hub expiry (tablet and phone widths): render and interaction tests in Jest.
+  **Never run on a device or emulator**, so layout, microphone, audio and animation are unchecked.
+- Dashboard: viewed in a browser. With reduce motion on, no animation over 200 ms ran on Today, Ask, Orders, Airspace or Fleet.
+- `npm run visual -- --app dashboard` against the production build: 10 pass, 4 differ by 3.5-4.5%
+  (S2x-05, S3x-10, S4x-06, S4x-07), with the same figures on `main`. The 4 Sprint 7 cases are "not built"
+  (no gallery states). Customer and hub visual cases were not run.
+  The tool does not work against the dev server: its fake-API rule also catches `src/api` files.
 
 ## Not done
 
-- `npm run visual` not run. Sprint 7 cases are merged into `tools/visual/screens.json`, but the dev galleries have no Sprint 7 states, so they report "not built".
-- Motion registry: S7-M1–M12 are left `todo`. None was checked against the preview for timing, or with reduce motion on.
-  Known gaps: no live word-by-word transcript (M1), the speaker icon is not a level-driven equaliser (M2).
-- Copilot 25-question eval: not measured (no language model on this machine). Without a model only the built-in questions work.
-- Assistant eval: rules engine only, 30/30 carts and 10/10 unsafe refused, on cases written with the code. Model path never exercised.
+- Motion registry: S7-M1-M12 are left `todo`; timings were not compared with the preview.
+  No live word-by-word transcript (M1); the speaker icon is not a level-driven equaliser (M2).
+- Copilot 25-question eval: not measured (no language model on this machine). Only the built-in questions work without one.
+- Assistant eval: rules engine only, 30/30 carts and 10/10 unsafe refused, on cases written with the code.
 - Speech: synthetic voice only; team recordings still needed.
 - Risk model: AUC 0.70 vs 0.69 for simple rules, on synthetic labels. See `ml/reports/risk.md`.
 - No pharmacist chat; "Faster by bike now?" has no switch action; no scheduled orders for after kite hours.
 - Assistant cart changes are applied on the phone (there is no server cart).
 - "Call customer" is left out of the risk panel: staff only see the last four digits.
 - Discounts are recorded and shown to staff; customer prices do not change.
-- Expiry rules follow the ticket (under 30 days = discount), so the design's "20 days → Move" example differs.
+- Expiry rules follow the ticket (under 30 days = discount), so the design's "20 days -> Move" example differs.
+- Lint: a `react-hooks/exhaustive-deps` "rule not found" error remains in two older files.
 
 ## English only and autonomy
 

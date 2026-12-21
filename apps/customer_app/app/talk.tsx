@@ -128,7 +128,7 @@ export default function Talk() {
 
   useEffect(() => {
     if (recording && meter.durationMillis >= MAX_S * 1000) void stopRecording();
-  }, [recording, meter.durationMillis]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [recording, meter.durationMillis]);
 
   const refused = [...messages].reverse().find((m) => m.from === 'bot')?.refused === true;
   const typed = () => {

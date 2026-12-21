@@ -17,3 +17,6 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
 }));
+// S7 expiry screen uses two more Reanimated transitions.
+const extra = { duration: () => extra };
+Object.assign(require('react-native-reanimated'), { FlipInEasyY: extra, SlideOutRight: extra });

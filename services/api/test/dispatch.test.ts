@@ -5,6 +5,9 @@ import { onOrderPaid, setDispatchDriver, queueDepth } from '../src/services/disp
 import { handleTelemetry, _resetTelemetryState } from '../src/services/telemetry.js';
 import { openLocker } from '../src/services/handoff.js';
 import { collectionCode } from '../src/lib/handoffCode.js';
+import { chargeIdleDrones } from '../src/services/droneChoice.js';
+import { pumpQueue } from '../src/services/dispatch.js';
+import { getOrder } from '../src/services/orderOps.js';
 import type { FlightRequest } from '../src/lib/simClient.js';
 
 const USER = 'usr_dp';
@@ -14,6 +17,7 @@ const DP = 'dp_dp';
 // Fake simulator: flies each drone straight to "arrived" (lowering) so we can
 // open the locker; landing is driven explicitly per flight in the test.
 const started: FlightRequest[] = [];
+let turnBack = false; // the next flight stays out instead of reaching the drop point
 function tele(req: FlightRequest, phase: string, at: { lat: number; lng: number }, speed: number) {
   return handleTelemetry({
     flight_id: req.flight_id, drone_id: req.drone_id, ts: new Date().toISOString(),
@@ -27,7 +31,7 @@ beforeAll(async () => {
     async startFlight(req) {
       started.push(req);
       await tele(req, 'cruise_out', req.start, 15);
-      await tele(req, 'lowering', req.waypoints[0], 0); // -> order arrived
+      if (!turnBack) await tele(req, 'lowering', req.waypoints[0], 0); // -> order arrived
     },
     async command() {},
   });
@@ -122,5 +126,32 @@ describe('S2-BE-02/03/05 dispatch -> arrived -> delivered (QA-01 spine)', () => 
     const o = await place('dp-wrong');
     await expect(openLocker(DP, { otp: '0000' })).rejects.toMatchObject({ code: 'INVALID_OTP' });
     await openLocker(DP, { otp: collectionCode(o) }); // clean up to delivered
+  });
+
+  it('S7-BE-01: keeps the order while every drone is low, shows the wait, then flies once charged', async () => {
+    await prisma.drone.updateMany({ where: { hubId: HUB }, data: { status: 'idle', batteryPct: 20, lastSeenAt: null } });
+    const id = await place('dp-battery');
+    expect((await prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe('ready');
+
+    const view = await getOrder({ id: USER, role: 'customer' } as never, id, 'en');
+    expect(view.battery_wait?.wait_min).toBeGreaterThan(0);
+    expect(Date.parse(view.battery_wait!.arrive_from)).toBeGreaterThan(Date.parse(view.battery_wait!.takeoff_at));
+
+    await chargeIdleDrones(3600);
+    await pumpQueue();
+    expect((await prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe('arrived');
+    await openLocker(DP, { otp: collectionCode(id) });
+  });
+
+  it('sends the order by bike when its drone comes back without delivering', async () => {
+    turnBack = true;
+    const id = await place('dp-turnback');
+    turnBack = false;
+    expect((await prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe('in_flight');
+    const flight = started[started.length - 1];
+    await tele(flight, 'charging', flight.start, 0);
+    const order = await prisma.order.findUniqueOrThrow({ where: { id } });
+    expect(order.mode).toBe('bike');
+    expect(order.status).not.toBe('in_flight');
   });
 });

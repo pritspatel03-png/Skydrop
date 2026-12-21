@@ -3,6 +3,7 @@ import { redis } from '../lib/redis.js';
 import { publish } from '../lib/events.js';
 import { setOrderStatus, pumpQueue } from './dispatch.js';
 import { publishDroneReturned } from './hubEvents.js';
+import { startGround } from './ground.js';
 
 export interface TelemetryMsg {
   flight_id: string;
@@ -69,6 +70,21 @@ async function loadMeta(flightId: string): Promise<FlightMeta | null> {
   return m;
 }
 
+/** Back at the hub without delivering (closed airspace, safety hold): a bike takes the parcel. */
+async function sendByBikeIfBroughtBack(m: FlightMeta, msg: TelemetryMsg) {
+  if (m.arrived) return;
+  const point = `SRID=4326;POINT(${msg.lng} ${msg.lat})`;
+  // Landed anywhere else, the parcel is not at the hub for a rider to collect.
+  const atHub = await prisma.$queryRaw<unknown[]>`
+    SELECT 1 FROM hubs WHERE id = ${m.hubId} AND ST_DWithin(location, ST_GeogFromText(${point}), 100)`;
+  if (!atHub.length) return;
+  const moved = await prisma.order.updateMany({ where: { id: m.orderId, status: 'in_flight' }, data: { status: 'ready', mode: 'bike' } });
+  if (!moved.count) return;
+  await prisma.orderEvent.create({ data: { orderId: m.orderId, status: 'ready', actorType: 'system', note: 'drone came back: sent by bike' } });
+  await publish('order:' + m.orderId, { type: 'order_status', order_id: m.orderId, status: 'ready', at: new Date().toISOString() });
+  await startGround(m.orderId);
+}
+
 export async function handleTelemetry(msg: TelemetryMsg): Promise<void> {
   const m = await loadMeta(msg.flight_id);
   if (!m) return;
@@ -130,6 +146,7 @@ export async function handleTelemetry(msg: TelemetryMsg): Promise<void> {
     if (done.count) {
       await prisma.$executeRawUnsafe(`UPDATE drones SET status='idle', "updatedAt"=now() WHERE id=$1`, msg.drone_id);
       await publishDroneReturned(m.hubId, msg.drone_id);
+      await sendByBikeIfBroughtBack(m, msg);
     }
     await pumpQueue(); // battery rises while charging, so a waiting order may fit now
   }

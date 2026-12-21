@@ -34,6 +34,9 @@ export async function opsFixture(page: Page, id: string) {
         json: { slot: 'B3', order_id: 'SD-2417' },
         headers: { 'access-control-allow-origin': '*' },
       });
+    // The dashboard refreshes its session before asking who the user is.
+    if (route.request().url().endsWith('/auth/refresh'))
+      return route.fulfill({ json: { access_token: 'visual', refresh_token: 'visual' }, headers: { 'access-control-allow-origin': '*' } });
     if (route.request().method() !== 'GET') return route.abort();
     const url = new URL(route.request().url()).pathname;
     if (id === 'S3x-11' && url.includes('/insights/'))

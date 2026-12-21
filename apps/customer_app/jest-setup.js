@@ -17,3 +17,8 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
 }));
+// S7 screens use a few more of Reanimated's helpers.
+Object.assign(require('react-native-reanimated'), {
+  withRepeat: value => value, withDelay: (_ms, value) => value, withSequence: (...values) => values.at(-1),
+  Keyframe: class { duration() { return this; } },
+});
