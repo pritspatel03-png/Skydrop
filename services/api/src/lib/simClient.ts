@@ -55,14 +55,18 @@ export interface SimDriver {
   startFlight(req: FlightRequest): Promise<void>;
   command(droneId: string, action: string): Promise<void>;
   setWeather?(gustMps: number): Promise<void>;
+  replan?(droneId: string, waypoints: FlightRequest['waypoints']): Promise<void>;
 }
 
-export const simClient: SimDriver = {
+export const simClient: SimDriver & Required<Pick<SimDriver, 'replan'>> = {
   async startFlight(req) {
     await simFetch('/sim/v1/flights', { method: 'POST', body: JSON.stringify(req) });
   },
   async command(droneId, action) {
     await simFetch(`/sim/v1/drones/${droneId}/command`, { method: 'POST', body: JSON.stringify({ action }) });
+  },
+  async replan(droneId, waypoints) {
+    await simFetch(`/sim/v1/drones/${droneId}/replan`, { method: 'POST', body: JSON.stringify({ waypoints }) });
   },
   // S5-BE-01: set the fleet-wide gust so the simulator's >16 m/s failsafe can fire.
   async setWeather(gustMps) {

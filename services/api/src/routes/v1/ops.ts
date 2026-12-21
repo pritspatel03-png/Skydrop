@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { riders, summary, modes, changeModes, modeInput } from '../../services/opsDashboard.js';
 import { Router } from 'express';
 import { getKite, putKite, kiteInput } from '../../services/kite.js';
+import { createZone, updateZone, deleteZone, planRoute, zoneInput, zonePatch } from '../../services/airspace.js';
+import { AppError } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
 import { fleetDrones, fleetFlights, opsOrders, kpis } from '../../services/ops.js';
@@ -94,6 +96,25 @@ opsRouter.post('/drones/:id/command', async (req, res, next) => {
     res.json(await commandDrone(req.params.id, field(req.body?.action), req.user!.id, field(req.body?.reason)));
   } catch (err) { next(err); }
 });
+opsRouter.post('/airspace/zones', async (req, res, next) => {
+  try { res.status(201).json(await createZone(zoneInput.parse(req.body), req.user!.id)); } catch (err) { next(err); }
+});
+opsRouter.patch('/airspace/zones/:zoneId', async (req, res, next) => {
+  try { res.json(await updateZone(req.params.zoneId, zonePatch.parse(req.body), req.user!.id)); } catch (err) { next(err); }
+});
+opsRouter.delete('/airspace/zones/:zoneId', async (req, res, next) => {
+  try { await deleteZone(req.params.zoneId, req.user!.id); res.status(204).end(); } catch (err) { next(err); }
+});
+const point = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+opsRouter.post('/routes/plan', async (req, res, next) => {
+  try {
+    const body = z.object({ from: point, to: point, allow_yellow: z.boolean().default(false), payload_g: z.number().int().min(0).default(0) })
+      .safeParse(req.body);
+    if (!body.success) throw new AppError(400, 'INVALID_COORDINATES', 'from and to need lat and lng');
+    res.json(await planRoute(body.data.from, body.data.to, body.data.payload_g, body.data.allow_yellow));
+  } catch (err) { next(err); }
+});
+
 opsRouter.get('/settings/kite-mode', async (_req, res, next) => {
   try { res.json(await getKite()); } catch (err) { next(err); }
 });

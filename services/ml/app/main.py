@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
 from .obs import init_sentry
+from .planner import plan
 
 init_sentry()
 
@@ -54,7 +55,6 @@ PLACEHOLDERS = [
     "/ml/v1/dispatch/mode-choice",
     "/ml/v1/dispatch/plan",
     "/ml/v1/address/parse",
-    "/ml/v1/routes/plan",
 ]
 
 
@@ -67,6 +67,14 @@ def _make_placeholder(path: str):
 
 for _path in PLACEHOLDERS:
     app.post(_path)(_make_placeholder(_path))
+
+
+@app.post("/ml/v1/routes/plan")
+async def plan_route(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    try:
+        return plan(body)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise AppError(400, "INVALID_COORDINATES", "from and to need lat and lng") from exc
 
 
 @app.post("/ml/v1/eta/predict")

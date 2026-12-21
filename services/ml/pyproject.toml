@@ -5,6 +5,7 @@ description = "SkyDrop internal ML service (FastAPI). Called only by the Node AP
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
+    "shapely>=2.0",
     "uvicorn[standard]>=0.32",
     "sentry-sdk>=2.0",
     "redis>=5.0",

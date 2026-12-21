@@ -1,6 +1,7 @@
 // S7-BE-01: which drone can finish this trip now, and if none, when one can.
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { flightPath, type LatLng } from './airspace.js';
 import { CHARGE_PCT_PER_S, requiredBatteryPct, secondsToCharge } from '../lib/energy.js';
 
 export interface DroneRow {
@@ -17,7 +18,18 @@ export interface Choice {
   drone: DroneRow | null; // ready now
   waitS: number | null; // seconds until an idle drone has charged enough; null = none will
   distanceM: number;
+  path: LatLng[] | null; // hub to drop; null = no safe route
   next: { name: string; batteryPct: number; neededPct: number } | null; // the drone that will be ready first
+}
+
+/** Hub to drop point, around any active zone. */
+export async function routeFor(hubId: string, dropPointId: string, payloadG: number, db: Prisma.TransactionClient = prisma) {
+  const [ends] = await db.$queryRaw<{ hLat: number; hLng: number; dLat: number; dLng: number }[]>`
+    SELECT ST_Y(h.location::geometry) AS "hLat", ST_X(h.location::geometry) AS "hLng",
+      ST_Y(d.location::geometry) AS "dLat", ST_X(d.location::geometry) AS "dLng"
+    FROM hubs h, drop_points d WHERE h.id = ${hubId} AND d.id = ${dropPointId}`;
+  if (!ends) return null;
+  return flightPath({ lat: ends.hLat, lng: ends.hLng }, { lat: ends.dLat, lng: ends.dLng }, payloadG);
 }
 
 export async function chooseDrone(
@@ -27,10 +39,10 @@ export async function chooseDrone(
   db: Prisma.TransactionClient = prisma,
   lock = false,
 ): Promise<Choice> {
-  const [dist] = await db.$queryRaw<{ m: number }[]>`
-    SELECT ST_Distance(h.location, d.location) AS m FROM hubs h, drop_points d
-    WHERE h.id = ${hubId} AND d.id = ${dropPointId}`;
-  const distanceM = Number(dist?.m ?? 0);
+  const route = await routeFor(hubId, dropPointId, payloadG, db);
+  if (!route) return { drone: null, waitS: null, distanceM: 0, path: null, next: null };
+  const distanceM = route.distanceM;
+  const path = route.points;
   const weather = await db.weatherObservation.findFirst({ orderBy: { observedAt: 'desc' } });
   const rows = await db.$queryRaw<DroneRow[]>`
     SELECT id, name, status::text AS status, "batteryPct"::float8 AS "batteryPct",
@@ -47,7 +59,7 @@ export async function chooseDrone(
       oneWayM: distanceM, payloadG, windMps: Number(weather?.windMps ?? 0),
       batteryWh: drone.batteryWh, speedMps: drone.speedMps,
     });
-    if (drone.batteryPct >= needed) return { drone, waitS: 0, distanceM, next: null };
+    if (drone.batteryPct >= needed) return { drone, waitS: 0, distanceM, path, next: null };
     if (needed > 100) continue;
     const wait = secondsToCharge(drone.batteryPct, needed);
     if (waitS === null || wait < waitS) {
@@ -55,7 +67,7 @@ export async function chooseDrone(
       next = { name: drone.name, batteryPct: Math.floor(drone.batteryPct), neededPct: Math.ceil(needed) };
     }
   }
-  return { drone: null, waitS, distanceM, next };
+  return { drone: null, waitS, distanceM, path, next };
 }
 
 /** Can this particular drone finish this order's trip now? */
@@ -65,12 +77,11 @@ export async function canFinish(
   payloadG: number,
   db: Prisma.TransactionClient = prisma,
 ): Promise<boolean> {
-  const [dist] = await db.$queryRaw<{ m: number }[]>`
-    SELECT ST_Distance(h.location, d.location) AS m FROM hubs h, drop_points d
-    WHERE h.id = ${order.hubId} AND d.id = ${order.dropPointId}`;
+  const route = await routeFor(order.hubId, order.dropPointId, payloadG, db);
+  if (!route) return false;
   const weather = await db.weatherObservation.findFirst({ orderBy: { observedAt: 'desc' } });
   return Number(drone.batteryPct) >= requiredBatteryPct({
-    oneWayM: Number(dist?.m ?? 0), payloadG, windMps: Number(weather?.windMps ?? 0),
+    oneWayM: route.distanceM, payloadG, windMps: Number(weather?.windMps ?? 0),
     batteryWh: Number(drone.batteryWh ?? 300), speedMps: Number(drone.cruiseSpeedMps ?? 15),
   });
 }

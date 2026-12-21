@@ -147,6 +147,20 @@ async function loadStatic(staging = false) {
   const kite = { ...KITE_DEFAULTS, allowed_drop_point_ids: drops.filter((d) => d.type === 'hospital').map((d) => d.id) };
   await prisma.setting.upsert({ where: { key: 'kite_mode' }, create: { key: 'kite_mode', value: kite }, update: {} });
 
+  // S4-BE-03: approximate no-fly zones. Rings round SVPI airport, then sample red areas.
+  const zone = (id: string, name: string, type: 'red' | 'yellow', shape: string, maxAlt: number | null) =>
+    prisma.$executeRawUnsafe(
+      `INSERT INTO airspace_zones (id, name, "zoneType", geometry, "maxAltM", source, "isSeed", note)
+       VALUES ($1, $2, $3::"ZoneType", ST_Multi((${shape})::geometry)::geography, $4, $5, true, 'Approximate - verify on Digital Sky')
+       ON CONFLICT (id) DO NOTHING`,
+      id, name, type, maxAlt, 'APPROXIMATE - verify on Digital Sky airspace map');
+  const ring = (km: number) => `ST_Buffer(ST_MakePoint(72.6347, 23.0772)::geography, ${km * 1000})::geometry`;
+  await zone('zn_svpi_red_0_5', 'SVPI Airport (red)', 'red', ring(5), null);
+  await zone('zn_svpi_yellow_5_8', 'Airport 5–8 km (yellow)', 'yellow', `ST_Difference(${ring(8)}, ${ring(5)})`, null);
+  await zone('zn_svpi_yellow_8_12', 'Airport 8–12 km, max 60 m', 'yellow', `ST_Difference(${ring(12)}, ${ring(8)})`, 60);
+  await zone('zn_cantonment', 'Cantonment area (approximate)', 'red', 'ST_MakeEnvelope(72.588, 23.060, 72.600, 23.072, 4326)', null);
+  await zone('zn_secretariat', 'Government buildings (approximate)', 'red', 'ST_MakeEnvelope(72.578, 23.016, 72.583, 23.020, 4326)', null);
+
   const drones = readCsv(SEED, 'drones.csv');
   await prisma.drone.createMany({
     data: drones.map((d) => ({

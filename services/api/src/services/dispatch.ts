@@ -1,6 +1,7 @@
 import { kiteBlocks } from './kite.js';
+import { lineString, type LatLng } from './airspace.js';
 import { canFly, modes } from './opsDashboard.js';
-import { chargeIdleDrones, chooseDrone } from './droneChoice.js';
+import { chargeIdleDrones, chooseDrone, routeFor } from './droneChoice.js';
 import { startGround } from './ground.js';
 import { logger } from '../lib/logger.js';
 import { Prisma } from '@prisma/client';
@@ -94,9 +95,11 @@ async function assignAndFly(orderId: string): Promise<void> {
     return startGround(orderId);
   }
   // S7-BE-02: inside the kite window this order goes by bike.
-  if (await kiteBlocks(order.dropPointId)) {
+  const kite = await kiteBlocks(order.dropPointId);
+  if (kite || !(await routeFor(order.hubId, order.dropPointId, order.totalWeightG))) {
     await prisma.order.update({ where: { id: orderId }, data: { mode: 'bike' } });
-    await prisma.orderEvent.create({ data: { orderId, status: 'ready', actorType: 'system', note: 'kite season: sent by bike' } });
+    await prisma.orderEvent.create({ data: { orderId, status: 'ready', actorType: 'system',
+      note: kite ? 'kite season: sent by bike' : 'no safe drone route: sent by bike' } });
     return startGround(orderId);
   }
   // S5-BE-01: no new take-offs while a safety hold covers this hub. Keep the order
@@ -135,8 +138,7 @@ async function assignAndFly(orderId: string): Promise<void> {
        VALUES ($1,$2,$3,
          ST_GeogFromText($4), ST_GeogFromText($5), $6, $7, 55, 'in_progress','takeoff', now(), now())`,
       flightId, orderId, droneId,
-      `SRID=4326;LINESTRING(${hub.lng} ${hub.lat}, ${drop.lng} ${drop.lat})`,
-      `SRID=4326;LINESTRING(${drop.lng} ${drop.lat}, ${hub.lng} ${hub.lat})`,
+      lineString(choice.path!), lineString([...choice.path!].reverse()),
       distanceKm, plannedS,
     );
     await tx.$executeRawUnsafe(
@@ -144,7 +146,7 @@ async function assignAndFly(orderId: string): Promise<void> {
 
     await tx.order.update({ where: { id: orderId }, data: { status: 'in_flight', loadedAt: new Date() } });
     await tx.orderEvent.create({ data: { orderId, status: 'in_flight', actorType: 'system' } });
-    return { droneId, hub, drop, battery };
+    return { droneId, hub, drop, battery, path: choice.path! };
   });
 
   if (assigned === false) return;
@@ -168,8 +170,7 @@ async function assignAndFly(orderId: string): Promise<void> {
     flight_id: flightId,
     drone_id: assigned.droneId,
     start: { lat: assigned.hub.lat, lng: assigned.hub.lng },
-    waypoints: [{ lat: assigned.drop.lat, lng: assigned.drop.lng, alt_m: 55 }],
-    return_waypoints: [{ lat: assigned.hub.lat, lng: assigned.hub.lng, alt_m: 55 }],
+    ...waypoints(assigned.path),
     cruise_speed_mps: 15,
     lower_seconds: 30,
     ...flightPower(assigned.battery, order.totalWeightG),
@@ -193,18 +194,13 @@ export async function assignDroneAtAccept(
     const choice = await chooseDrone(hubId, dropPointId, payloadG, tx, true);
     if (!choice.drone) return null;
     const drone = choice.drone;
-    const [hub] = await tx.$queryRawUnsafe<PointRow[]>(
-      `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM hubs WHERE id=$1`, hubId);
-    const [drop] = await tx.$queryRawUnsafe<PointRow[]>(
-      `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM drop_points WHERE id=$1`, dropPointId);
     const distanceKm = choice.distanceM / 1000;
     const plannedS = Math.round(choice.distanceM / 15 + 19 + 30);
     await tx.$executeRawUnsafe(
       `INSERT INTO flights (id,"orderId","droneId",route,"returnRoute","distanceKm","plannedDurationS","cruiseAltM",status,phase,"createdAt")
        VALUES ($1,$2,$3, ST_GeogFromText($4), ST_GeogFromText($5), $6, $7, 55, 'planned','assigned', now())`,
       flightId, orderId, drone.id,
-      `SRID=4326;LINESTRING(${hub.lng} ${hub.lat}, ${drop.lng} ${drop.lat})`,
-      `SRID=4326;LINESTRING(${drop.lng} ${drop.lat}, ${hub.lng} ${hub.lat})`,
+      lineString(choice.path!), lineString([...choice.path!].reverse()),
       distanceKm, plannedS,
     );
     await tx.$executeRawUnsafe(`UPDATE drones SET status='assigned', "updatedAt"=now() WHERE id=$1`, drone.id);
@@ -230,6 +226,8 @@ export async function releaseAssignedDrone(orderId: string): Promise<void> {
 export async function launchAssignedFlight(orderId: string, droneId: string) {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order || await isHoldActiveForHub(order.hubId) || await kiteBlocks(order.dropPointId)) return null;
+  const route = await routeFor(order.hubId, order.dropPointId, order.totalWeightG);
+  if (!route) return null;
   const launched = await prisma.$transaction(async (tx) => {
     if (!(await canFly(tx))) return null;
     const ready = await tx.$queryRaw<unknown[]>`SELECT id FROM orders WHERE id=${orderId} AND status='ready' FOR UPDATE`;
@@ -243,7 +241,9 @@ export async function launchAssignedFlight(orderId: string, droneId: string) {
     const [drop] = await tx.$queryRawUnsafe<PointRow[]>(
       `SELECT ST_Y(d.location::geometry) AS lat, ST_X(d.location::geometry) AS lng FROM drop_points d JOIN orders o ON o."dropPointId"=d.id WHERE o.id=$1`, orderId);
     await tx.$executeRawUnsafe(
-      `UPDATE flights SET status='in_progress', phase='takeoff', "startedAt"=now() WHERE id=$1`, f.id);
+      `UPDATE flights SET status='in_progress', phase='takeoff', "startedAt"=now(),
+         route=ST_GeogFromText($2), "returnRoute"=ST_GeogFromText($3), "distanceKm"=$4 WHERE id=$1`,
+      f.id, lineString(route.points), lineString([...route.points].reverse()), route.distanceM / 1000);
     await tx.$executeRawUnsafe(
       `UPDATE drones SET status='in_flight_out', "flightsCount"="flightsCount"+1, "updatedAt"=now() WHERE id=$1`, droneId);
     await tx.order.update({ where: { id: orderId }, data: { status: 'in_flight', loadedAt: new Date() } });
@@ -257,8 +257,7 @@ export async function launchAssignedFlight(orderId: string, droneId: string) {
     flight_id: launched.flightId,
     drone_id: droneId,
     start: { lat: launched.hub.lat, lng: launched.hub.lng },
-    waypoints: [{ lat: launched.drop.lat, lng: launched.drop.lng, alt_m: 55 }],
-    return_waypoints: [{ lat: launched.hub.lat, lng: launched.hub.lng, alt_m: 55 }],
+    ...waypoints(route.points),
     cruise_speed_mps: 15,
     lower_seconds: 30,
     ...flightPower(launched.battery, order.totalWeightG),
@@ -268,7 +267,7 @@ export async function launchAssignedFlight(orderId: string, droneId: string) {
   return {
     id: launched.flightId,
     eta_at: etaAt,
-    route: { type: 'LineString', coordinates: [[launched.hub.lng, launched.hub.lat], [launched.drop.lng, launched.drop.lat]] },
+    route: { type: 'LineString', coordinates: route.points.map((p) => [p.lng, p.lat]) },
   };
 }
 
@@ -276,6 +275,12 @@ export async function launchAssignedFlight(orderId: string, droneId: string) {
 // next queued order, priority first (FIFO within a priority class).
 export async function pumpQueue(): Promise<void> {
   for (const orderId of [...queue]) await assignAndFly(orderId);
+}
+
+// The path after take-off, and the same path home.
+function waypoints(path: LatLng[]) {
+  const at = (p: LatLng) => ({ lat: p.lat, lng: p.lng, alt_m: 55 });
+  return { waypoints: path.slice(1).map(at), return_waypoints: [...path].reverse().slice(1).map(at) };
 }
 
 // What the simulator needs to model this flight's battery.
