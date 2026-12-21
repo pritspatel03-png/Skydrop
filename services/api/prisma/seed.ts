@@ -13,6 +13,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 
+import { KITE_DEFAULTS } from '../src/services/kite.js';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../..');
 loadEnv({ path: resolve(repoRoot, '.env') });
@@ -140,6 +142,10 @@ async function loadStatic(staging = false) {
               ${d.hub_id}, ${d.has_locker === 'true'}, ${Number(d.locker_slots)},
               ${d.serviceable === 'true'}, ${d.opening_hours}, true, now())`;
   }
+
+  // S7-BE-02: kite season settings (off until an admin turns it on); hospital pads stay open.
+  const kite = { ...KITE_DEFAULTS, allowed_drop_point_ids: drops.filter((d) => d.type === 'hospital').map((d) => d.id) };
+  await prisma.setting.upsert({ where: { key: 'kite_mode' }, create: { key: 'kite_mode', value: kite }, update: {} });
 
   const drones = readCsv(SEED, 'drones.csv');
   await prisma.drone.createMany({

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { riders, summary, modes, changeModes, modeInput } from '../../services/opsDashboard.js';
 import { Router } from 'express';
+import { getKite, putKite, kiteInput } from '../../services/kite.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
 import { fleetDrones, fleetFlights, opsOrders, kpis } from '../../services/ops.js';
@@ -78,8 +79,7 @@ opsRouter.get('/kpis', async (req, res, next) => {
   }
 });
 
-import { controlOrder, commandDrone, toggleKite } from '../../services/controls.js';
-import { AppError } from '../../lib/errors.js';
+import { controlOrder, commandDrone } from '../../services/controls.js';
 
 const field = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 for (const action of ['hold', 'release', 'reassign']) {
@@ -94,11 +94,11 @@ opsRouter.post('/drones/:id/command', async (req, res, next) => {
     res.json(await commandDrone(req.params.id, field(req.body?.action), req.user!.id, field(req.body?.reason)));
   } catch (err) { next(err); }
 });
-opsRouter.post('/kite-mode', async (req, res, next) => {
-  try {
-    if (typeof req.body?.enabled !== 'boolean') throw new AppError(422, 'INVALID_INPUT', 'Expected enabled flag');
-    res.json(await toggleKite(req.body.enabled, req.user!.id));
-  } catch (err) { next(err); }
+opsRouter.get('/settings/kite-mode', async (_req, res, next) => {
+  try { res.json(await getKite()); } catch (err) { next(err); }
+});
+opsRouter.put('/settings/kite-mode', requireRoles('admin'), async (req, res, next) => {
+  try { res.json(await putKite(kiteInput.parse(req.body), req.user!.id)); } catch (err) { next(err); }
 });
 
 const hubQuery = z.object({ hub_id: z.string().optional() });

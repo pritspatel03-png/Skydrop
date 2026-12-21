@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { signAccess } from '../src/lib/jwt.js';
-import { controlOrder, commandDrone, toggleKite } from '../src/services/controls.js';
+import { controlOrder, commandDrone } from '../src/services/controls.js';
 import { etaAccuracy } from '../src/services/eta.js';
 import { removeFile } from '../src/services/rxStorage.js';
 import { prisma } from '../src/lib/prisma.js';
@@ -229,11 +229,6 @@ describe('Sprint 5 dispatch and pharmacy', () => {
     await expect(commandDrone('drn_h1','emergency_land',staff.id,'')).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
   });
 
-  it('kite mode blocks orders and clears', async () => {
-    await toggleKite(true,staff.id);
-    try { await expect(place('s5-kite')).rejects.toMatchObject({ code: 'SERVICE_ON_HOLD' }); }
-    finally { await toggleKite(false,staff.id); }
-  });
 
   it('filters held-out ETA results by date and mode', async () => {
     const all = await etaAccuracy('','','','bike');

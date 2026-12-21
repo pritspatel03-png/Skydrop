@@ -3,7 +3,6 @@ import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
 import { simClient } from '../lib/simClient.js';
 import { publish } from '../lib/events.js';
-import { newId } from '../lib/ids.js';
 import { resumeDispatch } from './dispatch.js';
 
 export async function controlOrder(
@@ -143,34 +142,4 @@ export async function commandDrone(
     });
   }
   return { accepted: true, drone_id: id, action };
-}
-
-export async function toggleKite(enabled: boolean, actorUserId: string) {
-  return prisma.$transaction(async (tx) => {
-    await tx.setting.upsert({
-      where: { key: 'kite_mode' },
-      create: { key: 'kite_mode', value: { enabled }, updatedBy: actorUserId },
-      update: { value: { enabled }, version: { increment: 1 }, updatedBy: actorUserId },
-    });
-    await tx.hold.updateMany({
-      where: { type: 'kite', active: true },
-      data: { active: false, endsAt: new Date() },
-    });
-    if (enabled)
-      await tx.hold.create({
-        data: {
-          id: newId('hld'),
-          type: 'kite',
-          scope: 'city',
-          active: true,
-          createdBy: actorUserId,
-          startsAt: new Date(),
-          reason: 'Kite activity',
-        },
-      });
-    await tx.auditLog.create({
-      data: { action: 'kite_mode', actorUserId, entity: 'setting', payload: { enabled } },
-    });
-    return { enabled };
-  });
 }

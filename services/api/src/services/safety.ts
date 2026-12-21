@@ -1,3 +1,4 @@
+import { getKite } from './kite.js';
 // S5-BE-01: weather service + automatic go/no-go holds.
 //
 // Every 10 min we read the weather (dev override -> Open-Meteo live -> cached
@@ -164,13 +165,12 @@ export async function getSafetyStatus(role: string, hubId?: string): Promise<Rec
   };
   const reasons = obs ? evaluate(obs, th) : [];
   const flyingAllowed = holds.length === 0 && reasons.length === 0;
-  const kiteRow = await prisma.setting.findUnique({ where: { key: 'kite_mode' } });
-  const kite = (kiteRow?.value as { enabled?: boolean; blocked_hours?: number[] }) ?? {};
-
+  const kite = await getKite();
   if (role === 'customer' || role === 'hub_staff') {
     const until = holds.find((h) => h.endsAt)?.endsAt;
-    return { flying_allowed: flyingAllowed,
-      message: flyingAllowed ? 'Drone delivery is available.'
+    return { flying_allowed: flyingAllowed && !kite.active_now,
+      kite_mode: { enabled: kite.enabled, active_now: kite.active_now, blocked_until: kite.blocked_until, message: kite.message },
+      message: kite.active_now ? kite.message : flyingAllowed ? 'Drone delivery is available.'
         : `Drone delivery is paused for safety${until ? `, expected back by ${until.toISOString()}` : ''}. Bikes are delivering.` };
   }
   return {
@@ -179,7 +179,7 @@ export async function getSafetyStatus(role: string, hubId?: string): Promise<Rec
     reasons: reasons.map((r) => ({ ...r, since: obs?.observed_at })),
     weather: obs && { temp_c: obs.temp_c, wind_mps: obs.wind_mps, gust_mps: obs.gust_mps,
       rain_mm_h: obs.rain_mm_h, visibility_km: obs.visibility_km, updated_at: obs.observed_at },
-    kite_mode: { enabled: !!kite.enabled, active_now: holds.some((h) => h.type === 'kite'), blocked_hours: kite.blocked_hours ?? [] },
+    kite_mode: { enabled: kite.enabled, active_now: kite.active_now, blocked_hours: kite.blocked_hours },
     active_holds: holds.map((h) => ({ id: h.id, type: h.type, scope: h.scope, hub_id: h.hubId,
       reason: h.reason, starts_at: h.startsAt.toISOString(), ends_at: h.endsAt?.toISOString() ?? null })),
   };

@@ -1,4 +1,5 @@
 import { chooseDrone } from './droneChoice.js';
+import { kiteBlocks, getKite } from './kite.js';
 import { modes } from './opsDashboard.js';
 import { mlFetch } from '../lib/mlClient.js';
 import { config } from '../lib/config.js';
@@ -171,6 +172,7 @@ export async function quoteCart(input: {
   });
 
   const estimate = await estimateEta(hubId, input.dropPointId, items.reduce((n,i) => n+i.qty,0), body.total_weight_g);
+  if (estimate.kite_message && !body.blocking_reasons.includes('KITE_MODE')) body.blocking_reasons.push('KITE_MODE');
   if (holdRows.some(h => h.type === 'manual')) body.blocking_reasons.push('SERVICE_ON_HOLD');
   if (estimate.mode !== 'drone') {
     body.blocking_reasons = body.blocking_reasons.filter(reason => !['WEATHER_HOLD','KITE_MODE'].includes(reason));
@@ -217,13 +219,15 @@ export async function estimateEta(hubId: string, dropPointId: string, itemsCount
   // faster of that and the bike is chosen.
   const waitMin = Math.ceil((flight.waitS ?? 0) / 60);
   const droneMin = drone + waitMin;
+  const kite = await kiteBlocks(dropPointId, now);
   const choice = chooseDelivery({
     drone: droneMin, spread, bike, bikeRange, bikeSource, distance: m, aircraft: settings.drones_enabled && flight.waitS !== null ? 1 : 0,
-    vehicles: riders.map(r => r.vehicle), held: restrictions.length > 0,
+    vehicles: riders.map(r => r.vehicle), held: restrictions.length > 0 || kite,
   });
   return {
     ...choice, drone_range_min: [droneMin-spread, droneMin+spread], drone_eta_min: droneMin, bike_eta_min: bike,
     battery_wait_min: settings.drones_enabled ? waitMin : 0,
+    kite_message: kite ? (await getKite()).message : null,
     promise_by: new Date(now.getTime() + choice.eta_range_min[1]*60000).toISOString(),
     bike_range_min: bikeRange, bike_source: bikeSource,
   };

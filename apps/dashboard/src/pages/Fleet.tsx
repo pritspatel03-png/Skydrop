@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, useAuth } from '../lib/auth';
 import { getFleetDrones } from '../lib/ops';
+import { KiteMode } from './KiteMode';
 
 type Safety = {
   active_holds: { id: string; type: string; hub_id: string | null; reason: string }[];
@@ -179,7 +180,6 @@ export function Fleet() {
     fleet.data?.items.some((d) => d.id === target.id && d.current_flight_id === target.flight);
   const weather = safety.data?.weather;
   const limits = safety.data?.thresholds;
-  const kite = safety.data?.kite_mode.enabled;
   return (
     <fieldset
       disabled={action.isPending}
@@ -254,13 +254,6 @@ export function Fleet() {
                 }
               >
                 Hold {hub ?? 'entire city'}
-              </button>
-              <button
-                className={button}
-                disabled={!safety.data}
-                onClick={() => action.mutate({ path: 'kite-mode', body: { enabled: !kite } })}
-              >
-                {kite ? 'Disable' : 'Enable'} citywide kite mode
               </button>
             </div>
             <AnimatePresence initial={false}>
@@ -381,6 +374,7 @@ export function Fleet() {
           </table>
         </section>
       </div>
+      <KiteMode />
       {target && (
         <CommandDialog
           target={target}
@@ -567,6 +561,7 @@ export function Supervisor({ id }: { id: string }) {
         ))}
       </div>
       <div role="status">{message}</div>
+      <KiteMode />
       {target && (
         <CommandDialog
           target={target}

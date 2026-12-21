@@ -78,6 +78,11 @@ const safety = {
   thresholds: { wind_mps: 10, gust_mps: 13, rain_mm_h: 2, temp_c: 45, visibility_km: 1 },
   weather: { wind_mps: 6.4, gust_mps: 9.2, rain_mm_h: 0.4, temp_c: 31, visibility_km: 6 },
 };
+const kite = {
+  enabled: false, date_from: '2027-01-10', date_to: '2027-01-17', blocked_hours: [{ from: '07:00', to: '19:30' }],
+  allowed_drop_point_ids: [] as string[], message: 'Kite season: drones only before 7 AM and after 7:30 PM.',
+  version: 1, active_now: false, blocked_until: null, moved_to_bike_today: 0, waiting_for_battery: 0,
+};
 const modes = {
   drones_enabled: true,
   bike_batch_max: 3,
@@ -120,9 +125,10 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
       modes.affected_orders = modes.drones_enabled ? 0 : 3;
       return modes;
     }
-    if (p === 'ops/kite-mode') {
-      safety.kite_mode.enabled = !!body.enabled;
-      return safety;
+    if (p === 'ops/settings/kite-mode') {
+      Object.assign(kite, body, { version: kite.version + 1 });
+      safety.kite_mode.enabled = kite.enabled;
+      return kite;
     }
     if (resource === 'holds') {
       if (method === 'DELETE')
@@ -186,6 +192,8 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
             },
           })),
       };
+    case 'ops/settings/kite-mode':
+      return kite;
     case 'drop-points/nearby':
       return { items: drones.map((d) => ({ id: d.id, name: d.name, location: d.location })) };
     case 'ops/kpis':

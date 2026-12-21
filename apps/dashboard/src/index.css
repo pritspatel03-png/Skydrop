@@ -426,3 +426,20 @@ body {
     transform: translateX(3px);
   }
 }
+
+/* S7-M6: the kite sways. Off with reduce motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .kite-sway {
+    animation: kite-sway 2s ease-in-out infinite;
+    transform-origin: 50% 20%;
+  }
+  @keyframes kite-sway {
+    0%,
+    100% {
+      transform: rotate(-6deg);
+    }
+    50% {
+      transform: rotate(6deg);
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { kiteBlocks } from './kite.js';
 import { canFly, modes } from './opsDashboard.js';
 import { chargeIdleDrones, chooseDrone } from './droneChoice.js';
 import { startGround } from './ground.js';
@@ -92,6 +93,12 @@ async function assignAndFly(orderId: string): Promise<void> {
     await prisma.order.updateMany({where:{id:orderId,status:'ready'},data:{mode:'bike'}});
     return startGround(orderId);
   }
+  // S7-BE-02: inside the kite window this order goes by bike.
+  if (await kiteBlocks(order.dropPointId)) {
+    await prisma.order.update({ where: { id: orderId }, data: { mode: 'bike' } });
+    await prisma.orderEvent.create({ data: { orderId, status: 'ready', actorType: 'system', note: 'kite season: sent by bike' } });
+    return startGround(orderId);
+  }
   // S5-BE-01: no new take-offs while a safety hold covers this hub. Keep the order
   // queued; it flies once the hold clears (the cart already blocks ordering in a
   // city hold).
@@ -179,6 +186,7 @@ export async function assignDroneAtAccept(
   dropPointId: string,
   payloadG: number,
 ): Promise<{ id: string; name: string; battery_pct: number } | null> {
+  if (await kiteBlocks(dropPointId)) return null;
   const flightId = newId('flt');
   return prisma.$transaction(async (tx) => {
     if (!(await canFly(tx))) return null;
@@ -221,7 +229,7 @@ export async function releaseAssignedDrone(orderId: string): Promise<void> {
 // block for the response. The order_event (hub_staff) is written by the caller.
 export async function launchAssignedFlight(orderId: string, droneId: string) {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
-  if (!order || await isHoldActiveForHub(order.hubId)) return null;
+  if (!order || await isHoldActiveForHub(order.hubId) || await kiteBlocks(order.dropPointId)) return null;
   const launched = await prisma.$transaction(async (tx) => {
     if (!(await canFly(tx))) return null;
     const ready = await tx.$queryRaw<unknown[]>`SELECT id FROM orders WHERE id=${orderId} AND status='ready' FOR UPDATE`;
