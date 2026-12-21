@@ -20,6 +20,7 @@ import { useAppStore, cartCount, cartSubtotalPaise } from '../../lib/store';
 import { getCategories, getProducts } from '../../lib/catalog';
 import { ProductImage } from '../../components/ProductImage';
 import { useT } from '../../lib/i18n';
+import { RefillSlot } from '../../components/RefillSlot';
 
 // Icons + accent colour for the first four categories (C06 grid).
 const CAT_STYLE = [
@@ -141,6 +142,8 @@ export default function Home() {
         </View>
 
         <H1>{t('greetingLine', { greeting: greet, name: firstName })}</H1>
+
+        <RefillSlot />
 
         {/* search */}
         <Pressable style={styles.search} onPress={() => router.push('/search')}>

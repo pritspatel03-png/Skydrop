@@ -64,15 +64,18 @@ export async function refillSettings(userId: string) {
   const predictions = await predict(bought);
   return {
     days_before: saved[0]?.daysBefore ?? 3,
-    items: bought
-      .filter((b) => predictions.get(b.productId)?.regular)
-      .map((b) => ({
+    items: bought.map((b) => {
+      const p = predictions.get(b.productId);
+      return {
         product_id: b.productId,
         name: b.name,
         enabled: saved.some((s) => s.productId === b.productId && s.enabled),
-        cadence_days: predictions.get(b.productId)!.interval_days!,
+        regular: Boolean(p?.regular),
+        cadence_days: p?.regular ? p.interval_days! : null,
+        next_date: p?.regular ? p.runout_from ?? null : null,
         orders: b.orders.length,
-      })),
+      };
+    }),
   };
 }
 
@@ -124,6 +127,7 @@ export async function refillSuggestions(userId: string, now = new Date()) {
     items.push({
       product_id: b.productId,
       name: b.name,
+      price_paise: product.pricePaise,
       runout_from: p.runout_from,
       runout_to: p.runout_to!,
       basis: `${b.orders.length} past orders, every ~${p.interval_days} days`,

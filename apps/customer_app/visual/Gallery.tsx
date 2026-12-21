@@ -1,3 +1,4 @@
+import { RefillHome, RefillSettingsFrame } from './RefillFrames';
 import Runner from '../../../tools/visual/native-gallery';
 import Splash from '../app/index';
 import Login from '../app/login';
@@ -19,6 +20,8 @@ import { useAppStore } from '../lib/store';
 import { setScene, preview } from './seed';
 import { Intro, Name, Area, Address, Privacy, Demo } from './Additional';
 const screens = {
+  'S8x-03--home-card': RefillHome,
+  'S8x-03--settings': RefillSettingsFrame,
   C01: Splash,
   C02: Intro,
   C03: Login,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ClipboardList, FileText, ChevronRight, type LucideIcon } from 'lucide-react-native';
+import { ClipboardList, FileText, ChevronRight, RotateCcw, type LucideIcon } from 'lucide-react-native';
 import { Screen, H1, Button, theme } from '@skydrop/ui-native';
 import { useAppStore } from '../../lib/store';
 import { logout } from '../../lib/auth';
@@ -50,6 +50,8 @@ export default function Profile() {
         <Row Icon={ClipboardList} label="My orders" onPress={() => router.push('/(tabs)/orders')} />
         <View style={styles.divider} />
         <Row Icon={FileText} label="Prescriptions" onPress={() => router.push('/(tabs)/prescriptions')} />
+        <View style={styles.divider} />
+        <Row Icon={RotateCcw} label="Refill reminders" onPress={() => router.push('/refill-reminders')} />
       </View>
 
       <View style={{ flex: 1 }} />
