@@ -178,3 +178,63 @@ def parse_rx(body: dict, _token: None = Depends(require_service_token)):
         return result
     except Exception:
         raise AppError(422, "UNREADABLE_IMAGE", "Manual review required")
+
+
+@app.post("/ml/v1/hubs/plan")
+def hubs_plan(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    from .hubplan import SolverTimeout, plan_hubs
+
+    try:
+        return plan_hubs(body)
+    except SolverTimeout as exc:
+        raise AppError(504, "SOLVER_TIMEOUT", "The planner took too long") from exc
+    except (KeyError, TypeError, ValueError) as exc:
+        raise AppError(422, "INVALID_INPUT", "Invalid hub plan request") from exc
+
+
+@app.post("/ml/v1/refill/predict")
+def refill_predict(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    from .refill import predict
+
+    try:
+        return {"items": [{"key": i["key"], **predict(i["orders"])} for i in body["items"]]}
+    except (KeyError, TypeError, ValueError) as exc:
+        raise AppError(422, "INVALID_INPUT", "Invalid refill batch") from exc
+
+
+@app.post("/ml/v1/pod/check")
+def pod_check(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    from . import pod
+
+    try:
+        data = base64.b64decode(body["content"], validate=True)
+        if len(data) > 5242880:
+            raise ValueError
+        result, jpeg = pod.check(data, body.get("recent", []), body["gps"], body["drop"],
+                                 body["captured_at"], body["arrived_at"])
+    except Exception as exc:
+        raise AppError(422, "UNREADABLE_IMAGE", "Could not read the photo") from exc
+    return {**result, "content": base64.b64encode(jpeg).decode()}
+
+
+@app.post("/ml/v1/coldchain/risk")
+def coldchain_risk(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    from .coldchain import risk as cold_risk
+
+    try:
+        route, outside = float(body["route_min"]), float(body["outside_c"])
+        if not (0 <= route <= 600 and -40 <= outside <= 60):
+            raise ValueError
+        return cold_risk(route, outside, body.get("mode", "bike"), float(body.get("drone_limit_c", 38)))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise AppError(422, "INVALID_INPUT", "Invalid cold chain request") from exc
+
+
+@app.post("/ml/v1/address/mismatch")
+def address_mismatch(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    from .address import classify
+
+    try:
+        return classify(body)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise AppError(422, "INVALID_INPUT", "Invalid address features") from exc
