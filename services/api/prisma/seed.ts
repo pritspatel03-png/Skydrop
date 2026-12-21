@@ -105,6 +105,7 @@ async function loadStatic(staging = false) {
       pricePaise: Number(p.price_paise), mrpPaise: Number(p.mrp_paise),
       needsPrescription: p.needs_prescription === 'true', maxQtyPerOrder: Number(p.max_qty_per_order),
       imageUrl: p.image_url,
+      coldChain: p.sku === 'SKD0045', // S8-ML-04: 2-8 C item
     })),
   });
 

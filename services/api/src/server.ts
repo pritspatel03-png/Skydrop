@@ -13,6 +13,8 @@ import { expireAssistantSessions } from './services/assistant.js';
 import { startDailySummary } from './services/dailySummary.js';
 import { startUnpaidSweep } from './services/payments.js';
 
+import { startRefillJob } from './services/refill.js';
+
 initSentry();
 const server = createServer(createApp());
 attachWebSocket(server);
@@ -35,4 +37,5 @@ server.listen(config.PORT, () => {
   setInterval(forget, 86400000);
   startDailySummary(); // S7-ML-04
   startUnpaidSweep(); // S5-BE-02: auto-cancel unpaid orders after 15 min
+  startRefillJob(); // S8-BE-02
 });

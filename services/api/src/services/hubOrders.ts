@@ -194,6 +194,8 @@ export async function hubPickList(user: AuthUser, orderId: string, lang: Lang) {
   };
 }
 
+import { coldBoxMissing } from './coldChain.js';
+
 export async function packedHubOrder(
   user: AuthUser, orderId: string, measuredWeightG: number, pickedProductIds: string[],
 ) {
@@ -202,6 +204,7 @@ export async function packedHubOrder(
     throw new AppError(409, 'INVALID_STATUS', 'Order is not being packed');
   }
   await checkRx(order.userId, order.hubId, order.prescriptionFileId, order.items, order.id);
+  if (await coldBoxMissing(order.id)) throw new AppError(409, 'COLD_BOX_REQUIRED', 'Confirm the cold box and ice packs first');
   const required = [...new Set(order.items.map((it) => it.productId))];
   const picked = new Set(pickedProductIds);
   const missing = required.filter((id) => !picked.has(id));

@@ -1,4 +1,5 @@
 import { kiteBlocks } from './kite.js';
+import { coldBoxMissing } from './coldChain.js';
 import { lineString, type LatLng } from './airspace.js';
 import { canFly, modes } from './opsDashboard.js';
 import { chargeIdleDrones, chooseDrone, routeFor } from './droneChoice.js';
@@ -67,6 +68,8 @@ export async function resumeDispatch(orderId: string) {
       const items = await prisma.orderItem.findMany({ where: { orderId } });
       await checkRx(order.userId, order.hubId, order.prescriptionFileId, items, orderId);
     }
+    // S8-FE-05: a person confirms the cold box; the simulated timeline stops here until then.
+    if (status === 'ready' && await coldBoxMissing(orderId)) return;
     const advanced = await prisma.order.updateMany({ where: { id: orderId, status: from },
       data: { status, ...(status === 'accepted' ? { acceptedAt: new Date() } : {}) } });
     if (!advanced.count) return;

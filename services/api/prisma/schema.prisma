@@ -416,6 +416,7 @@ model Product {
   pricePaise        Int
   mrpPaise          Int
   needsPrescription Boolean  @default(false)
+  coldChain         Boolean  @default(false)
   maxQtyPerOrder    Int      @default(10)
   imageUrl          String?
   isActive          Boolean  @default(true)
@@ -512,6 +513,8 @@ model Order {
   riskLevel          RiskLevel?
   riskReasons        String[]
   addressId          String?
+  metrics            Json?
+  coldBox            Json?
   createdAt          DateTime      @default(now()) @db.Timestamptz
   updatedAt          DateTime      @updatedAt @db.Timestamptz
   acceptedAt         DateTime?     @db.Timestamptz
@@ -1155,4 +1158,53 @@ model ExpiryAction {
 
   @@index([hubId, createdAt], map: "expiry_actions_hub_idx")
   @@map("expiry_actions")
+}
+
+// S8-BE-02: no row means reminders are off.
+model RefillSetting {
+  userId     String
+  productId  String
+  enabled    Boolean   @default(false)
+  daysBefore Int       @default(3) @db.SmallInt
+  snoozedTo  DateTime? @db.Timestamptz
+  disabledAt DateTime? @db.Timestamptz
+
+  @@id([userId, productId])
+  @@map("refill_settings")
+}
+
+model RefillReminder {
+  id          BigInt    @id @default(autoincrement())
+  userId      String
+  productId   String
+  lastOrderAt DateTime  @db.Timestamptz
+  runoutFrom  DateTime  @db.Date
+  runoutTo    DateTime  @db.Date
+  sendAt      DateTime  @db.Timestamptz
+  sentAt      DateTime? @db.Timestamptz
+
+  @@unique([userId, productId, lastOrderAt])
+  @@map("refill_reminders")
+}
+
+// S8-ML-03: only the face-blurred copy of a photo is ever stored.
+model DeliveryPhoto {
+  id         String    @id
+  orderId    String
+  uploadedBy String
+  phash      String
+  lat        Float
+  lng        Float
+  capturedAt DateTime  @db.Timestamptz
+  result     String
+  reasons    String[]
+  checks     Json
+  decision   String?
+  decidedBy  String?
+  decidedAt  DateTime? @db.Timestamptz
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+
+  @@index([createdAt])
+  @@index([orderId])
+  @@map("delivery_photos")
 }

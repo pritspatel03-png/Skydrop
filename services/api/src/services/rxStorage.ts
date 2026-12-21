@@ -22,7 +22,7 @@ const s3 = bucket
     })
   : null;
 const dir = join(homedir(), '.skydrop', 'rx', config.NODE_ENV);
-const object = (id: string) => ({ Bucket: bucket, Key: 'prescriptions/' + id });
+const object = (id: string) => ({ Bucket: bucket, Key: (id.startsWith('pod_') ? 'delivery-photos/' : 'prescriptions/') + id });
 const sign = (id: string, exp: string) =>
   createHmac('sha256', config.JWT_SECRET)
     .update('rx:' + id + ':' + exp)
@@ -49,7 +49,7 @@ export async function localFile(id: string, exp: string, sig: string) {
   if (
     s3 ||
     config.NODE_ENV === 'production' ||
-    !/^rx_[A-Z0-9]+$/.test(id) ||
+    !/^(rx|pod)_[A-Z0-9]+$/.test(id) ||
     !/^\d{13}$/.test(exp) ||
     Number(exp) <= Date.now() ||
     !/^[a-f0-9]{64}$/.test(sig) ||
@@ -62,7 +62,7 @@ export async function localFile(id: string, exp: string, sig: string) {
 }
 
 export async function removeFile(id: string) {
-  if (!/^rx_[A-Z0-9]+$/.test(id)) throw new Error('Invalid file ID');
+  if (!/^(rx|pod)_[A-Z0-9]+$/.test(id)) throw new Error('Invalid file ID');
   if (s3) await s3.send(new DeleteObjectCommand(object(id)));
   else await rm(join(dir, id), { force: true });
 }

@@ -90,3 +90,19 @@ All assumptions are team estimates, tuned so the Plan-B models have signal; data
 - **Risk labels:** generated from `data/truth/risk_rules.yaml` with noise. Demo payment stands in for cash on delivery.
 - **Batches:** 1–4 per hub item, summing to stock, expiring 10–400 days out, with one already expired.
 - **Speech:** the only speech test so far uses a synthetic voice, not people.
+
+## Sprint 8 assumptions (all simulated, all TEAM ASSUMPTION)
+
+| Assumption | Value |
+| --- | --- |
+| Drone cost per km / per flight | Rs 3.5 / Rs 15 |
+| Drone operator cost, drones per operator | Rs 250 per hour, 5 |
+| Bike cost per delivery / per km | Rs 40 / Rs 2.5 |
+| CO2 per km, bike / drone | 35 g / 3 g |
+| Traffic factor by IST hour | 8: 1.4, 9: 1.5, 18-19: 1.6, 20: 1.4, else 1.0 |
+| Bike without OpenRouteService | straight line x 1.4 at 20 km/h, plus 3 min handover |
+| Drone trip time | route at 12 m/s + 2 min take-off/landing + 0.5 min lowering + battery wait |
+| Cold box time constants | bag 30 min, insulated 150 min, insulated + 2 packs 420 min |
+| Cold chain limits | drone paused above 38 C; 34 C used when there is no weather reading |
+| Prescription shown as valid for | 180 days after approval |
+| Refill history | 20% of synthetic customers regular (28-32 days), 10% irregular |

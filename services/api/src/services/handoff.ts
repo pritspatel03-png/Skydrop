@@ -34,6 +34,8 @@ export async function getHandoff(user: AuthUser, orderId: string) {
   };
 }
 
+import { recordMetrics } from './compare.js';
+
 async function deliver(order: { id: string; hubId: string }) {
   const items = await prisma.orderItem.findMany({ where: { orderId: order.id } });
   const byProduct = new Map<string, number>();
@@ -57,6 +59,7 @@ async function deliver(order: { id: string; hubId: string }) {
     await tx.orderEvent.create({ data: { orderId: order.id, status: 'delivered', actorType: 'system', note: 'collected' } });
   });
   await publish(`order:${order.id}`, { type: 'order_status', order_id: order.id, status: 'delivered', at: deliveredAt.toISOString() });
+  void recordMetrics(order.id); // S8-BE-01
   return deliveredAt;
 }
 
