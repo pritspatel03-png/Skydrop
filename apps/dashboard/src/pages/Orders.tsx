@@ -298,12 +298,13 @@ function OrderDrawer({
   return (
     <div className="drawer-in fixed inset-y-0 right-0 z-30 shadow-[0_0_0_100vw_rgba(5,10,18,.7)] w-[420px] max-w-full shrink-0 overflow-auto border-l border-d-line bg-d-panel p-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-head text-xl font-bold text-d-text">{id}</h2>
+        <h2 className="min-w-0 break-all font-head text-base font-bold text-d-text">{id}</h2>
         <button aria-label="Close drawer" className="text-d-muted" onClick={onClose}>
           ✕
         </button>
       </div>
       {order.data && <p className="mt-1 text-sm text-d-text">{order.data.status_label}</p>}
+      <RiskPanel id={id} />
       <OrderControls
         key={id}
         id={id}
@@ -319,7 +320,6 @@ function OrderDrawer({
               });
         }}
       />
-      <RiskPanel id={id} />
       <h3 className="mt-4 h-11 border-b border-d-line text-xs text-d-muted">Timeline</h3>
       <ol className="mt-2 space-y-2">
         {timeline.data?.items.map((e, i) => (

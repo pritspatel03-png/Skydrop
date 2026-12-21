@@ -61,7 +61,7 @@ export function RiskPanel({ id }: { id: string }) {
   return (
     <section className="mt-3 space-y-3 text-d-text">
       <p className="text-[13px] text-d-muted">
-        {order.data!.items_count} items · {order.data!.hub_name} hub · ••• {order.data!.phone_last4}
+        {order.data!.items_count} {order.data!.items_count === 1 ? 'item' : 'items'} · {order.data!.hub_name} · ••• {order.data!.phone_last4}
       </p>
       <p className="flex items-center gap-2 text-sm">
         <RiskChip level={risk.level} confirmed={risk.confirmed} /> score {risk.score.toFixed(2)}

@@ -6,12 +6,13 @@ X-Service-Token == ML_SERVICE_TOKEN, else 401 in the shared error format:
 """
 
 import base64
+import logging
 import os
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
-from . import assistant, copilot, llm, risk, speech, summary
+from . import assistant, copilot, eta, llm, risk, speech, summary
 from .obs import init_sentry
 from .planner import plan
 
@@ -45,6 +46,16 @@ def require_service_token(x_service_token: str | None = Header(default=None)) ->
     expected = os.environ.get("ML_SERVICE_TOKEN")
     if not expected or x_service_token != expected:
         raise AppError(401, "UNAUTHORIZED", "Missing or invalid X-Service-Token")
+
+
+@app.on_event("startup")
+def load_models() -> None:
+    """Load before the first order arrives: the API only waits a few seconds for a score."""
+    try:
+        risk.score({})
+        eta.load()
+    except Exception:  # a missing model must not stop the other endpoints
+        logging.getLogger("uvicorn.error").exception("Model warm-up failed")
 
 
 @app.get("/ml/v1/health")

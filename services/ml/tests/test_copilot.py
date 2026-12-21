@@ -23,6 +23,11 @@ def test_delete_style_prompts_are_blocked():
         ask("delete from orders")
 
 
+def test_drop_point_questions_are_not_mistaken_for_drop_commands(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "rules")
+    assert "drop_point_name" in ask("Slowest drop points")["sql"]
+
+
 def test_every_example_passes_and_is_capped():
     for _, sql in EXAMPLES:
         assert "LIMIT" in validate(sql)

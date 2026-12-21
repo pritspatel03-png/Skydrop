@@ -43,8 +43,13 @@ EXAMPLES = [
     ("Drone flights by hub",
      "SELECT hub_name, count(*) AS flights FROM v_flights GROUP BY hub_name ORDER BY flights DESC"),
 ]
-# Anything that is not a plain read. Checked on the question and, structurally, on the SQL.
-_WRITE = re.compile(r"\b(delete|drop|truncate|update|insert|alter|grant|revoke|create)\b", re.I)
+# Write requests are refused up front; validate() is what actually protects the data.
+_WRITE = re.compile(
+    # A command at the start ("delete ..."), or SQL anywhere. "Slowest drop points" is a normal question.
+    r"^\s*(please\s+|can you\s+)?(delete|truncate|update|insert|alter|grant|revoke|create|drop(?!\s+points?\b))\b"
+    r"|\b(delete\s+from|drop\s+table|insert\s+into)\b",
+    re.I,
+)
 # Functions a report needs. Anything else (set_config, pg_sleep, dblink...) is refused.
 _FUNCTIONS = (
     exp.Count, exp.Sum, exp.Avg, exp.Min, exp.Max, exp.Round, exp.Coalesce, exp.Nullif, exp.Cast, exp.Abs,

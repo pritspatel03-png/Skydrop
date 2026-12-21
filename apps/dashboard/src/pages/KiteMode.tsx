@@ -151,7 +151,7 @@ export function KiteMode() {
           <button type="button" aria-pressed={preview} className="min-h-12 rounded-full border border-d-line px-4 text-[13px] font-semibold"
             onClick={() => setPreview(!preview)}>Preview customer view</button>
           {admin ? (
-            <button className="min-h-12 rounded-full bg-marigold px-4 text-[13px] font-bold text-ink disabled:opacity-40" disabled={save.isPending}>
+            <button className="min-h-12 rounded-full bg-accent px-4 text-[13px] font-bold text-ink disabled:opacity-40" disabled={save.isPending}>
               Save · version {now.version + 1}
             </button>
           ) : (

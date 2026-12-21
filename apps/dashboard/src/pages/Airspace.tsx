@@ -34,7 +34,7 @@ const panel = 'rounded-xl border border-d-line bg-d-panel p-[14px]';
 const field = 'min-h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5 text-sm';
 const label = 'mb-1 block text-xs font-semibold text-d-muted';
 const ghost = 'min-h-12 rounded-full border border-d-line bg-d-panel px-4 text-[13px] font-semibold disabled:opacity-40';
-const primary = 'min-h-12 rounded-full bg-marigold px-4 text-[13px] font-bold text-ink disabled:opacity-40';
+const primary = 'min-h-12 rounded-full bg-accent px-4 text-[13px] font-bold text-ink disabled:opacity-40';
 
 const local = (iso: string | null) =>
   iso ? new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
@@ -174,6 +174,7 @@ export function Airspace() {
       const empty = { type: 'geojson' as const, data: lines([]) };
       map.addImage('hatch', hatch());
       map.addSource('zones', empty);
+      map.addSource('zone-labels', empty);
       for (const id of ['draft', 'old', 'routes', 'plan']) map.addSource(id, empty);
       map.addLayer({ id: 'draft', type: 'fill', source: 'draft', paint: { 'fill-pattern': 'hatch' } });
       map.addLayer({
@@ -189,8 +190,8 @@ export function Airspace() {
         paint: { 'line-color': ['match', ['get', 'zone_type'], 'red', C.hold, 'yellow', C.packing, C.marigold], 'line-width': 2 },
       });
       map.addLayer({
-        id: 'zone-name', type: 'symbol', source: 'zones',
-        layout: { 'text-field': ['case', ['get', 'is_seed'], ['concat', '🔒 ', ['get', 'name']], ['get', 'name']], 'text-size': 13 },
+        id: 'zone-name', type: 'symbol', source: 'zone-labels',
+        layout: { 'text-field': ['get', 'name'], 'text-size': 13, 'text-anchor': 'bottom', 'text-offset': [0, -0.3] },
         paint: { 'text-color': C.text, 'text-halo-color': C.bg, 'text-halo-width': 1.5 },
       });
       map.addLayer({ id: 'old', type: 'line', source: 'old', paint: { 'line-color': C.flight, 'line-width': 2, 'line-opacity': 0.45, 'line-dasharray': [3, 2] } });
@@ -234,6 +235,16 @@ export function Airspace() {
     if (!ready || !map) return;
     const shown = (zones.data?.features ?? []).filter((z) => yellow || z.properties.zone_type !== 'yellow');
     setData(map, 'zones', { type: 'FeatureCollection', features: shown });
+    // One label per zone, just inside its southern edge (ring zones share a centre).
+    setData(map, 'zone-labels', {
+      type: 'FeatureCollection',
+      features: shown.map((z) => {
+        const g = z.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon;
+        const outer = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates.flatMap((p) => p[0]);
+        const south = outer.reduce((a, b) => (b[1] < a[1] ? b : a));
+        return { type: 'Feature', properties: z.properties, geometry: { type: 'Point', coordinates: south } };
+      }),
+    });
   }, [ready, zones.data, yellow]);
 
   // Route check: two clicks ask the planner.
@@ -287,7 +298,7 @@ export function Airspace() {
 
   return (
     <div className="flex h-full min-w-0 flex-col text-sm text-d-text">
-      <header className="flex flex-wrap items-center gap-3 px-5 py-3">
+      <header className="flex flex-wrap items-center gap-3 px-5 py-3 xl:pr-64">
         <h1 className="font-head text-xl font-bold">Airspace</h1>
         <span className="rounded-full bg-d-packingBg px-2.5 py-1 text-xs font-bold text-d-packing">
           Approximate – verify on Digital Sky
@@ -313,7 +324,7 @@ export function Airspace() {
             <span><span className="text-d-hold">■</span> Red: no flying</span>
             <span><span className="text-d-packing">■</span> Yellow: permission needed</span>
             <span><span className="text-d-marigold">▨</span> Temporary</span>
-            <span>🔒 Seed zone (read-only)</span>
+            <span>Built-in zones are read-only</span>
           </p>
         </div>
         <aside className="w-full space-y-[14px] overflow-auto p-[14px] lg:w-[388px]">
