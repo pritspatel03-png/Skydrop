@@ -1,13 +1,13 @@
 -- S7-ML-03: the only data the ops copilot may read. No names, phones, addresses or user ids.
 CREATE VIEW v_orders AS
-SELECT o.id AS order_id, h.name AS hub_name, o."hubId" AS hub_id, o.status::text AS status,
+SELECT o.id AS order_id, d.name AS drop_point_name, h.name AS hub_name, o."hubId" AS hub_id, o.status::text AS status,
   (o."createdAt" AT TIME ZONE 'Asia/Kolkata')::date AS order_date,
   EXTRACT(HOUR FROM o."createdAt" AT TIME ZONE 'Asia/Kolkata')::int AS order_hour,
   o."totalPaise" / 100.0 AS total_rupees, o."paymentMethod"::text AS payment_method,
   o.mode::text AS mode, o.priority,
   (o."deliveredAt" IS NOT NULL AND o."promiseBy" IS NOT NULL AND o."deliveredAt" > o."promiseBy") AS late,
   ROUND(EXTRACT(EPOCH FROM (o."deliveredAt" - o."createdAt"))::numeric / 60, 1) AS delivery_minutes
-FROM orders o JOIN hubs h ON h.id = o."hubId";
+FROM orders o JOIN hubs h ON h.id = o."hubId" JOIN drop_points d ON d.id = o."dropPointId";
 
 CREATE VIEW v_order_items AS
 SELECT i."orderId" AS order_id, h.name AS hub_name, p."nameEn" AS product_name, c."nameEn" AS category,

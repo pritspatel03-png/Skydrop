@@ -17,6 +17,7 @@ const icons: Record<string, string> = {
   '/eta': 'M21 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 13l4-5M10 1h4',
   '/prescriptions': 'M5 3h14v18H5zM9 10h6M12 7v6M9 17h6',
   '/fleet': 'M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6',
+  '/today': 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4',
   '/airspace': 'M2 11l20-9-9 20-2-9z',
   '/settings':
     'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',

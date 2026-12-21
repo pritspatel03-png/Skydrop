@@ -10,7 +10,7 @@ from sqlglot import exp
 from . import llm
 
 VIEWS = {
-    "v_orders": "order_id, hub_name, hub_id, status(placed|paid|accepted|packing|ready|in_flight|arrived|delivered|"
+    "v_orders": "order_id, drop_point_name, hub_name, hub_id, status(placed|paid|accepted|packing|ready|in_flight|arrived|delivered|"
     "cancelled|failed|on_hold), order_date(IST date), order_hour(0-23), total_rupees, payment_method(stripe|demo), "
     "mode(drone|bike|walk), priority(bool), late(bool), delivery_minutes",
     "v_order_items": "order_id, hub_name, product_name, category, qty, line_rupees, order_date, status",
@@ -36,6 +36,12 @@ EXAMPLES = [
      f"SELECT order_date, sum(total_rupees) AS rupees FROM v_orders WHERE status <> 'cancelled' AND order_date > {TODAY} - 7 GROUP BY order_date ORDER BY order_date"),
     ("How many flights did each drone make today?",
      f"SELECT drone_name, count(*) AS flights FROM v_flights WHERE flight_date = {TODAY} GROUP BY drone_name ORDER BY flights DESC"),
+    ("Stock-outs this week",
+     "SELECT hub_name, count(*) AS out_of_stock FROM v_stock WHERE on_hand - reserved <= 0 GROUP BY hub_name ORDER BY out_of_stock DESC"),
+    ("Slowest drop points",
+     "SELECT drop_point_name, round(avg(delivery_minutes), 1) AS minutes, count(*) AS orders FROM v_orders WHERE status = 'delivered' GROUP BY drop_point_name ORDER BY minutes DESC LIMIT 10"),
+    ("Drone flights by hub",
+     "SELECT hub_name, count(*) AS flights FROM v_flights GROUP BY hub_name ORDER BY flights DESC"),
 ]
 # Anything that is not a plain read. Checked on the question and, structurally, on the SQL.
 _WRITE = re.compile(r"\b(delete|drop|truncate|update|insert|alter|grant|revoke|create)\b", re.I)
