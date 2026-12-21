@@ -327,3 +327,102 @@ body {
     }
   }
 }
+
+.night nav li + li {
+  margin-top: 10px;
+}
+.night nav svg {
+  width: 20px;
+  height: 20px;
+}
+.night nav li[title] {
+  color: #9fb0c7;
+}
+.night .ops-map header {
+  min-height: 85px;
+}
+.night .drone-switch {
+  height: 48px;
+  padding: 0 8px 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.night .drone-switch span {
+  width: 52px;
+  padding: 4px;
+}
+.night .drone-switch span:before {
+  width: 24px;
+  height: 24px;
+}
+.night .drone-switch[aria-pressed='true'] span:before {
+  transform: translateX(20px);
+}
+.night .ops-map aside table td:first-child {
+  color: #9fb0c7;
+}
+.night .ops-map aside table td:nth-child(2) {
+  font-weight: 700;
+}
+.night .ops-map aside table th:nth-child(2) {
+  color: #e8eef7;
+  font-weight: 700;
+}
+.night .ops-map dialog button {
+  width: 48%;
+  border-radius: 999px;
+  height: 48px;
+}
+.night .ops-map dialog p {
+  color: #9fb0c7;
+  line-height: 1.6;
+}
+.night .ops-map dialog h2 {
+  font:
+    700 22px 'Plus Jakarta Sans',
+    sans-serif;
+}
+.night [data-order] td:first-child span {
+  font:
+    600 14px Inter,
+    sans-serif;
+}
+.night[data-route='/metrics'] .reports > div:first-of-type {
+  margin-top: -54px;
+  margin-right: 88px;
+  height: 52px;
+}
+@media (min-width: 1280px) {
+  .night:has(.ops-map) > div > header {
+    left: 88px;
+    right: auto;
+    top: auto;
+    bottom: 12px;
+    width: 228px;
+    justify-content: center;
+    background: #0a1320;
+    padding: 6px 0;
+  }
+  .night .ops-map > div > aside {
+    padding-bottom: 72px;
+  }
+}
+@media (max-width: 1279px) {
+  .night[data-route='/metrics'] .reports > div:first-of-type {
+    margin-right: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night .ops-map aside a.block {
+    animation: night-in 0.28s ease backwards;
+  }
+  .night .ops-map aside a.block:nth-child(3) {
+    animation-delay: 50ms;
+  }
+  .night .ops-map aside a.block:nth-child(n + 4) {
+    animation-delay: 95ms;
+  }
+  .night .ops-map aside a.block:hover {
+    transform: translateX(3px);
+  }
+}

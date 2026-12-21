@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/Layout';
@@ -17,6 +17,7 @@ import { navItems } from './nav';
 import { useAuth, bootstrap } from './lib/auth';
 import { DroneLoader } from './motion/DroneLoader';
 
+const Walkthrough = lazy(() => import('./pages/Walkthrough'));
 const queryClient = new QueryClient();
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -42,6 +43,14 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          <Route
+            path="/preview/:screen?"
+            element={
+              <Suspense fallback={<DroneLoader />}>
+                <Walkthrough />
+              </Suspense>
+            }
+          />
           <Route path="/login" element={<Login />} />
           <Route path="/demo/locker" element={<LockerSim />} />
           <Route path="/dev/gallery/:id" element={<Gallery />} />

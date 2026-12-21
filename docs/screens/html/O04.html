@@ -1,0 +1,74 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A1320}
+*{box-sizing:border-box}
+button{font-family:inherit}
+a{color:#5B9BFF}a:hover{color:#E8EEF7}
+</style>
+</head><body>
+<div style="width: 100%; min-height: 900px; background: #0A1320; font-family: Inter, sans-serif; color: #E8EEF7; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 0 0 72px; background: #111C2E; border-right: 1px solid #24344D; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+    <span style="width: 40px; height: 40px; border-radius: 12px; background: #7C6CF2; display: flex; align-items: center; justify-content: center; margin-bottom: 10px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" transform="rotate(45 10 10)" fill="#FFFFFF"></rect></svg></span>
+    <a href="O01-LiveMap.dc.html" aria-label="Live map" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="#9FB0C7" stroke-width="1.8"></path></svg></a>
+    <a href="O02-Demand.dc.html" aria-label="Demand" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v8l-7 4-7-4V7z" fill="none" stroke="#9FB0C7" stroke-width="1.8"></path></svg></a>
+    <a href="O03-Forecast.dc.html" aria-label="Forecast" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18 M5 16l4-5 4 3 6-8" fill="none" stroke="#9FB0C7" stroke-width="1.8"></path></svg></a>
+    <a href="O04-Fleet.dc.html" aria-label="Fleet and safety" style="width: 48px; height: 48px; border-radius: 12px; background: #18263B; border: 1px solid #5B9BFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="#E8EEF7" stroke-width="1.8"></path></svg></a>
+  </nav>
+  <div style="flex: 999 1 560px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; line-height: 26px">Fleet and safety</h1>
+      <div style="flex: 1"></div>
+      <button style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #FFA733; color: #0E1B2C; font-size: 14px; font-weight: 700">Add hold</button>
+    </div>
+    <div style="border-radius: 12px; background: #2A2210; border: 1px solid #5C4A1A; padding: 12px 16px; display: flex; gap: 10px; align-items: center; font-size: 15px">
+      <span style="color: #FFC24D; font-weight: 800">⚠</span><span><strong style="color: #FFC24D">Gusts near limit.</strong> New drone flights pause above 30 km/h. Bikes keep running.</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section style="flex: 3 1 520px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px">Drones</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px">
+          <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between"><strong>Garud-1</strong><span style="color: #9D90FF; font-size: 13px; font-weight: 700">◆ Flying</span></div><div style="height: 8px; border-radius: 4px; background: #24344D"><div style="width: 71%; height: 8px; border-radius: 4px; background: #3DD68C"></div></div><span style="font-size: 13px; color: #9FB0C7">Battery 71% · checked 09:40</span></div>
+          <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between"><strong>Garud-2</strong><span style="color: #5B9BFF; font-size: 13px; font-weight: 700">⚡ Charging</span></div><div style="height: 8px; border-radius: 4px; background: #24344D"><div style="width: 38%; height: 8px; border-radius: 4px; background: #FFC24D"></div></div><span style="font-size: 13px; color: #9FB0C7">Battery 38% · ready 10:55</span></div>
+          <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between"><strong>Garud-3</strong><span style="color: #9D90FF; font-size: 13px; font-weight: 700">◆ Flying</span></div><div style="height: 8px; border-radius: 4px; background: #24344D"><div style="width: 88%; height: 8px; border-radius: 4px; background: #3DD68C"></div></div><span style="font-size: 13px; color: #9FB0C7">Battery 88% · checked 10:02</span></div>
+          <div style="border-radius: 12px; background: #111C2E; border: 1px solid #5C2A30; padding: 14px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between"><strong>Garud-4</strong><span style="color: #FF6B6E; font-size: 13px; font-weight: 700">✕ Grounded – wind</span></div><div style="height: 8px; border-radius: 4px; background: #24344D"><div style="width: 95%; height: 8px; border-radius: 4px; background: #3DD68C"></div></div><span style="font-size: 13px; color: #9FB0C7">Battery 95% · waiting for wind</span></div>
+          <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between"><strong>Garud-5</strong><span style="color: #FFC24D; font-size: 13px; font-weight: 700">⚠ Service due</span></div><div style="height: 8px; border-radius: 4px; background: #24344D"><div style="width: 60%; height: 8px; border-radius: 4px; background: #3DD68C"></div></div><span style="font-size: 13px; color: #9FB0C7">Battery 60% · 48 flights since check</span></div>
+          <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 14px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between"><strong>Garud-6</strong><span style="color: #3DD68C; font-size: 13px; font-weight: 700">✓ Ready</span></div><div style="height: 8px; border-radius: 4px; background: #24344D"><div style="width: 100%; height: 8px; border-radius: 4px; background: #3DD68C"></div></div><span style="font-size: 13px; color: #9FB0C7">Battery 100% · Bay 1</span></div>
+        </div>
+        <h2 style="margin: 6px 0 0; font-size: 16px">Riders</h2>
+        <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; overflow-x: auto">
+          <div style="min-width: 480px; display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; font-size: 14px">
+            <span style="padding: 10px 14px; color: #9FB0C7; border-bottom: 1px solid #24344D">Rider</span><span style="padding: 10px 14px; color: #9FB0C7; border-bottom: 1px solid #24344D">Status</span><span style="padding: 10px 14px; color: #9FB0C7; border-bottom: 1px solid #24344D">On board</span><span style="padding: 10px 14px; color: #9FB0C7; border-bottom: 1px solid #24344D">Shift ends</span>
+            <span style="padding: 10px 14px; border-bottom: 1px solid #24344D">Rakesh</span><span style="padding: 10px 14px; border-bottom: 1px solid #24344D; color: #FFC53D; font-weight: 700">● On the way</span><span style="padding: 10px 14px; border-bottom: 1px solid #24344D">3 orders</span><span style="padding: 10px 14px; border-bottom: 1px solid #24344D">15:00</span>
+            <span style="padding: 10px 14px; border-bottom: 1px solid #24344D">Amit</span><span style="padding: 10px 14px; border-bottom: 1px solid #24344D; color: #3DD68C; font-weight: 700">✓ Idle</span><span style="padding: 10px 14px; border-bottom: 1px solid #24344D">0</span><span style="padding: 10px 14px; border-bottom: 1px solid #24344D">15:00</span>
+            <span style="padding: 10px 14px">Sana</span><span style="padding: 10px 14px; color: #5B9BFF; font-weight: 700">↺ To pickup</span><span style="padding: 10px 14px">1 order</span><span style="padding: 10px 14px">23:00</span>
+          </div>
+        </div>
+      </section>
+      <section style="flex: 2 1 320px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px">Weather safety</h2>
+        <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center">
+            <div><span style="font-size: 12px; color: #9FB0C7">Wind</span><strong style="display: block; font-size: 22px">18 km/h</strong></div>
+            <div><span style="font-size: 12px; color: #9FB0C7">Gusts</span><strong style="display: block; font-size: 22px; color: #FFC24D">27 km/h</strong></div>
+            <div><span style="font-size: 12px; color: #9FB0C7">Rain</span><strong style="display: block; font-size: 22px">0%</strong></div>
+          </div>
+          <div style="position: relative; height: 14px; border-radius: 7px; background: #24344D"><div style="width: 68%; height: 14px; border-radius: 7px; background: #FFC24D"></div><div style="position: absolute; left: 75%; top: -5px; width: 3px; height: 24px; background: #FF6B6E"></div></div>
+          <span style="font-size: 13px; color: #9FB0C7">Gusts 27 of 30 km/h limit (red line)</span>
+        </div>
+        <h2 style="margin: 4px 0 0; font-size: 16px">Active holds</h2>
+        <div style="border-radius: 12px; background: #111C2E; border: 1px solid #24344D; padding: 4px 14px">
+          <div style="display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #24344D; font-size: 14px"><span style="color: #FFC24D; font-weight: 700">⚠ Weather</span><span style="flex: 1">Drones paused above 30 km/h</span><span style="color: #9FB0C7">auto</span></div>
+          <div style="display: flex; gap: 10px; padding: 10px 0; font-size: 14px"><span style="color: #5B9BFF; font-weight: 700">■ Manual</span><span style="flex: 1">Maninagar rooftop pad repair</span><span style="color: #9FB0C7">till 13:00</span></div>
+        </div>
+        <h2 style="margin: 4px 0 0; font-size: 16px">Alerts</h2>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+          <div style="display: flex; gap: 10px"><span style="color: #9FB0C7; width: 44px">10:21</span><span><span style="color: #FF6B6E; font-weight: 700">✕</span> Garud-4 grounded by wind rule</span></div>
+          <div style="display: flex; gap: 10px"><span style="color: #9FB0C7; width: 44px">10:05</span><span><span style="color: #3DD68C; font-weight: 700">✓</span> 7 drone orders moved to bikes</span></div>
+          <div style="display: flex; gap: 10px"><span style="color: #9FB0C7; width: 44px">09:48</span><span><span style="color: #FFC24D; font-weight: 700">⚠</span> Garud-5 service due soon</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</body></html>

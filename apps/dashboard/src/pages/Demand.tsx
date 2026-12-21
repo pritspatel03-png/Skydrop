@@ -5,7 +5,7 @@ import { HourSlider } from '../components/insights/HourSlider';
 import { TopAreasList } from '../components/insights/TopAreasList';
 import { SimulatedBadge } from '../components/insights/SimulatedBadge';
 import { DarkEmptyState, JobWarningBanner } from '../components/insights/banners';
-import { heatColor } from '../lib/heatScale';
+
 import { getHotspots, runNightlyJob, HUBS } from '../lib/insights';
 import { useAuth } from '../lib/auth';
 
@@ -53,7 +53,8 @@ export function Demand() {
   });
 
   const data = query.data;
-  const noForecast = query.isError && (query.error as { code?: string })?.code === 'NO_FORECAST_YET';
+  const noForecast =
+    query.isError && (query.error as { code?: string })?.code === 'NO_FORECAST_YET';
 
   function onHour(hRaw: number) {
     setAllDay(false);
@@ -67,15 +68,30 @@ export function Demand() {
         <h1 className="font-head text-xl font-bold text-d-text">Demand hotspots</h1>
 
         <div className="ml-auto flex items-center gap-2">
-          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-            className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text" />
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
+          />
           <span className="text-d-muted">→</span>
-          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-            className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text" />
-          <select value={hubId} onChange={(e) => setHubId(e.target.value)}
-            className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text">
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
+          />
+          <select
+            value={hubId}
+            onChange={(e) => setHubId(e.target.value)}
+            className="rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
+          >
             <option value="">All hubs</option>
-            {HUBS.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
+            {HUBS.map((h) => (
+              <option key={h.value} value={h.value}>
+                {h.label}
+              </option>
+            ))}
           </select>
           <SimulatedBadge />
         </div>
@@ -90,56 +106,67 @@ export function Demand() {
           />
         </div>
       ) : query.isError ? (
-        <DarkEmptyState title="Could not load demand" body="The insights API did not respond. Check the ML service and try again." />
+        <DarkEmptyState
+          title="Could not load demand"
+          body="The insights API did not respond. Check the ML service and try again."
+        />
       ) : (
         <div className="relative flex min-h-0 min-w-[800px] flex-1">
           {/* Map + slider overlay */}
-          <div className="relative min-h-0 flex-1 p-3">
+          <div className="relative min-h-0 flex-1">
             <HexDemandMap
-              cells={(data?.cells ?? []).map((c) => ({ h3: c.h3, orders: c.orders, intensity: c.intensity }))}
+              cells={(data?.cells ?? []).map((c) => ({
+                h3: c.h3,
+                orders: c.orders,
+                intensity: c.intensity,
+              }))}
               clusters={data?.clusters ?? []}
               showClusters={showClusters}
             />
-            <div className="pointer-events-none absolute inset-x-6 bottom-6 flex justify-center">
-              <div className="pointer-events-auto flex items-center gap-4 rounded-card bg-d-panel/95 px-4 py-3 shadow-lg backdrop-blur">
+            <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+              <div className="pointer-events-auto flex w-full items-center gap-4 rounded-xl border border-d-line bg-d-panel/95 px-4 py-2 shadow-lg backdrop-blur">
                 <button
                   onClick={() => setAllDay((v) => !v)}
                   className={`h-12 rounded-lg px-3 text-[13px] font-semibold ${allDay ? 'bg-d-raised text-d-text' : 'text-d-muted hover:text-d-text'}`}
                 >
                   All day
                 </button>
-                <div className={allDay ? 'pointer-events-none opacity-40' : ''} style={{ width:'min(460px,38vw)' }}>
+                <div className={allDay ? 'pointer-events-none opacity-40' : ''} style={{ flex: 1 }}>
                   <HourSlider
                     hour={hour}
                     playing={playing && !allDay}
                     onHour={onHour}
-                    onTogglePlay={() => { setAllDay(false); setPlaying((p) => !p); }}
+                    onTogglePlay={() => {
+                      setAllDay(false);
+                      setPlaying((p) => !p);
+                    }}
                   />
                 </div>
-              </div>
-            </div>
-            {/* Legend */}
-            <div className="absolute top-6 left-6 rounded-card bg-d-panel/95 px-3 py-2 text-[12px] text-d-muted backdrop-blur">
-              <div className="mb-1">Orders per hex</div>
-              <div className="flex items-center gap-2">
-                low
-                <span className="h-2 w-28 rounded-full"
-                  style={{ background: `linear-gradient(90deg, ${heatColor(0)}, ${heatColor(0.5)}, ${heatColor(1)})` }} />
-                high
               </div>
             </div>
           </div>
 
           {/* Side panel */}
-          <aside className="w-[280px] overflow-auto border-l border-d-line p-4">
+          <aside className="w-[260px] overflow-auto border-l border-d-line p-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-head text-base font-bold text-d-text">Top 5 hotspots</h2>
-              {query.isFetching ? <span className="text-[12px] text-d-muted">updating…</span> : null}
+              <h2 className="font-head text-base font-bold text-d-text">
+                Top hotspots{!allDay && ' at ' + (hour % 12 || 12) + (hour >= 12 ? ' PM' : ' AM')}
+              </h2>
+              {query.isFetching ? (
+                <span className="text-[12px] text-d-muted">updating…</span>
+              ) : null}
             </div>
-            <p className="mb-3 text-[12px] text-d-muted">{allDay ? 'All day' : `${String(hour).padStart(2, '0')}:00`}</p>
+            <p className="sr-only mb-3 text-[12px] text-d-muted">
+              {allDay ? 'All day' : `${String(hour).padStart(2, '0')}:00`}
+            </p>
             <TopAreasList areas={(data?.top_areas ?? []).slice(0, 5)} />
             <label className="mt-5 flex cursor-pointer items-center gap-2 text-[14px] text-d-text">
-              <input type="checkbox" checked={showClusters} onChange={(e) => setShowClusters(e.target.checked)} className="accent-d-marigold" />
+              <input
+                type="checkbox"
+                checked={showClusters}
+                onChange={(e) => setShowClusters(e.target.checked)}
+                className="accent-d-marigold"
+              />
               Show clusters
             </label>
           </aside>

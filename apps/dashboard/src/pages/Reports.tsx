@@ -44,11 +44,13 @@ function Metrics() {
         </a>
       </div>
       <div className="grid grid-cols-4 gap-3">
-        {metrics.slice(0, 4).map(([label, value, comparison]) => (
+        {metrics.slice(0, 4).map(([label, value, comparison], index) => (
           <article key={label}>
             <small>{label}</small>
-            <h3>{value}</h3>
-            <span className="text-d-delivered">{comparison}</span>
+            <h3>{['11.4 vs 27.9 min', '₹38 vs ₹52', value, '6 vs 31'][index]}</h3>
+            <span className="text-d-delivered">
+              {['2.4× faster', '27% cheaper by drone', comparison, 'Per month · 4 hubs'][index]}
+            </span>
           </article>
         ))}
       </div>

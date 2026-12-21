@@ -32,6 +32,8 @@ export function HeatGrid({ values }: { values: number[][] }) {
                 <button
                   key={`${r}-${c}`}
                   onClick={() => setSel({ r, c })}
+                  onMouseEnter={()=>setSel({r,c})} onFocus={()=>setSel({r,c})}
+                  aria-label={row+' '+c+':00 · '+Math.round(v*100)+'%'}
                   title={`${row} ${c}:00 — ${Math.round(v * 100)}%`}
                   className="h-[22px] rounded"
                   style={{

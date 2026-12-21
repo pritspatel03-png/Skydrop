@@ -1,5 +1,5 @@
 import { useState, useId } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '@skydrop/shared';
 import { otpRequest, otpVerify } from '../lib/auth';
 import { Logo } from '../components/Logo';
@@ -9,6 +9,9 @@ export function Login() {
     <div className="flex min-h-full flex-col items-center justify-center gap-8 bg-d-bg px-5">
       <Logo variant="ops" tone="light" size={44} />
       <LoginForm />
+      <Link className="text-sm text-d-link hover:underline" to="/preview/O01">
+        Explore the simulated dashboard →
+      </Link>
     </div>
   );
 }

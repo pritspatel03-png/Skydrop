@@ -232,7 +232,12 @@ export function LiveMap() {
 
   return (
     <div className="relative h-full w-full">
-      <div ref={ref} data-testid="live-map" className="h-full w-full" />
+      <div
+        ref={ref}
+        style={{ visibility: preview ? 'hidden' : 'visible' }}
+        data-testid="live-map"
+        className="h-full w-full"
+      />
       {preview && <RoutePreview />}
       <MapHolds />
       <div className="absolute bottom-14 left-4 flex items-center gap-3">

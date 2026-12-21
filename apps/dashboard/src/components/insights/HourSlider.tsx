@@ -2,8 +2,16 @@
 import { useEffect } from 'react';
 import { heatColor } from '../../lib/heatScale';
 
-export function HourSlider({ hour, playing, onHour, onTogglePlay }: {
-  hour: number; playing: boolean; onHour: (h: number) => void; onTogglePlay: () => void;
+export function HourSlider({
+  hour,
+  playing,
+  onHour,
+  onTogglePlay,
+}: {
+  hour: number;
+  playing: boolean;
+  onHour: (h: number) => void;
+  onTogglePlay: () => void;
 }) {
   // Advance an hour per 700ms while playing; reduce-motion users just see the step.
   useEffect(() => {
@@ -22,16 +30,25 @@ export function HourSlider({ hour, playing, onHour, onTogglePlay }: {
         {playing ? '❚❚' : '▶'}
       </button>
       <span className="w-20 font-head text-[20px] font-bold tabular-nums text-d-text">
-        {String(hour).padStart(2, '0')}:00
+        {hour % 12 || 12} {hour >= 12 ? 'PM' : 'AM'}
       </span>
       <input
-        type="range" min={0} max={23} value={hour}
+        aria-label="Demand hour"
+        type="range"
+        min={0}
+        max={23}
+        value={hour}
         onChange={(e) => onHour(Number(e.target.value))}
         className="h-1 flex-1 accent-d-marigold"
       />
       <span className="flex items-center gap-2 text-[12px] text-d-muted">
         0
-        <span className="h-3 w-24 rounded-full" style={{ background: `linear-gradient(90deg, ${heatColor(0)}, ${heatColor(0.5)}, ${heatColor(1)})` }} />
+        <span
+          className="h-3 w-24 rounded-full"
+          style={{
+            background: `linear-gradient(90deg, ${heatColor(0)}, ${heatColor(0.5)}, ${heatColor(1)})`,
+          }}
+        />
         40 orders/h
       </span>
     </div>

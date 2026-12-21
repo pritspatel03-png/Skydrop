@@ -191,8 +191,8 @@ export function Orders() {
           </div>
         )}
 
-        <table className="w-full overflow-hidden rounded-xl bg-d-panel text-left text-sm">
-          <thead className="h-9 bg-d-raised text-xs text-d-muted">
+        <table className="w-full overflow-hidden rounded-xl ring-1 ring-d-line bg-d-panel text-left text-sm">
+          <thead className="h-11 border-b border-d-line text-xs text-d-muted">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((h) => (
@@ -214,6 +214,8 @@ export function Orders() {
                 data-order={row.original.id}
                 key={row.id}
                 className="h-12 cursor-pointer border-t border-d-rowLine hover:bg-white/5"
+                tabIndex={0}
+                onKeyDown={e=>{if(e.key==='Enter')setOpenId(row.original.id)}}
                 onClick={() => setOpenId(row.original.id)}
               >
                 {row.getVisibleCells().map((cell) => (
@@ -276,7 +278,7 @@ function OrderDrawer({
               });
         }}
       />
-      <h3 className="mt-4 h-9 bg-d-raised text-xs text-d-muted">Timeline</h3>
+      <h3 className="mt-4 h-11 border-b border-d-line text-xs text-d-muted">Timeline</h3>
       <ol className="mt-2 space-y-2">
         {timeline.data?.items.map((e, i) => (
           <li key={i} className="text-sm text-d-text">

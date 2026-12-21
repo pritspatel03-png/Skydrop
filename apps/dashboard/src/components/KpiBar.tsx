@@ -7,8 +7,8 @@ import { CountUp } from '../motion/CountUp';
 // M10: numeric KPIs count up to their value; non-numeric ('—') render as-is.
 function Kpi({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-d-line bg-d-panel px-3 py-1.5 flex flex-col">
-      <span className="text-[11px] text-d-muted">{label}</span>
+    <div className="rounded-xl border border-d-line bg-d-panel px-[14px] h-14 flex justify-center flex-col">
+      <span className="text-xs text-d-muted">{label}</span>
       <span className="text-xl font-bold leading-tight text-d-text">
         {typeof value === 'number' ? <CountUp to={value} /> : value}
       </span>
@@ -16,7 +16,7 @@ function Kpi({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-export function KpiBar() {
+export function KpiBar({ riders }: { riders?: number }) {
   const hubId = useAuth((s) => s.hubId);
   const q = useQuery({
     queryKey: ['kpis', hubId],
@@ -39,14 +39,38 @@ export function KpiBar() {
   const k = q.data;
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <span className="font-head text-lg font-bold">Live operations</span>
-      <Kpi label="Orders today" value={k.orders_total} />
-      <Kpi label="Delivered" value={k.delivered} />
-      <Kpi label="In flight" value={k.drones_in_flight} />
-      <Kpi label="Available" value={k.drones_available} />
-      <Kpi label="Avg min" value={k.avg_delivery_min ?? '—'} />
-      <Kpi label="On time %" value={k.on_time_pct ?? '—'} />
-      <Kpi label="On hold" value={k.orders_on_hold} />
+      <h1 className="font-head text-xl font-bold mr-2">Live operations</h1>
+      <details className="relative">
+        <summary className="list-none cursor-pointer" title="View order totals">
+          <Kpi label="Orders today" value={k.orders_total} />
+        </summary>
+        <div className="absolute z-20 top-full mt-2 min-w-44 rounded-xl bg-d-panel p-4 border border-d-line shadow-xl">
+          <p>
+            Delivered <b className="float-right text-d-delivered">{k.delivered}</b>
+          </p>
+          <p>
+            On hold <b className="float-right text-d-packing">{k.orders_on_hold}</b>
+          </p>
+          <p>
+            Cancelled <b className="float-right">{k.cancelled}</b>
+          </p>
+        </div>
+      </details>
+      <Kpi
+        label="Avg delivery"
+        value={k.avg_delivery_min == null ? '—' : k.avg_delivery_min + ' min'}
+      />
+      <Kpi label="On time" value={k.on_time_pct == null ? '—' : k.on_time_pct + '%'} />
+      <Kpi
+        label="Fleet"
+        value={
+          k.drones_in_flight +
+          ' flying · ' +
+          k.drones_available +
+          ' ready' +
+          (riders == null ? '' : ' · ' + riders + ' riders')
+        }
+      />
     </div>
   );
 }

@@ -20,12 +20,14 @@ export function Layout() {
   const setHub = useAuth((s) => s.setHub);
 
   return (
-    <div className="night flex h-full bg-d-bg text-d-text">
+    <div data-route={location.pathname} className="night flex h-full bg-d-bg text-d-text">
       <Sidebar />
       <div className="flex flex-1 flex-col min-w-0">
         <header className="flex items-center justify-end gap-2 px-5 pt-3 xl:absolute xl:top-[18px] xl:right-5 xl:z-10 xl:p-0">
           <div className="flex items-center gap-3">
-            {!['/metrics', '/demo', '/reasons', '/peak-time', '/demand'].includes(location.pathname) && (
+            {!['/metrics', '/demo', '/reasons', '/peak-time', '/demand'].includes(
+              location.pathname,
+            ) && (
               <select
                 className="max-w-36 rounded-button border border-d-line bg-d-raised px-2 py-1 text-sm text-d-text"
                 value={hubId ?? ''}

@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import { navItems } from '../nav';
 
 const icons: Record<string, string> = {
@@ -7,12 +7,12 @@ const icons: Record<string, string> = {
   '/demo': 'M6 3l14 9-14 9z',
   '/metrics': 'M3 3h18v14H3zM12 17v4M8 21h8M6 13l4-5 4 3 4-5',
   '/reasons': 'M3 20h18M6 15V9m6 6V4m6 11v-4',
-  '/orders': 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 4l9 5',
+  '/orders': 'M5 3h14v18H5zM8 8h8m-8 4h5m-5 4h8',
   '/demo/locker': 'M4 3h16v18H4zM4 12h16M10 7h4M10 16h4',
   '/riders':
     'M9 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M23 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0M5 16l5-8h6l3 8M10 8l3 8H5M8 5h4M16 8l-1-4h3',
-  '/demand': 'M3 20V4M3 20h18M7 15l5-6 4 3 5-8',
-  '/peak-time': 'M4 20V12h3v8zM11 20V4h3v16zM18 20V8h3v12z',
+  '/demand': 'M12 3l8 4.5v9L12 21l-8-4.5v-9Z',
+  '/peak-time': 'M3 20h18M5 14l5-6 4 4 5-8',
   '/stock': 'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
   '/eta': 'M21 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 13l4-5M10 1h4',
   '/prescriptions': 'M5 3h14v18H5zM9 10h6M12 7v6M9 17h6',
@@ -27,14 +27,18 @@ export function Sidebar() {
       aria-label="Operations"
       className="w-[72px] shrink-0 border-r border-d-line bg-d-panel h-full overflow-y-auto py-4"
     >
-      <div className="mb-5 flex justify-center">
+      <Link
+        to="/preview/O01"
+        title="Explore simulated dashboard"
+        className="mb-5 flex justify-center"
+      >
         <span
           aria-label="SkyDrop"
-          className="grid size-10 place-items-center rounded-xl bg-[#7969f5]"
+          className="grid size-10 place-items-center rounded-xl bg-[#7C6CF2]"
         >
           <span className="size-2.5 rotate-45 rounded-sm bg-white" />
         </span>
-      </div>
+      </Link>
       <ul className="space-y-1">
         {navItems.map((item) => (
           <li key={item.path}>

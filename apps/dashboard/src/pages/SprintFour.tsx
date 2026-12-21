@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { KpiBar } from '../components/KpiBar';
 import { getOpsOrders } from '../lib/ops';
 import { useState } from 'react';
@@ -105,15 +105,21 @@ export function Stock() {
                 items.reduce((n, i) => n + i.suggested_restock, 0) + ' units',
               ],
             ].map(([label, value]) => (
-              <div key={label} className={panel}>
+              <div
+                key={label}
+                className={
+                  panel + (label === 'Stock-out risk' && Number(value) > 0 ? ' !border-d-hold' : '')
+                }
+              >
                 <p className="text-d-muted">{label}</p>
-                <strong className="text-xl">{value}</strong>
+                <strong className="text-[26px]">{value}</strong>
               </div>
             ))}
           </div>
           <div className="grid items-start gap-4 xl:grid-cols-[1fr_300px]">
             <div className={panel}>
-              <div className="flex gap-2">
+              <div className="flex gap-2 items-center mb-3 flex-wrap">
+                <h2 className="font-head font-bold text-base mr-2">Items</h2>
                 {['', 'stockout_risk', 'low', 'ok'].map((r, i) => (
                   <button
                     key={r}
@@ -121,13 +127,14 @@ export function Stock() {
                     aria-pressed={risk === r}
                     onClick={() => setRisk(r)}
                   >
-                    {['All', 'Stock-out risk', 'Low', 'OK'][i]}
+                    {['All', 'Stock-out risk', 'Low', 'OK'][i]}{' '}
+                    {r ? items.filter((item) => item.risk === r).length : items.length}
                   </button>
                 ))}
               </div>
               <table className="w-full text-left">
                 <thead className="text-xs text-d-muted">
-                  <tr className="h-9">
+                  <tr className="h-7">
                     {[
                       'Product',
                       'Hub',
@@ -150,7 +157,13 @@ export function Stock() {
                       </td>
                       <td>{i.on_hand}</td>
                       <td>{i.forecast_7d}</td>
-                      <td>{i.days_of_cover}</td>
+                      <td
+                        className={
+                          i.risk === 'stockout_risk' ? 'text-d-hold font-semibold' : 'font-semibold'
+                        }
+                      >
+                        {i.days_of_cover} d
+                      </td>
 
                       <td
                         className={
@@ -161,7 +174,22 @@ export function Stock() {
                               : 'text-d-hold'
                         }
                       >
-                        {i.risk.replaceAll('_', ' ')}
+                        <span
+                          className={
+                            'rounded-full px-2 py-1 text-xs font-semibold ' +
+                            (i.risk === 'ok'
+                              ? 'bg-d-deliveredBg'
+                              : i.risk === 'low'
+                                ? 'bg-d-packingBg'
+                                : 'bg-d-holdBg')
+                          }
+                        >
+                          {i.risk === 'stockout_risk'
+                            ? 'Stock-out risk'
+                            : i.risk === 'ok'
+                              ? 'OK'
+                              : 'Low'}
+                        </span>
                       </td>
                       <td>{i.suggested_restock}</td>
                     </tr>
@@ -263,6 +291,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
     refetchInterval: 10000,
   });
   const [expanded, setExpanded] = useState(true);
+  const comparison = useLocation().pathname === '/';
   const counts = Object.entries(s?.by_mode ?? {});
   const total = counts.reduce((sum, [, v]) => sum + v, 0);
   const colors: Record<string, string> = { bike: '#ffc24d', walk: '#3dd68c', drone: '#9d90ff' };
@@ -273,9 +302,9 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
     return (colors[key] ?? '#5b9bff') + ' ' + start + 'deg ' + angle + 'deg';
   });
   return (
-    <section className="flex h-full min-w-[760px] flex-col text-sm">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-d-line xl:pr-64">
-        <KpiBar />
+    <section className="flex h-full ops-map min-w-[760px] flex-col text-sm">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-[14px] border-b border-d-line">
+        <KpiBar riders={list.data?.items.length} />
         <button
           disabled={!modes.data}
           onClick={() => setConfirm(!modes.data?.drones_enabled)}
@@ -287,7 +316,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
         </button>
       </header>
       <div className="flex flex-1 min-h-[450px]">
-        <aside className="w-[240px] shrink-0 overflow-auto border-r border-d-line p-4 space-y-3">
+        <aside className="w-[260px] shrink-0 overflow-auto border-r border-d-line p-4 space-y-2.5">
           <h2 className="text-d-muted font-semibold">Live orders</h2>
           {orders.isPending
             ? 'Loading orders…'
@@ -299,7 +328,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
                     <Link
                       key={o.id}
                       to={'/orders?order=' + encodeURIComponent(o.id)}
-                      className="block rounded-xl border border-d-line bg-d-panel p-3 hover:border-d-link"
+                      className="block rounded-xl border border-d-line bg-d-panel py-2.5 px-3 text-base hover:border-d-link"
                     >
                       <div className="flex gap-2 justify-between">
                         <strong className="truncate" title={o.id}>
@@ -309,7 +338,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
                           {o.hold_reason ? 'Hold' : o.drone_id ? '◆ Drone' : ''}
                         </small>
                       </div>
-                      <p className="mt-1 capitalize text-d-muted text-xs truncate">
+                      <p className="mt-1 text-d-muted text-[13px] truncate first-letter:uppercase">
                         {o.status.replaceAll('_', ' ')} · {o.age_min} min
                       </p>
                     </Link>
@@ -319,12 +348,20 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
           <LiveMap />
           <aside className="absolute top-4 right-4 max-h-[80%] overflow-auto w-[320px] space-y-3 rounded-2xl border border-d-line bg-d-panel p-4 shadow-xl">
             <div className="flex items-center gap-2">
-              <Link className={!riders ? 'tab-on' : ''} to="/dispatch">
-                Dispatch today
-              </Link>
-              <Link className={riders ? 'tab-on' : ''} to="/riders">
-                Riders ({list.data?.items.length ?? '—'})
-              </Link>
+              {comparison ? (
+                <Link to="/dispatch" className="font-head text-base font-bold hover:text-d-link">
+                  Dispatch comparison
+                </Link>
+              ) : (
+                <>
+                  <Link className={!riders ? 'tab-on' : ''} to="/dispatch">
+                    Dispatch today
+                  </Link>
+                  <Link className={riders ? 'tab-on' : ''} to="/riders">
+                    Riders ({list.data?.items.length ?? '—'})
+                  </Link>
+                </>
+              )}
               <button
                 className="ml-auto text-lg px-2"
                 aria-expanded={expanded}
@@ -360,41 +397,43 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
                   </>
                 ) : s ? (
                   <>
-                    <div className="flex items-center gap-6">
-                      <div
-                        className="ring-chart"
-                        style={{
-                          background: total
-                            ? 'conic-gradient(' + slices.join(',') + ')'
-                            : '#24344d',
-                        }}
-                      >
-                        <strong>
-                          {total}
-                          <small className="block text-xs text-d-muted">orders</small>
-                        </strong>
+                    {!comparison && (
+                      <div className="flex items-center gap-6">
+                        <div
+                          className="ring-chart"
+                          style={{
+                            background: total
+                              ? 'conic-gradient(' + slices.join(',') + ')'
+                              : '#24344d',
+                          }}
+                        >
+                          <strong>
+                            {total}
+                            <small className="block text-xs text-d-muted">orders</small>
+                          </strong>
+                        </div>
+                        <div className="flex-1">
+                          {counts.map(([key, v]) => (
+                            <p key={key} className="capitalize leading-7">
+                              <span style={{ color: colors[key] }}>● </span>
+                              {key}
+                              <b className="float-right">{v}</b>
+                            </p>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex-1">
-                        {counts.map(([key, v]) => (
-                          <p key={key} className="capitalize leading-7">
-                            <span style={{ color: colors[key] }}>● </span>
-                            {key}
-                            <b className="float-right">{v}</b>
-                          </p>
-                        ))}
-                      </div>
-                    </div>
+                    )}
                     <table className="w-full text-left">
                       <thead>
                         <tr>
-                          <th>Metric</th>
-                          <th>AI</th>
-                          <th>Baseline</th>
+                          <th />
+                          <th>SkyDrop AI</th>
+                          <th>Simple</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(['on_time_pct', 'avg_cost_inr', 'avg_co2_g'] as const).map((k, i) => (
-                          <tr key={k} className="h-9">
+                          <tr key={k} className="h-7">
                             <td>{['On time %', 'Cost ₹', 'CO₂ g'][i]}</td>
                             <td>{s[k]}</td>
                             <td>{s.baseline[k]}</td>
@@ -426,7 +465,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
       </div>
       {confirm !== null && (
         <dialog
-          className="fixed inset-0 !m-auto w-[440px] space-y-4 rounded-card bg-d-panel p-6 text-d-text backdrop:bg-black/60"
+          className="fixed inset-0 !m-auto w-[480px] space-y-4 rounded-card bg-d-panel p-6 text-d-text backdrop:bg-black/60"
           ref={(el) => {
             if (el && !el.open) el.showModal();
           }}
