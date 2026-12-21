@@ -243,3 +243,12 @@ scripts/demo/                 order stream, labels, hold toggle
 - **Kite season:** settings seed for 10–17 Jan; synthetic "kite reports" from riders (Maninagar, old city) for the dashboard card.
 - **Battery dispatch:** simulator battery curves per drone; scenario `npm run demo:scenario -- battery-wait`, where an order waits for Garud-2 to charge.
 
+## 9. Sprint 8 additions: comparison, hubs, refill, photos, cold chain
+
+- **Cost assumptions:** the versioned settings from S4/S6, each with a source or "TEAM ASSUMPTION" note. The comparison precomputes per delivered order (orders.metrics).
+- **Hub planner demand:** forecast daily orders per H3 cell (S3/S6 models) for the next 30 days. Never population alone.
+- **Refill history (synthetic):** about 20% of synthetic customers get chronic products with regular intervals (28–32 days ± noise), 10% irregular, and some stop (censoring). No real customers.
+- **Delivery photos:** a staged set of about 1,000 photos of a team box at public or permitted spots, with variants (same photo reused, no box, dark, wrong place), split by site and session. Blur any faces before saving. Use `data/real/pod/` (git-ignored) if the team collects them; otherwise use generated placeholder images and label the report "placeholder".
+- **Cold chain:** controlled runs with dummy loads and loggers (handbook playbook 14), stored as `data/real/coldchain/*.csv`. Until runs exist, use a synthetic set from the Newton cooling model with noise, clearly labelled. Split whole runs.
+- **Address classifier:** the S6 address set plus the hand-checked 10–50 addresses.
+

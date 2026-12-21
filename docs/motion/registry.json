@@ -1108,5 +1108,75 @@
   ],
   "reducedMotion": "Instant state + haptic only",
   "status": "todo"
+ },
+ {
+  "id": "S8-M1",
+  "name": "The race",
+  "section": "Sprint 8 motions (drone vs bike, hub planner, refill, photo checks, cold box)",
+  "where": "Dashboard drone vs bike (S8x-01)",
+  "spec": "On load the drone line draws straight (600 ms) while the bike line draws along the roads (1,400 ms): a small \"race\" that shows the difference without words. Stat pairs count up after the drone line ends. Recalculate: changed numbers roll and flash `#13233D` once",
+  "build": "SVG stroke-dashoffset + CountUp",
+  "apps": [
+   "dashboard"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S8-M2",
+  "name": "Plan hubs",
+  "section": "Sprint 8 motions (drone vs bike, hub planner, refill, photo checks, cold box)",
+  "where": "Dashboard hub planner (S8x-02)",
+  "spec": "Run: button spinner; hexes fade in by demand (low → high, 400 ms); suggested hubs drop in (24 px, 1-bounce spring) and their range circles expand from 0 (500 ms); Today vs Plan numbers roll; the uncovered list reorders (FLIP)",
+  "build": "WAAPI / FLIP",
+  "apps": [
+   "dashboard"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S8-M3",
+  "name": "Refill card",
+  "section": "Sprint 8 motions (drone vs bike, hub planner, refill, photo checks, cold box)",
+  "where": "Customer home (S8x-03)",
+  "spec": "Card slides down from the header (250 ms) at most once a day. Reorder: the card shrinks and flies to the cart tab (400 ms arc) + light haptic. Not now: collapses (height 250 ms). Toggles: spring thumb",
+  "build": "Reanimated",
+  "apps": [
+   "customer"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S8-M4",
+  "name": "Photo check",
+  "section": "Sprint 8 motions (drone vs bike, hub planner, refill, photo checks, cold box)",
+  "where": "Dashboard photo checks (S8x-04)",
+  "spec": "While checking: a scan line sweeps the photo (1.2 s). Checks tick in one by one (120 ms stagger, ✓ leaf / ✕ rose Pop). Reused photo: the two photos slide together (200 ms) and a similarity overlay fades in",
+  "build": "WAAPI",
+  "apps": [
+   "dashboard"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S8-M5",
+  "name": "Cold box",
+  "section": "Sprint 8 motions (drone vs bike, hub planner, refill, photo checks, cold box)",
+  "where": "Hub pack (S8x-05)",
+  "spec": "The two risk tiles count from 0 (400 ms); choosing the insulated option fills a thermometer from 18% to 3% (500 ms) and the snowflake twinkles once. Confirm: success Pop + haptic, then the hand-over button wakes (grey → marigold)",
+  "build": "Reanimated",
+  "apps": [
+   "hub"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
  }
 ]

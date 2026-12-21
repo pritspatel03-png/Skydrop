@@ -200,7 +200,17 @@ Per ticket:
 | S7-M11 | Risk | Dashboard orders (S7x-05) | A new high-risk order's chip pulses once (rose ring, 600 ms). Drawer: SHAP bars grow (500 ms, stagger 60 ms). "Mark confirmed": chip morphs to leaf "Confirmed" (colour 200 ms + check Pop) | WAAPI |
 | S7-M12 | Expiry actions | Hub expiry (S7x-07, S7x-08) | Action tap: Move → the row slides right and out with a ✓ (250 ms) and the section count rolls; Discount → a price tag flips in (rotateY 300 ms). "Waste avoided" counts up to the new value (600 ms) + success haptic. Add batch past-date error: field shakes (M4) | Reanimated layout + Pop |
 
-Reduce motion for Sprint 7: no sways, pulses, morphs or level rings; final states or 150 ms fades. Audio-level visuals become a static "Listening" label. Haptics stay.
+## Sprint 8 motions (drone vs bike, hub planner, refill, photo checks, cold box)
+
+| # | Moment | Where | Spec | How to build |
+| --- | --- | --- | --- | --- |
+| S8-M1 | The race | Dashboard drone vs bike (S8x-01) | On load the drone line draws straight (600 ms) while the bike line draws along the roads (1,400 ms): a small "race" that shows the difference without words. Stat pairs count up after the drone line ends. Recalculate: changed numbers roll and flash `#13233D` once | SVG stroke-dashoffset + CountUp |
+| S8-M2 | Plan hubs | Dashboard hub planner (S8x-02) | Run: button spinner; hexes fade in by demand (low → high, 400 ms); suggested hubs drop in (24 px, 1-bounce spring) and their range circles expand from 0 (500 ms); Today vs Plan numbers roll; the uncovered list reorders (FLIP) | WAAPI / FLIP |
+| S8-M3 | Refill card | Customer home (S8x-03) | Card slides down from the header (250 ms) at most once a day. Reorder: the card shrinks and flies to the cart tab (400 ms arc) + light haptic. Not now: collapses (height 250 ms). Toggles: spring thumb | Reanimated |
+| S8-M4 | Photo check | Dashboard photo checks (S8x-04) | While checking: a scan line sweeps the photo (1.2 s). Checks tick in one by one (120 ms stagger, ✓ leaf / ✕ rose Pop). Reused photo: the two photos slide together (200 ms) and a similarity overlay fades in | WAAPI |
+| S8-M5 | Cold box | Hub pack (S8x-05) | The two risk tiles count from 0 (400 ms); choosing the insulated option fills a thermometer from 18% to 3% (500 ms) and the snowflake twinkles once. Confirm: success Pop + haptic, then the hand-over button wakes (grey → marigold) | Reanimated |
+
+Reduce motion for Sprints 7–8: no sways, pulses, morphs, races or flights; final states or 150 ms fades. Audio-level visuals become a static "Listening" label. Haptics stay.
 
 Live preview of every Sprint 7–8 motion: open `docs/motion/preview-sprint7-8.html` in a browser (toggle "Reduce motion" at the top).
 
