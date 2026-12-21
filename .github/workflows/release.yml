@@ -79,7 +79,14 @@ jobs:
           : "${VERCEL_TOKEN:?Set VERCEL_TOKEN in GitHub Actions secrets}"
           npx --yes vercel@69.5.1 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
           curl -fsSL --retry 3 "$URL" -o /dev/null
-          curl -fsSL "${URL%/*}/revision.txt?sha=$GITHUB_SHA" | grep -Fx "$GITHUB_SHA"
+          for attempt in {1..18}; do
+            if curl -fsSL --max-time 10 "${URL%/*}/revision.txt?sha=$GITHUB_SHA&attempt=$attempt" | grep -Fx "$GITHUB_SHA"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Vercel alias did not serve $GITHUB_SHA"
+          exit 1
 
   android:
     needs: server
