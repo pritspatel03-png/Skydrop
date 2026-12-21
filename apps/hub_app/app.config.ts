@@ -32,7 +32,8 @@ const config = {
     'expo-router',
     'expo-font',
     'expo-secure-store',
-    ['expo-camera', { cameraPermission: 'SkyDrop Hub uses the camera to scan the box QR code when loading a drone.' }],
+    ['expo-camera', { cameraPermission: 'SkyDrop Hub uses the camera to scan the box QR code when loading a drone and to photograph delivered packages.' }],
+    ['expo-location', { locationWhenInUsePermission: 'SkyDrop Hub records where a delivery photo was taken.' }],
   ],
   experiments: {
     typedRoutes: true,

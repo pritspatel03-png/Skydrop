@@ -12,6 +12,8 @@ import {
 import { apiBaseUrl } from '../../../lib/api';
 import { getPickList, packHubOrder, rejectHubOrder, shortOrderId } from '../../../lib/hubOrders';
 import { useHubStore } from '../../../lib/store';
+import { ColdBoxCard } from '../../../components/hub/coldbox';
+import { getColdBox, confirmColdBox } from '../../../lib/coldbox';
 
 const h = theme.hub;
 
@@ -27,6 +29,8 @@ export default function Pack() {
   const query = useQuery({ queryKey: ['pick-list', orderId], queryFn: () => getPickList(orderId), enabled: !!orderId });
   const data = query.data;
 
+  const cold = useQuery({ queryKey: ['cold-box', orderId], queryFn: () => getColdBox(orderId), enabled: !!orderId && !preview() });
+  const coldData = cold.data?.required ? cold.data : null;
   const [picked, setPicked] = useState<Set<string>>(new Set(preview('HM-04--too-heavy','S3x-05') ? ['para','ors'] : preview() ? ['para'] : []));
   const [weight, setWeight] = useState(preview('HM-04--too-heavy','S3x-05') ? '1.80' : '');
   const [viewRx, setViewRx] = useState(false);
@@ -39,7 +43,17 @@ export default function Pack() {
   const diffG = measuredG === null ? 0 : measuredG - expectedG;
 
   const allPicked = !!data && data.items.every((it) => picked.has(it.product_id));
-  const canSubmit = allPicked && status === 'ok';
+  // Unknown counts as blocked: hand-over waits until we know whether a cold box is needed.
+  const coldDone = cold.data ? !cold.data.required || !!cold.data.confirmed : preview();
+  const canSubmit = allPicked && status === 'ok' && coldDone;
+
+  const confirmBox = useMutation({
+    mutationFn: () => confirmColdBox(orderId, coldData!.recommended),
+    onSuccess: async () => {
+      haptics.success();
+      await qc.invalidateQueries({ queryKey: ['cold-box', orderId] });
+    },
+  });
 
   const pack = useMutation({
     mutationFn: () => packHubOrder(orderId, measuredG ?? 0, [...picked]),
@@ -125,6 +139,20 @@ export default function Pack() {
     </View>
   );
 
+  const coldColumn = coldData ? (
+    <ColdBoxCard
+      data={coldData}
+      saving={confirmBox.isPending}
+      error={confirmBox.error ? 'Could not save the box. Try again.' : null}
+      onConfirm={() => confirmBox.mutate()}
+    />
+  ) : cold.isError ? (
+    <HubAlert kind="error">
+      Could not check for cold items.{' '}
+      <Text onPress={() => void cold.refetch()} style={{ fontWeight: '800' }}>Retry</Text>
+    </HubAlert>
+  ) : null;
+
   const onTab = (k: HubTab) => {
     if (k === 'pack') return;
     router.replace(k === 'stock' ? '/inventory' : k === 'rx' ? '/prescriptions' : '/orders');
@@ -149,11 +177,15 @@ export default function Pack() {
         ) : !data || data.items.length === 0 ? (
           <HubEmptyState title="No items" body="This order has no items to pick." />
         ) : (
-          <ScrollView contentContainerStyle={{ paddingBottom: 24, gap: 20 }}>
-            {error ? <View style={{ marginTop: 12 }}><HubAlert kind="error">{error}</HubAlert></View> : null}
-            {pickList}
-            {weighCol}
-          </ScrollView>
+          <View style={{ flex: 1, flexDirection: 'row', gap: 20 }}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24, gap: 20 }}>
+              {error ? <View style={{ marginTop: 12 }}><HubAlert kind="error">{error}</HubAlert></View> : null}
+              {pickList}
+              {weighCol}
+              {!layout.wide ? coldColumn : null}
+            </ScrollView>
+            {layout.wide && coldColumn ? <View style={{ width: 380 }}>{coldColumn}</View> : null}
+          </View>
         )}
       </View>
 

@@ -1,3 +1,4 @@
+import { ColdBoxFrame } from './ColdBoxFrame';
 import Runner from '../../../tools/visual/native-gallery';
 import Login from '../app/login';
 import Orders from '../app/orders';
@@ -10,6 +11,7 @@ import Review from '../app/prescriptions/[id]';
 import { useHubStore } from '../lib/store';
 import { setScene } from './seed';
 const screens = {
+  'S8x-05': ColdBoxFrame,
   'HM-01--sign-in': Login,
   'HM-01--code': Login,
   'S3x-01': Login,

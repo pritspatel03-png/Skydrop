@@ -29,7 +29,7 @@ const STATUS_FILTER: Record<string, string[]> = {
   new: ['paid'],
   packing: ['accepted', 'packing'],
   ready: ['ready'],
-  in_flight: ['in_flight'],
+  in_flight: ['in_flight', 'arrived'],
 };
 
 function hubOf(user: AuthUser): string {

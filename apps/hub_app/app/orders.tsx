@@ -209,6 +209,8 @@ export default function Orders() {
                         </View>
                       ) : tab === 'packing' ? (
                         <HubButton label="Open pick list" variant="primary" onPress={() => router.push(`/orders/${o.id}/pack`)} />
+                      ) : tab === 'in_flight' && o.status === 'arrived' ? (
+                        <HubButton label="Delivery photo" variant="primary" onPress={() => router.push(`/orders/${o.id}/photo`)} />
                       ) : tab === 'ready' ? (
                         <HubButton label="Load drone" variant="primary" onPress={() => router.push(`/orders/${o.id}/load`)} />
                       ) : null}
