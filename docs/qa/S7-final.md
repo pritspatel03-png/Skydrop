@@ -25,7 +25,7 @@ The customer and hub Jest suites contain no tests for the new screens. The new d
 | Temporary zone → new route | live API, route check | pass (2.71 km straight → 3.02 km around) |
 | Temporary zone → flight in the air re-routed | not run | — |
 | Kite season on | live API | active; drone → bike covered by a unit test only |
-| Battery-wait | unit tests; `demo:scenario` not run | partial |
+| Battery-wait | type-check only; no test for battery dispatch and `demo:scenario` not run | **not verified** |
 | Copilot write request | live API and browser | blocked (422) |
 | Risky order → confirm | live API (a low-risk order) | confirm saved; no high-risk order in the browser |
 | Expiry return, past-date batch | live API | pass |
