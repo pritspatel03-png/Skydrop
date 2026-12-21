@@ -1,4 +1,5 @@
 import { LoginForm } from './Login';
+import { S8_GALLERIES } from './s8/Gallery';
 import { Logo } from '../components/Logo';
 // S3-UI-01 dev component gallery. Harness opens /dev/gallery/:id; unknown ids
 // render a not-built marker the visual runner detects. Screen ids (O02, S3x-*)
@@ -139,6 +140,7 @@ const GALLERIES: Record<string, () => JSX.Element> = {
     </div>
   ),
   'dashboard-components-s3': DashboardComponentsS3,
+  ...S8_GALLERIES,
 };
 
 export function Gallery() {

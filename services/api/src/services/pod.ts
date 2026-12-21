@@ -48,12 +48,24 @@ const view = (p: { id: string; orderId: string; result: string; reasons: string[
   id: p.id, order_id: p.orderId, result: p.result, reasons: p.reasons, decision: p.decision, created_at: p.createdAt.toISOString(),
 });
 
+/** Who delivered it and where: the rider or drone on the order, and the drop point. */
+async function context(orderId: string) {
+  const [order, assignment, flight] = await Promise.all([
+    prisma.order.findUnique({ where: { id: orderId }, select: { dropPoint: { select: { name: true } } } }),
+    prisma.riderAssignment.findFirst({ where: { orderId } }),
+    prisma.flight.findFirst({ where: { orderId }, include: { drone: { select: { name: true } } } }),
+  ]);
+  const rider = assignment ? await prisma.rider.findUnique({ where: { id: assignment.riderId } }) : null;
+  const courier = rider ? `${rider.name} (${rider.vehicle})` : flight ? `${flight.drone.name} (drone)` : 'Hub staff';
+  return { courier, place: order?.dropPoint.name ?? '' };
+}
+
 export async function listPhotos(result?: string) {
   const [items, waiting] = await Promise.all([
     prisma.deliveryPhoto.findMany({ where: result ? { result } : {}, orderBy: { createdAt: 'desc' }, take: 50 }),
     prisma.deliveryPhoto.count({ where: { result: 'REVIEW', decision: null } }),
   ]);
-  return { items: items.map(view), waiting_review: waiting };
+  return { items: await Promise.all(items.map(async (p) => ({ ...view(p), ...(await context(p.orderId)) }))), waiting_review: waiting };
 }
 
 export async function photoDetail(id: string) {
@@ -64,6 +76,7 @@ export async function photoDetail(id: string) {
   const match = matchId ? await prisma.deliveryPhoto.findUnique({ where: { id: matchId } }) : null;
   return {
     ...view(photo),
+    ...(await context(photo.orderId)),
     checks,
     url: await signedFile(photo.id),
     captured_at: photo.capturedAt.toISOString(),

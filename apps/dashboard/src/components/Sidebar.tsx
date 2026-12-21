@@ -22,6 +22,9 @@ const icons: Record<string, string> = {
   '/fleet': 'M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6',
   '/today': 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4',
   '/airspace': 'M2 11l20-9-9 20-2-9z',
+  '/compare': 'M5 21h4M7 21V8l6-4h6M17 4v17',
+  '/hub-planner': 'M12 21s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12zM12 6v6M9 9h6',
+  '/photo-checks': 'M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',
   '/settings':
     'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
 };

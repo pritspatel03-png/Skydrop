@@ -13,6 +13,9 @@ import { Stock, Dispatch } from './pages/SprintFour';
 import { Gallery } from './pages/Gallery';
 import { Placeholder } from './pages/Placeholder';
 import { Login } from './pages/Login';
+import { Compare } from './pages/s8/Compare';
+import { HubPlanner } from './pages/s8/HubPlanner';
+import { PhotoChecks } from './pages/s8/PhotoChecks';
 import { Demand } from './pages/Demand';
 import { PeakTime } from './pages/PeakTime';
 import { navItems } from './nav';
@@ -87,6 +90,9 @@ export function App() {
               <Route path="/fleet" element={<Fleet />} />
               <Route path="/airspace" element={<Airspace />} />
               <Route path="/today" element={<Today />} />
+              <Route path="/compare" element={<Compare />} />
+              <Route path="/hub-planner" element={<HubPlanner />} />
+              <Route path="/photo-checks" element={<PhotoChecks />} />
               {['/reasons', '/metrics', '/demo'].map((path) => (
                 <Route key={path} path={path} element={<Reports />} />
               ))}
@@ -104,6 +110,9 @@ export function App() {
                       '/fleet',
                       '/airspace',
                       '/today',
+                      '/compare',
+                      '/hub-planner',
+                      '/photo-checks',
                       '/eta',
                       '/stock',
                       '/riders',

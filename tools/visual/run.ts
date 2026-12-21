@@ -279,7 +279,7 @@ function report(results: Result[]): void {
 
 async function main(): Promise<void> {
   const { id, app } = args();
-  let cases = ['', '.sprint3', '.sprint4', '.sprint5', '.hub-phone'].flatMap(
+  let cases = ['', '.sprint3', '.sprint4', '.sprint5', '.sprint8', '.hub-phone'].flatMap(
     (suffix) =>
       JSON.parse(
         readFileSync(resolve(ROOT, 'tools/visual/screens' + suffix + '.json'), 'utf8'),

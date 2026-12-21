@@ -20,5 +20,8 @@ export const navItems: NavItem[] = [
   { label: 'Pitch metrics', path: '/metrics' },
   { label: 'Demo control', path: '/demo' },
   { label: 'Riders', path: '/riders' },
+  { label: 'Drone vs bike', path: '/compare' },
+  { label: 'Hub planner', path: '/hub-planner' },
+  { label: 'Photo checks', path: '/photo-checks' },
   { label: 'Locker (demo)', path: '/demo/locker' },
 ];
