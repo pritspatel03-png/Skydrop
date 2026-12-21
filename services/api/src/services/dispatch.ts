@@ -1,3 +1,4 @@
+import { canFly, modes } from './opsDashboard.js';
 import { startGround } from './ground.js';
 import { logger } from '../lib/logger.js';
 import { Prisma } from '@prisma/client';
@@ -82,6 +83,10 @@ async function assignAndFly(orderId: string): Promise<void> {
 
   if (order.paymentStatus !== 'paid') return;
   if (order.mode === 'bike' || order.mode === 'walk') return startGround(orderId);
+  if (!(await modes()).drones_enabled) {
+    await prisma.order.updateMany({where:{id:orderId,status:'ready'},data:{mode:'bike'}});
+    return startGround(orderId);
+  }
   // S5-BE-01: no new take-offs while a safety hold covers this hub. Keep the order
   // queued; it flies once the hold clears (the cart already blocks ordering in a
   // city hold).
@@ -98,6 +103,7 @@ async function assignAndFly(orderId: string): Promise<void> {
 
   const flightId = newId('flt');
   const assigned = await prisma.$transaction(async (tx) => {
+    if (!(await canFly(tx))) return false;
     const ready = await tx.$queryRaw<unknown[]>`SELECT id FROM orders WHERE id=${orderId} AND status='ready' FOR UPDATE`;
     if (!ready.length || await tx.flight.findFirst({ where: { orderId, status: { in: ['planned','in_progress'] } } })) return false;
     const drones = await tx.$queryRawUnsafe<{ id: string }[]>(
@@ -174,6 +180,7 @@ export async function assignDroneAtAccept(
 ): Promise<{ id: string; name: string; battery_pct: number } | null> {
   const flightId = newId('flt');
   return prisma.$transaction(async (tx) => {
+    if (!(await canFly(tx))) return null;
     const drones = await tx.$queryRawUnsafe<{ id: string; name: string; batteryPct: number }[]>(
       `SELECT id, name, "batteryPct" FROM drones
        WHERE "hubId"=$1 AND status='idle' AND "batteryPct" >= $2 AND health='ok'
@@ -223,6 +230,7 @@ export async function launchAssignedFlight(orderId: string, droneId: string) {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order || await isHoldActiveForHub(order.hubId)) return null;
   const launched = await prisma.$transaction(async (tx) => {
+    if (!(await canFly(tx))) return null;
     const ready = await tx.$queryRaw<unknown[]>`SELECT id FROM orders WHERE id=${orderId} AND status='ready' FOR UPDATE`;
     if (!ready.length) return null;
     const [f] = await tx.$queryRawUnsafe<{ id: string; plannedDurationS: number }[]>(

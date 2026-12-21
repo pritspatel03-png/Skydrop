@@ -1,3 +1,4 @@
+import { stock } from '../../services/opsDashboard.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
@@ -11,13 +12,13 @@ insightsRouter.use(requireAuth, requireRoles('dispatcher', 'admin'));
 const hotspotsQ = z.object({
   date_from: z.string().optional(), date_to: z.string().optional(),
   hour: z.coerce.number().int().min(0).max(23).optional(),
-  hub_id: z.string().optional(),
+  hub_id: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional(),
 });
 const forecastQ = z.object({
   scope: z.enum(['city', 'hub']).default('city'),
-  hub_id: z.string().optional(), from: z.string().optional(), to: z.string().optional(),
+  hub_id: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional(), from: z.string().optional(), to: z.string().optional(),
 });
-const staffingQ = z.object({ date: z.string(), hub_id: z.string().optional() });
+const staffingQ = z.object({ date: z.string(), hub_id: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional() });
 
 const cacheKey = (req: { path: string; originalUrl: string }) => `insights:${req.originalUrl}`;
 
@@ -49,4 +50,8 @@ insightsRouter.get('/eta-accuracy', async (req,res,next) => {
     const filters = z.object({ from: date,to: date,hub_id: z.string().default(''),mode: z.enum(['','bike','walk','drone']).default('') }).parse(req.query);
     res.json(await etaAccuracy(filters.from,filters.to,filters.hub_id,filters.mode));
   } catch (err) { next(err); }
+});
+
+insightsRouter.get('/stock-forecast', async (req,res,next) => {
+  try { res.json(await stock(z.string().min(1).optional().parse(req.query.hub_id))); } catch(err){next(err);}
 });

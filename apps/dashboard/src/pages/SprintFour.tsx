@@ -12,6 +12,7 @@ const panel = 'rounded-xl border border-d-line bg-d-panel p-4';
 const button =
   'min-h-12 rounded-button border border-d-line bg-d-raised px-4 text-sm hover:text-d-link disabled:opacity-50 motion-safe:active:scale-[.98]';
 type Item = {
+  hub_id?: string;
   product_id: string;
   name: string;
   on_hand: number;
@@ -27,6 +28,7 @@ type StockData = {
 };
 function download(rows: Item[]) {
   const fields: (keyof Item)[] = [
+    'hub_id',
     'name',
     'on_hand',
     'forecast_7d',
@@ -56,13 +58,15 @@ function download(rows: Item[]) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 export function Stock() {
-  const hub = useAuth((s) => s.hubId) ?? HUBS[0].value;
+  const hub = useAuth((s) => s.hubId);
   const reduced = useReducedMotion();
   const [risk, setRisk] = useState('');
   const q = useQuery({
     queryKey: ['stock', hub],
     queryFn: () =>
-      api.get<StockData>('/api/v1/insights/stock-forecast?hub_id=' + encodeURIComponent(hub)),
+      api.get<StockData>(
+        '/api/v1/insights/stock-forecast' + (hub ? '?hub_id=' + encodeURIComponent(hub) : ''),
+      ),
   });
   const items = q.data?.items ?? [];
   const rows = items
@@ -74,7 +78,7 @@ export function Stock() {
     <section className="space-y-4 p-5 text-sm">
       <header className="flex items-center gap-4 xl:pr-64">
         <h1 className="font-head text-xl font-bold">Stock forecast</h1>
-        <span className="text-d-muted">Simulated data · {hub}</span>
+        <span className="text-d-muted">Simulated data · {hub ?? 'All hubs'}</span>
         <button
           className={button + ' ml-auto'}
           disabled={!rows.length}
@@ -93,10 +97,12 @@ export function Stock() {
             {[
               [
                 'Error (WAPE)',
-                Math.round(q.data.metrics.wape * 100) +
-                  '% vs simple ' +
-                  Math.round(q.data.metrics.baseline_wape * 100) +
-                  '%',
+                q.data.metrics?.wape == null || q.data.metrics.baseline_wape == null
+                  ? '—'
+                  : Math.round(q.data.metrics.wape * 100) +
+                    '% vs simple ' +
+                    Math.round(q.data.metrics.baseline_wape * 100) +
+                    '%',
               ],
               ['Stock-out risk', items.filter((i) => i.risk === 'stockout_risk').length],
               ['Low', items.filter((i) => i.risk === 'low').length],
@@ -150,10 +156,13 @@ export function Stock() {
                 </thead>
                 <tbody>
                   {rows.map((i) => (
-                    <tr key={i.product_id} className="h-[46px] border-b border-d-line">
+                    <tr
+                      key={(i.hub_id ?? '') + i.product_id}
+                      className="h-[46px] border-b border-d-line"
+                    >
                       <td>{i.name}</td>
                       <td className="text-d-muted">
-                        {HUBS.find((h) => h.value === hub)?.label ?? hub}
+                        {HUBS.find((h) => h.value === (i.hub_id ?? hub))?.label ?? hub}
                       </td>
                       <td>{i.on_hand}</td>
                       <td>{i.forecast_7d}</td>
@@ -202,7 +211,7 @@ export function Stock() {
               <strong className="block mb-2.5 text-base leading-5">Top 10 by 7-day forecast</strong>
               {top.map((i, n) => (
                 <div
-                  key={i.product_id}
+                  key={(i.hub_id ?? '') + i.product_id}
                   className="grid h-8 grid-cols-[120px_1fr_32px] items-center gap-2 text-[13px]"
                 >
                   <span className="truncate" title={i.name}>
@@ -424,19 +433,20 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
                       </div>
                     )}
                     <table className="w-full text-left">
+                      <caption>Estimated cost and CO₂ · bike baseline</caption>
                       <thead>
                         <tr>
                           <th />
-                          <th>SkyDrop AI</th>
-                          <th>Simple</th>
+                          <th>Fleet</th>
+                          <th>Bike</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(['on_time_pct', 'avg_cost_inr', 'avg_co2_g'] as const).map((k, i) => (
                           <tr key={k} className="h-7">
                             <td>{['On time %', 'Cost ₹', 'CO₂ g'][i]}</td>
-                            <td>{s[k]}</td>
-                            <td>{s.baseline[k]}</td>
+                            <td>{s[k] ?? '—'}</td>
+                            <td>{s.baseline[k] ?? '—'}</td>
                           </tr>
                         ))}
                       </tbody>

@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { riders, summary, modes, changeModes, modeInput } from '../../services/opsDashboard.js';
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
@@ -97,4 +99,18 @@ opsRouter.post('/kite-mode', async (req, res, next) => {
     if (typeof req.body?.enabled !== 'boolean') throw new AppError(422, 'INVALID_INPUT', 'Expected enabled flag');
     res.json(await toggleKite(req.body.enabled, req.user!.id));
   } catch (err) { next(err); }
+});
+
+const hubQuery = z.object({ hub_id: z.string().optional() });
+opsRouter.get('/riders', async (req,res,next) => {
+  try { res.json(await riders(hubQuery.parse(req.query).hub_id)); } catch(err){next(err);}
+});
+opsRouter.get('/dispatch/summary', async (req,res,next) => {
+  try { res.json(await summary(hubQuery.parse(req.query).hub_id)); } catch(err){next(err);}
+});
+opsRouter.get('/settings/delivery-modes', async (_req,res,next) => {
+  try { res.json(await modes()); } catch(err){next(err);}
+});
+opsRouter.put('/settings/delivery-modes', async (req,res,next) => {
+  try { res.json(await changeModes(modeInput.parse(req.body),req.user!.id)); } catch(err){next(err);}
 });

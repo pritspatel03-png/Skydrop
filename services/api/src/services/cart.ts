@@ -1,3 +1,4 @@
+import { modes } from './opsDashboard.js';
 import { mlFetch } from '../lib/mlClient.js';
 import { config } from '../lib/config.js';
 import { chooseDelivery, hubOpen } from './delivery.js';
@@ -200,7 +201,7 @@ export async function estimateEta(hubId: string, dropPointId: string, itemsCount
     }
   } catch { /* Keep the local bike estimate when ML is offline. */ }
   const now = new Date();
-  const [aircraft, riders, restrictions] = await Promise.all([
+  const [aircraft, riders, restrictions, settings] = await Promise.all([
     prisma.drone.count({ where: { hubId, status: 'idle', health: 'ok', maxPayloadG: { gte: weight }, batteryPct: { gte: config.DISPATCH_MIN_BATTERY } } }),
     prisma.rider.findMany({ where: { hubId, status: 'idle', AND: [
       { OR: [{ shiftStart: null }, { shiftStart: { lte: now } }] },
@@ -209,9 +210,10 @@ export async function estimateEta(hubId: string, dropPointId: string, itemsCount
     prisma.hold.findMany({ where: { active: true, startsAt: { lte: now },
       OR: [{ scope: 'city' }, { scope: 'hub', hubId }],
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }] } }),
+    modes(),
   ]);
   const choice = chooseDelivery({
-    drone, spread, bike, bikeRange, bikeSource, distance: m, aircraft,
+    drone, spread, bike, bikeRange, bikeSource, distance: m, aircraft: settings.drones_enabled ? aircraft : 0,
     vehicles: riders.map(r => r.vehicle), held: restrictions.length > 0,
   });
   return {

@@ -87,5 +87,6 @@ export function runNightlyJob(jobs: string[]) {
 export const HUBS: { value: string; label: string }[] = [
   { value: 'hub_navrangpura', label: 'Navrangpura' },
   { value: 'hub_satellite', label: 'Satellite' },
+  { value: 'hub_bopal', label: 'Bopal' },
   { value: 'hub_maninagar', label: 'Maninagar' },
 ];
