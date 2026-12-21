@@ -9,7 +9,18 @@ export interface FlightBlock {
   route: LineString | null;
   eta_at: string | null;
 }
+export interface BatteryWait {
+  drone_name: string;
+  battery_pct: number;
+  needed_pct: number;
+  wait_min: number;
+  takeoff_at: string;
+  arrive_from: string;
+  arrive_to: string;
+  bike_range_min: number[];
+}
 export interface OrderDetail {
+  battery_wait?: BatteryWait | null;
   mode?: 'drone' | 'bike' | 'walk';
   mode_reason?: string;
   rider_name?: string;

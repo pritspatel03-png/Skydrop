@@ -15,6 +15,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Screen, Button, theme, RollingNumber, useMotion } from '@skydrop/ui-native';
 import { getOrder } from '../../../lib/orders';
+import { BatteryWaitView } from '../../../components/BatteryWaitView';
 import { useOrderSocket, type OrderMsg } from '../../../lib/useOrderSocket';
 
 const STEPS = ['Placed', 'Packed', 'In flight', 'Arriving', 'Delivered'] as const;
@@ -35,7 +36,8 @@ export default function Track() {
     queryKey: ['order', id],
     queryFn: () => getOrder(id!),
     enabled: !!id,
-    refetchInterval: 30000,
+    // Poll faster while the drone charges, so take-off shows up quickly.
+    refetchInterval: (query) => (query.state.data?.battery_wait ? 5000 : 30000),
   });
 
   const [status, setStatus] = useState<string | null>(null);
@@ -122,6 +124,9 @@ export default function Track() {
       </Screen>
     );
 
+  if (q.data.battery_wait && ['ready', 'packing'].includes(current))
+    return <BatteryWaitView id={q.data.id} wait={q.data.battery_wait} onBack={() => router.back()} />;
+
   const mode = q.data?.mode ?? 'drone';
   const route = (mode === 'drone' ? q.data.flight?.route : q.data.road_route)?.coordinates ?? [];
   const xs = route.map((p) => p[0]);
@@ -142,7 +147,7 @@ export default function Track() {
   return (
     <Screen>
       {!!modeChange && <Text style={styles.sub}>{modeChange}</Text>}
-      <View style={styles.map}>
+      <Animated.View entering={reduced ? undefined : FadeIn.duration(400)} style={styles.map}>
         {!!points.length && (
           <Svg width="100%" height="100%" viewBox="0 0 300 220">
             <Polyline
@@ -160,7 +165,7 @@ export default function Track() {
             <Text style={{ fontSize: 25 }}>{mode === 'bike' ? '🚲' : '🚶'}</Text>
           )}
         </Animated.View>
-      </View>
+      </Animated.View>
 
       <View style={styles.modeRow}>
         {mode === 'drone' && <View style={styles.diamondSm} />}

@@ -24,7 +24,7 @@ export interface Quote {
   hub_id: string; lines: QuoteLine[]; subtotal_paise: number; gst_paise: number; delivery_fee_paise: number;
   priority_fee_paise: number; total_paise: number; total_weight_g: number; payload_limit_g: number;
   within_payload: boolean; box_size_ok: boolean; needs_prescription: boolean; serviceable: boolean;
-  blocking_reasons: string[]; estimate: { mode: 'drone' | 'bike' | 'walk'; drone_range_min?: number[]; eta_range_min: number[]; bike_range_min: number[]; drone_eta_min: number; bike_eta_min: number | null };
+  blocking_reasons: string[]; estimate: { mode: 'drone' | 'bike' | 'walk'; drone_range_min?: number[]; eta_range_min: number[]; bike_range_min: number[]; drone_eta_min: number; bike_eta_min: number | null; battery_wait_min?: number; kite_message?: string | null; kite_until?: string | null };
 }
 export interface OrderResponse {
   id: string; status: string; hub_id: string;

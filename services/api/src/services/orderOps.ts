@@ -1,3 +1,4 @@
+import { chooseDrone } from './droneChoice.js';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
 import type { AuthUser } from '../middleware/auth.js';
@@ -54,6 +55,27 @@ async function flightBlock(orderId: string) {
   };
 }
 
+// S7-FE-05: what a packed drone order is waiting for.
+async function batteryWait(order: { id: string; hubId: string; dropPointId: string; items: { qty: number; product: { weightG: number } }[] }) {
+  const payloadG = order.items.reduce((n, it) => n + it.qty * it.product.weightG, 0);
+  const choice = await chooseDrone(order.hubId, order.dropPointId, payloadG);
+  if (choice.drone || !choice.next || choice.waitS === null) return null;
+  const flightMin = Math.round(choice.distanceM / 900 + 4);
+  const waitMin = Math.max(1, Math.ceil(choice.waitS / 60));
+  const bikeMin = Math.round(choice.distanceM / 300 + 5);
+  const at = (min: number) => new Date(Date.now() + min * 60000).toISOString();
+  return {
+    drone_name: choice.next.name,
+    battery_pct: choice.next.batteryPct,
+    needed_pct: choice.next.neededPct,
+    wait_min: waitMin,
+    takeoff_at: at(waitMin),
+    arrive_from: at(waitMin + flightMin - 2),
+    arrive_to: at(waitMin + flightMin + 6),
+    bike_range_min: [Math.floor(bikeMin * 0.75), Math.ceil(bikeMin * 1.25)],
+  };
+}
+
 export async function getOrder(user: AuthUser, orderId: string, lang: Lang) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
@@ -79,7 +101,10 @@ export async function getOrder(user: AuthUser, orderId: string, lang: Lang) {
     }
   }
 
+  const waiting = order.status === 'ready' && (order.mode ?? 'drone') === 'drone' ? await batteryWait(order) : null;
+
   return {
+    battery_wait: waiting,
     id: order.id,
     status: order.status,
     road_route: roadRoute, rider_name: riderName,

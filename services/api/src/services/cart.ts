@@ -180,6 +180,12 @@ export async function quoteCart(input: {
   return { hub_id: hubId, ...body, estimate };
 }
 
+async function kiteEstimate(blocked: boolean) {
+  if (!blocked) return { kite_message: null, kite_until: null };
+  const { message, blocked_until } = await getKite();
+  return { kite_message: message, kite_until: blocked_until };
+}
+
 export async function estimateEta(hubId: string, dropPointId: string, itemsCount = 1, weight = 0) {
   const rows = await prisma.$queryRaw<{ m: number }[]>`
     SELECT ST_Distance(h.location, d.location) AS m
@@ -227,7 +233,7 @@ export async function estimateEta(hubId: string, dropPointId: string, itemsCount
   return {
     ...choice, drone_range_min: [droneMin-spread, droneMin+spread], drone_eta_min: droneMin, bike_eta_min: bike,
     battery_wait_min: settings.drones_enabled ? waitMin : 0,
-    kite_message: kite ? (await getKite()).message : null,
+    ...(await kiteEstimate(kite)),
     promise_by: new Date(now.getTime() + choice.eta_range_min[1]*60000).toISOString(),
     bike_range_min: bikeRange, bike_source: bikeSource,
   };

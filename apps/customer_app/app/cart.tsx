@@ -12,6 +12,7 @@ import { useT } from '../lib/i18n';
 // C08 Cart + payload meter. Re-quotes on open and on every qty change (300 ms).
 import { usePrescription } from '../lib/rx';
 import { DeliveryWindow } from '../components/DeliveryWindow';
+import { KiteChoice } from '../components/KiteChoice';
 export default function Cart() {
   const router = useRouter();
   const t = useT();
@@ -115,7 +116,9 @@ export default function Cart() {
           </Card>
         ) : null}
 
-        {quote && !blocked && <DeliveryWindow estimate={quote.estimate} />}
+        {quote && !blocked && (quote.estimate.kite_message
+          ? <KiteChoice estimate={quote.estimate} />
+          : <DeliveryWindow estimate={quote.estimate} />)}
         {quote?.needs_prescription && <Button label={t(rx ? 'rxOpen' : 'rxUpload')} onPress={() => router.push('/(tabs)/prescriptions')} />}
         {quote && reasons.map((r) => (
           <BlockingCard key={r} reason={r} lines={quote.lines} />

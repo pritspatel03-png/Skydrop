@@ -17,6 +17,7 @@ export interface Choice {
   drone: DroneRow | null; // ready now
   waitS: number | null; // seconds until an idle drone has charged enough; null = none will
   distanceM: number;
+  next: { name: string; batteryPct: number; neededPct: number } | null; // the drone that will be ready first
 }
 
 export async function chooseDrone(
@@ -39,18 +40,22 @@ export async function chooseDrone(
     ORDER BY "batteryPct" DESC ${lock ? Prisma.sql`FOR UPDATE SKIP LOCKED` : Prisma.empty}`;
 
   let waitS: number | null = null;
+  let next: Choice['next'] = null;
   for (const drone of rows) {
     if (drone.rangeKm * 1000 < 2 * distanceM) continue;
     const needed = requiredBatteryPct({
       oneWayM: distanceM, payloadG, windMps: Number(weather?.windMps ?? 0),
       batteryWh: drone.batteryWh, speedMps: drone.speedMps,
     });
-    if (drone.batteryPct >= needed) return { drone, waitS: 0, distanceM };
+    if (drone.batteryPct >= needed) return { drone, waitS: 0, distanceM, next: null };
     if (needed > 100) continue;
     const wait = secondsToCharge(drone.batteryPct, needed);
-    waitS = waitS === null ? wait : Math.min(waitS, wait);
+    if (waitS === null || wait < waitS) {
+      waitS = wait;
+      next = { name: drone.name, batteryPct: Math.floor(drone.batteryPct), neededPct: Math.ceil(needed) };
+    }
   }
-  return { drone: null, waitS, distanceM };
+  return { drone: null, waitS, distanceM, next };
 }
 
 /** Can this particular drone finish this order's trip now? */
