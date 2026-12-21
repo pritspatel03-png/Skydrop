@@ -4,7 +4,7 @@ WORKDIR /app
 
 COPY pyproject.toml ./
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libgl1 libglib2.0-0
-RUN pip install --no-cache-dir "shapely>=2.0" lightgbm rapidocr-onnxruntime rapidfuzz pypdfium2 fastapi "uvicorn[standard]"
+RUN pip install --no-cache-dir "shapely>=2.0" "faster-whisper>=1.0" "piper-tts>=1.3" lightgbm rapidocr-onnxruntime rapidfuzz pypdfium2 fastapi "uvicorn[standard]"
 
 COPY app ./app
 

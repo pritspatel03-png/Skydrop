@@ -5,11 +5,13 @@ X-Service-Token == ML_SERVICE_TOKEN, else 401 in the shared error format:
   {"error": {"code": "...", "message": "...", "details": {}}}
 """
 
+import base64
 import os
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
+from . import assistant, speech
 from .obs import init_sentry
 from .planner import plan
 
@@ -75,6 +77,29 @@ async def plan_route(body: dict, _token: None = Depends(require_service_token)) 
         return plan(body)
     except (KeyError, TypeError, ValueError) as exc:
         raise AppError(400, "INVALID_COORDINATES", "from and to need lat and lng") from exc
+
+
+@app.post("/ml/v1/assistant/turn")
+def assistant_turn(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    """One message from a customer: typed text or base64 audio."""
+    transcript = body.get("text") or ""
+    if body.get("audio_b64"):
+        try:
+            transcript = speech.transcribe(base64.b64decode(body["audio_b64"]))
+        except speech.TooLong as exc:
+            raise AppError(413, "AUDIO_TOO_LONG", "Voice messages can be up to 30 seconds") from exc
+        except (speech.SpeechError, ValueError) as exc:
+            raise AppError(502, "SPEECH_PROVIDER_ERROR", "Could not understand the audio") from exc
+    if not transcript.strip():
+        raise AppError(422, "EMPTY_MESSAGE", "Nothing was said")
+    result = assistant.respond({**body, "text": transcript[:500]})
+    spoken = speech.speak(result["reply_text"]) if body.get("speak") else None
+    return {
+        **result,
+        "transcript": transcript,
+        "reply_audio_b64": base64.b64encode(spoken[0]).decode() if spoken else None,
+        "reply_audio_mime": spoken[1] if spoken else None,
+    }
 
 
 @app.post("/ml/v1/eta/predict")
