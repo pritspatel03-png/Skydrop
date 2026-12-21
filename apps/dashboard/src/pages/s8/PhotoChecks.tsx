@@ -41,11 +41,15 @@ function Result({ result }: { result: string }) {
 
 const fileUrl = (url: string) => (url.startsWith('/') ? `${import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'}${url}` : url);
 
-function Photo({ src, caption, note, from }: { src: string; caption: string; note: string; from: number }) {
+function Photo({ src, caption, note, from, similar }: { src: string; caption: string; note: string; from: number; similar?: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <motion.figure className="min-w-0" initial={reduce ? false : { x: from, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.2 }}>
+    <motion.figure className="relative min-w-0" initial={reduce ? false : { x: from, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.2 }}>
       <img data-testid="photo" src={fileUrl(src)} alt={caption} className="h-[190px] w-full rounded-[10px] bg-d-raised object-cover" />
+      {similar && (
+        <motion.span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[190px] rounded-[10px] border-2 border-d-hold bg-d-hold/20"
+          initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.2 }} />
+      )}
       <figcaption className="mt-1.5 text-xs text-d-muted">{caption}<span className="block text-[13px] text-d-text">{note}</span></figcaption>
     </motion.figure>
   );
@@ -65,7 +69,8 @@ function Detail({ photo, deciding, onDecide }: { photo: PhotoDetail; deciding?: 
       <div key={photo.id} className="relative grid grid-cols-2 gap-2 overflow-hidden">
         <Photo src={photo.url} caption={`This delivery · ${ist(photo.captured_at)}`} note={photo.place} from={-24} />
         {photo.earlier && (
-          <Photo src={photo.earlier.url} caption={`Earlier: ${photo.earlier.order_id}`} note="Very similar" from={24} />
+          <Photo src={photo.earlier.url} caption={`Earlier: ${photo.earlier.order_id}`} note="Very similar" from={24}
+            similar={photo.reasons.includes('REUSED_PHOTO')} />
         )}
         {!reduce && (
           <motion.span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-d-link"

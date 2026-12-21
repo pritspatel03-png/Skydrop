@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { cellToBoundary } from 'h3-js';
 import { api } from '../../lib/auth';
 import { useReducedMotion } from '../../motion';
+import { CountUp } from '../../motion/CountUp';
 import { PageHeader, Status, panel, field, projector } from './ui';
 
 export interface PlanInput { k: number; range_km: number; exclude_yellow: boolean; keep_existing_hubs: boolean }
@@ -111,10 +112,10 @@ export function HubPlannerView({ input, onInput, onRun, running, plan, error }: 
   const reduce = useReducedMotion();
   const set = (patch: Partial<PlanInput>) => onInput({ ...input, ...patch });
   const small = 'mb-1 block text-xs font-semibold text-d-muted';
-  const rows: [string, string, string][] = plan ? [
-    ['Demand covered', `${plan.current.coverage_pct}%`, `${plan.coverage_pct}%`],
-    ['Avg flight', `${plan.current.avg_flight_min} min`, `${plan.avg_flight_min} min`],
-    ['Hubs', String(plan.existing_hubs.length), String(plan.hubs.length)],
+  const rows: [string, number, number, string][] = plan ? [
+    ['Demand covered', plan.current.coverage_pct, plan.coverage_pct, '%'],
+    ['Avg flight', plan.current.avg_flight_min, plan.avg_flight_min, ' min'],
+    ['Hubs', plan.existing_hubs.length, plan.hubs.length, ''],
   ] : [];
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -162,11 +163,14 @@ export function HubPlannerView({ input, onInput, onRun, running, plan, error }: 
                 <table className="w-full text-[13px]">
                   <thead><tr className="text-d-muted"><th /><th className="text-right">Today</th><th className="text-right">Plan</th></tr></thead>
                   <tbody>
-                    {rows.map(([name, now, next]) => (
+                    {rows.map(([name, now, next, unit]) => (
                       <tr key={name} className="border-b border-d-rowLine">
                         <td className="py-2 text-d-muted">{name}</td>
-                        <td className="text-right">{now}</td>
-                        <td className="text-right font-bold text-d-delivered">{next}</td>
+                        <td className="text-right">{now}{unit}</td>
+                        <td className="text-right font-bold text-d-delivered">
+                          <CountUp key={next} to={next} startAt={reduce ? next : now}
+                            format={(n) => `${Number.isInteger(next) ? Math.round(n) : n.toFixed(1)}${unit}`} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>

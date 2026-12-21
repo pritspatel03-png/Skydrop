@@ -14,9 +14,12 @@ export function RefillCard({ suggestion, animateIn, onReorder, onNotNow, now }: 
   const [leaving, setLeaving] = useState(false);
   const gone = useSharedValue(0);
   const fly = useSharedValue(0);
+  const height = useSharedValue(0);
+  const shrink = useSharedValue(0);
   const style = useAnimatedStyle(() => ({
     opacity: 1 - gone.value,
     transform: [{ translateY: fly.value * 320 }, { scale: 1 - fly.value * 0.85 }],
+    ...(shrink.value > 0 && height.value > 0 ? { height: height.value * (1 - shrink.value), overflow: 'hidden' as const } : {}),
   }));
 
   const leave = (reorder: boolean) => {
@@ -25,12 +28,13 @@ export function RefillCard({ suggestion, animateIn, onReorder, onNotNow, now }: 
     const duration = reduced ? 150 : reorder ? 400 : 250;
     if (reorder) haptics.light();
     if (reorder && !reduced) fly.value = withTiming(1, { duration });
+    if (!reorder && !reduced) shrink.value = withTiming(1, { duration });
     gone.value = withTiming(1, { duration });
     setTimeout(reorder ? onReorder : onNotNow, duration);
   };
 
   return (
-    <Animated.View testID="refill-card" entering={animateIn && !reduced ? enterSlideDown : undefined} style={[styles.card, style]}>
+    <Animated.View testID="refill-card" onLayout={(e) => { if (!leaving) height.value = e.nativeEvent.layout.height; }} entering={animateIn && !reduced ? enterSlideDown : undefined} style={[styles.card, style]}>
       <View style={styles.row}>
         <View style={styles.icon}>
           <RotateCcw size={22} color={theme.colors.primary} strokeWidth={2} />

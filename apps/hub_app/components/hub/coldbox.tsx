@@ -33,7 +33,10 @@ export function ColdBoxCard({ data, saving, error, onConfirm }: {
   const normal = p('normal'), chosen = p(box);
   const tile = (b: Box, value: number, good: boolean) => (
     <View style={[styles.tile, { backgroundColor: good ? h.leafTint : h.roseTint }]}>
-      <Text style={styles.small}>{NAMES[b]}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={styles.small}>{NAMES[b]}</Text>
+        {good ? <Pop delay={500}><Text style={{ color: h.skyStrong }}>❄</Text></Pop> : null}
+      </View>
       <CountUp to={value * 100} duration={400} format={(v) => `${Math.round(v)}%`} style={[styles.percent, { color: good ? h.leaf : h.rose }]} />
       <Text style={styles.tiny}>chance it leaves 2–8 °C</Text>
       {good && normal !== undefined ? <Drain from={normal} to={value} /> : null}
@@ -56,7 +59,7 @@ export function ColdBoxCard({ data, saving, error, onConfirm }: {
           <Text style={[styles.body, { color: h.amber }]}>Risk numbers are unavailable. Pack for the hottest case.</Text>
         )}
         <Text style={styles.note}>
-          Model trained on our own test runs with dummy loads; not a certification. Pharmacist rules come first.
+          Model trained on simulated runs; not a certification. Pharmacist rules come first.
         </Text>
         {error ? <Text accessibilityRole="alert" style={[styles.note, { color: h.rose }]}>{error}</Text> : null}
         {data.confirmed ? (

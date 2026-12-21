@@ -54,11 +54,12 @@ describe('S8-FE-01 drone vs bike', () => {
 });
 
 describe('S8-FE-02 hub planner', () => {
-  it('shows the current and suggested hubs with coverage numbers', () => {
+  it('shows the current and suggested hubs with coverage numbers', async () => {
+    setMotionPref('reduced'); // jsdom frames do not advance the number roll
     show('S8x-02');
     expect(screen.getByText('Suggested A')).toBeInTheDocument();
     expect(screen.getByText('Suggested B')).toBeInTheDocument();
-    expect(screen.getByText('89%')).toBeInTheDocument();
+    expect(await screen.findByText('89%', {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText('Chandkheda')).toBeInTheDocument();
   });
 });
