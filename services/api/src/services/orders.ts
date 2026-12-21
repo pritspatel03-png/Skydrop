@@ -1,3 +1,4 @@
+import { scoreOrder } from './risk.js';
 import { checkRx } from './rxGate.js';
 import crypto from 'node:crypto';
 import { Prisma } from '@prisma/client';
@@ -120,6 +121,8 @@ export async function createOrder(userId: string, idempotencyKey: string | undef
     }
     throw err;
   }
+
+  void scoreOrder(orderId); // S7-ML-05
 
   // Demo payment is already 'paid' -> hand to dispatch (fire-and-forget).
   if (paid) void onOrderPaid(orderId).catch(() => undefined);

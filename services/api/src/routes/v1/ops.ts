@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { riders, summary, modes, changeModes, modeInput } from '../../services/opsDashboard.js';
 import { Router } from 'express';
+import { opsOrder, confirmRisk } from '../../services/risk.js';
 import { askCopilot, copilotHistory } from '../../services/copilot.js';
 import { getSummary, istDate } from '../../services/dailySummary.js';
 import { getKite, putKite, kiteInput } from '../../services/kite.js';
@@ -73,6 +74,13 @@ opsRouter.get('/orders', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+opsRouter.get('/orders/:id', async (req, res, next) => {
+  try { res.json(await opsOrder(req.params.id)); } catch (err) { next(err); }
+});
+opsRouter.post('/orders/:id/risk/confirm', async (req, res, next) => {
+  try { res.json(await confirmRisk(req.params.id, req.user!.id)); } catch (err) { next(err); }
 });
 
 opsRouter.get('/kpis', async (req, res, next) => {

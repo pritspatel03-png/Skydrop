@@ -39,7 +39,31 @@ export interface OpsOrder {
   eta_at: string | null;
   age_min: number;
   hold_reason: string | null;
+  payment_method?: string;
+  phone_last4?: string;
+  new_user?: boolean;
+  risk_level?: RiskLevel | null;
+  risk_confirmed?: boolean;
+  suggested_action?: string;
 }
+export type RiskLevel = 'low' | 'medium' | 'high';
+export interface OpsOrderDetail {
+  id: string;
+  created_at: string;
+  items_count: number;
+  hub_name: string;
+  phone_last4: string;
+  risk: null | {
+    score: number;
+    level: RiskLevel;
+    details: { code: string; points: number }[];
+    suggested_action: string;
+    confirmed: boolean;
+    model_version: string;
+  };
+}
+export const getOpsOrder = (id: string) => api.get<OpsOrderDetail>(`/api/v1/ops/orders/${id}`);
+export const confirmRisk = (id: string) => api.post<OpsOrderDetail>(`/api/v1/ops/orders/${id}/risk/confirm`, {});
 export interface Kpis {
   date: string;
   orders_total: number;

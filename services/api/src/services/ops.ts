@@ -1,3 +1,4 @@
+import { suggestedAction } from './risk.js';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { redis } from '../lib/redis.js';
@@ -79,6 +80,9 @@ export async function opsOrders(opts: {
     SELECT o.id, o."createdAt" AS created_at, o.status, o.mode, o.priority, o."hubId" AS hub_id,
            h.name AS hub_name, dp.name AS drop_point_name, o."totalWeightG" AS total_weight_g,
            o."holdReason" AS hold_reason,
+           o."riskLevel" AS risk_level, o."riskReasons" AS risk_reasons, o."paymentMethod" AS payment_method,
+           right(u.phone, 4) AS phone_last4,
+           NOT EXISTS (SELECT 1 FROM orders p WHERE p."userId" = o."userId" AND p."createdAt" < o."createdAt") AS new_user,
            f."droneId" AS drone_id,
            (f."startedAt" + make_interval(secs => f."plannedDurationS")) AS eta_at,
            EXTRACT(EPOCH FROM (now() - o."createdAt"))/60 AS age_min
@@ -104,6 +108,9 @@ export async function opsOrders(opts: {
       id: r.id, created_at: r.created_at, status: r.status, priority: r.priority, hub_id: r.hub_id,
       hub_name: r.hub_name, drop_point_name: r.drop_point_name, total_weight_g: r.total_weight_g,
       mode: r.mode, drone_id: r.drone_id ?? null, eta_at: r.eta_at ?? null, age_min: Math.round(Number(r.age_min)), hold_reason: r.hold_reason,
+      payment_method: r.payment_method, phone_last4: r.phone_last4, new_user: r.new_user,
+      risk_level: r.risk_level, risk_confirmed: ((r.risk_reasons as string[]) ?? []).includes('CONFIRMED'),
+      suggested_action: suggestedAction(r.risk_level as string | null, (r.risk_reasons as string[]) ?? []),
     })),
     next_cursor: hasMore ? (page[page.length - 1].id as string) : null,
     counts_by_status,

@@ -1,5 +1,6 @@
 import { prefersReduced } from '../motion';
 import { OrderControls } from './Fleet';
+import { ACTIONS, RiskChip, RiskPanel } from './Risk';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -69,6 +70,27 @@ const columns = [
       </span>
     ),
   }),
+  col.display({
+    id: 'customer',
+    header: 'Customer',
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap text-d-muted">
+        {row.original.new_user ? 'New user · ' : ''}••• {row.original.phone_last4 ?? '—'}
+      </span>
+    ),
+  }),
+  col.accessor('payment_method', {
+    header: 'Payment',
+    cell: (c) => (c.getValue() === 'demo' ? 'Demo payment' : c.getValue() ? 'Card' : '—'),
+  }),
+  col.accessor('risk_level', {
+    header: 'Risk',
+    cell: ({ row }) => <RiskChip level={row.original.risk_level} confirmed={row.original.risk_confirmed} />,
+  }),
+  col.accessor('suggested_action', {
+    header: 'Suggested',
+    cell: (c) => <span className="text-d-muted">{ACTIONS[c.getValue() ?? 'NONE'] ?? '—'}</span>,
+  }),
   col.accessor('priority', { header: 'Pri', cell: (c) => (c.getValue() ? '⚡' : '') }),
   col.accessor('hub_name', { header: 'Hub' }),
   col.accessor('drop_point_name', { header: 'Drop point' }),
@@ -91,6 +113,7 @@ export function Orders() {
   const [params, setParams] = useSearchParams();
   const hubId = useAuth((s) => s.hubId);
   const [filters, setFilters] = useState(false);
+  const [risk, setRisk] = useState('');
   const [openId, setOpenId] = useState<string | null>(params.get('order'));
 
   const status = params.get('status') ?? '';
@@ -134,7 +157,11 @@ export function Orders() {
   const counts = query.data?.counts_by_status ?? {};
 
   const [sorting, setSorting] = useState<SortingState>([]);
-  const data = useMemo(() => query.data?.items ?? [], [query.data]);
+  // shortcut: filters the loaded page of 50; make it a query parameter when ops need older risky orders.
+  const data = useMemo(
+    () => (query.data?.items ?? []).filter((o) => !risk || o.risk_level === risk),
+    [query.data, risk],
+  );
   const table = useReactTable({
     data,
     columns,
@@ -149,6 +176,18 @@ export function Orders() {
       <div className="flex-1 overflow-auto p-5">
         <div className="mb-4 flex items-center justify-between xl:pr-64">
           <h1 className="font-head text-xl font-bold">Orders</h1>
+          <span className="mr-auto ml-3 rounded-lg bg-d-raised px-2.5 py-1 text-xs font-bold text-d-muted">Simulated data</span>
+          <select
+            aria-label="Filter by risk"
+            value={risk}
+            onChange={(e) => setRisk(e.target.value)}
+            className="mr-2 min-h-12 rounded-full border border-d-line bg-d-panel px-4 text-xs"
+          >
+            <option value="">Risk: all</option>
+            <option value="high">Risk: high</option>
+            <option value="medium">Risk: medium</option>
+            <option value="low">Risk: low</option>
+          </select>
           <button
             aria-expanded={filters}
             onClick={() => setFilters(!filters)}
@@ -191,7 +230,7 @@ export function Orders() {
           </div>
         )}
 
-        <table className="w-full overflow-hidden rounded-xl ring-1 ring-d-line bg-d-panel text-left text-sm">
+        <table className="w-full min-w-max overflow-hidden rounded-xl ring-1 ring-d-line bg-d-panel text-left text-sm">
           <thead className="h-11 border-b border-d-line text-xs text-d-muted">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
@@ -227,7 +266,9 @@ export function Orders() {
             ))}
           </tbody>
         </table>
-        {query.data && query.data.items.length === 0 && (
+        {query.isLoading && <p role="status" className="mt-6 text-center text-d-muted">Loading orders…</p>}
+        {query.isError && <p role="alert" className="mt-6 text-center text-d-hold">Could not load orders. Retrying…</p>}
+        {query.data && data.length === 0 && (
           <p className="mt-6 text-center text-d-muted">No orders match these filters.</p>
         )}
       </div>
@@ -278,6 +319,7 @@ function OrderDrawer({
               });
         }}
       />
+      <RiskPanel id={id} />
       <h3 className="mt-4 h-11 border-b border-d-line text-xs text-d-muted">Timeline</h3>
       <ol className="mt-2 space-y-2">
         {timeline.data?.items.map((e, i) => (

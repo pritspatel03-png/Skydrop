@@ -11,7 +11,7 @@ import os
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
-from . import assistant, copilot, llm, speech, summary
+from . import assistant, copilot, llm, risk, speech, summary
 from .obs import init_sentry
 from .planner import plan
 
@@ -116,6 +116,11 @@ def copilot_sql(body: dict, _token: None = Depends(require_service_token)) -> di
 @app.post("/ml/v1/summary/daily")
 def daily_summary(body: dict, _token: None = Depends(require_service_token)) -> dict:
     return summary.write(str(body["date"]), body["numbers"])
+
+
+@app.post("/ml/v1/risk/score")
+def risk_score(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    return risk.score(body)
 
 
 @app.post("/ml/v1/eta/predict")
