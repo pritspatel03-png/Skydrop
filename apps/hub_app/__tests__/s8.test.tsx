@@ -21,6 +21,7 @@ jest.mock('../lib/hubOrders', () => ({
   ...jest.requireActual('../lib/hubOrders'),
   getPickList: jest.fn(), packHubOrder: jest.fn(),
 }));
+/* eslint-disable @typescript-eslint/no-require-imports -- jest mock factories */
 jest.mock('expo-camera', () => {
   const React = require('react');
   const { View } = require('react-native');

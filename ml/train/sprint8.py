@@ -12,7 +12,7 @@ import csv
 import io
 import math
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import lightgbm as lgb
@@ -24,7 +24,7 @@ APP = ROOT / "services/ml/app"
 REPORTS = ROOT / "ml/reports"
 sys.path.insert(0, str(ROOT / "services/ml"))
 
-from app import address, coldchain, pod, refill  # noqa: E402
+from app import address, coldchain, pod, refill
 
 SEED = 42
 PARAMS = {"verbose": -1, "seed": SEED, "deterministic": True, "force_row_wise": True,
@@ -169,7 +169,7 @@ def address_rows(rng, n: int):
         conf = float(rng.uniform(0.3, 0.95))
         noise = float(rng.exponential(90 if conf > 0.6 else 320))
         dist = noise + (float(rng.uniform(250, 2500)) if wrong else 0.0)
-        match = lambda good: int(rng.random() < (good if not wrong else good * 0.35))  # noqa: E731
+        match = lambda good: int(rng.random() < (good if not wrong else good * 0.35))
         x.append([dist, match(0.8), match(0.95), match(0.9), conf])
         y.append(int(wrong))
     return np.array(x), np.array(y)
@@ -241,7 +241,7 @@ def jpeg(img: Image.Image, quality: int = 90) -> bytes:
 
 def eval_photos(rng) -> None:
     here = {"lat": 23.03, "lng": 72.55}
-    now = datetime(2026, 12, 1, tzinfo=timezone.utc).isoformat()
+    now = datetime(2026, 12, 1, tzinfo=UTC).isoformat()
     originals = [placeholder_photo(rng) for _ in range(200)]
     recent = [{"id": f"pod_{i}", "phash": pod.phash(pod.decode(jpeg(o)))} for i, o in enumerate(originals)]
     caught = 0

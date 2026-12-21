@@ -164,6 +164,7 @@ def lookup(body: dict, _token: None = Depends(require_service_token)):
 @app.post("/ml/v1/prescriptions/parse")
 def parse_rx(body: dict, _token: None = Depends(require_service_token)):
     from base64 import b64decode
+
     from .rx import read_image
 
     if body.get("mime") not in ("image/jpeg", "image/png", "application/pdf"):
