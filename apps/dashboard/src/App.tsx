@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { Reports } from './pages/Reports';
 import { Eta } from './pages/Eta';
 import { Fleet } from './pages/Fleet';
+import { Airspace } from './pages/Airspace';
 import { Orders } from './pages/Orders';
 import { LockerSim } from './pages/LockerSim';
 import { Stock, Dispatch } from './pages/SprintFour';
@@ -83,6 +84,7 @@ export function App() {
               <Route path="/dispatch" element={<Dispatch />} />
               <Route path="/riders" element={<Dispatch riders />} />
               <Route path="/fleet" element={<Fleet />} />
+              <Route path="/airspace" element={<Airspace />} />
               {['/reasons', '/metrics', '/demo'].map((path) => (
                 <Route key={path} path={path} element={<Reports />} />
               ))}
@@ -98,6 +100,7 @@ export function App() {
                       '/demand',
                       '/peak-time',
                       '/fleet',
+                      '/airspace',
                       '/eta',
                       '/stock',
                       '/riders',

@@ -194,6 +194,8 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
       };
     case 'ops/settings/kite-mode':
       return kite;
+    case 'airspace/zones':
+      return { type: 'FeatureCollection', features: [] };
     case 'drop-points/nearby':
       return { items: drones.map((d) => ({ id: d.id, name: d.name, location: d.location })) };
     case 'ops/kpis':

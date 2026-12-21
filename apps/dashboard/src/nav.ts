@@ -11,6 +11,7 @@ export const navItems: NavItem[] = [
   { label: 'Demand', path: '/demand' },
   { label: 'Peak time', path: '/peak-time' },
   { label: 'Fleet & safety', path: '/fleet' },
+  { label: 'Airspace', path: '/airspace' },
   { label: 'Dispatch', path: '/dispatch' },
   { label: 'Stock', path: '/stock' },
   { label: 'ETA', path: '/eta' },
