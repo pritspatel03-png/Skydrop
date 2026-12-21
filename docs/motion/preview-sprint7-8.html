@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SkyDrop Sprint 7–8 motion preview</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#EFEAE1;font-family:Inter,sans-serif;color:#0E1B2C}
+header{padding:28px 32px 8px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-family:'Plus Jakarta Sans';font-size:28px;margin:0}
+header p{margin:0;color:#4A5568;font-size:14px;flex-basis:100%}
+button.t{height:36px;padding:0 14px;border-radius:18px;border:1.5px solid #0E1B2C;background:#fff;font:600 13px Inter;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px;padding:20px 32px 40px}
+.card{border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(14,27,44,.06)}
+.stage{height:260px;position:relative;overflow:hidden;background:#FAF8F4;display:flex;align-items:center;justify-content:center}
+.dark .stage{background:#0A1320;color:#E8EEF7}
+.cap{padding:12px 16px;border-top:1px solid #ECE8E1;display:flex;gap:10px;align-items:baseline}
+.cap b{font-size:13px;background:#0E1B2C;color:#fff;border-radius:6px;padding:2px 7px}
+.cap span{font-size:13px;color:#4A5568;line-height:18px}
+.mic{width:84px;height:84px;border-radius:42px;background:#C62F3A;position:relative;display:flex;align-items:center;justify-content:center;z-index:2}
+.ring{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;background:#C62F3A;opacity:.18}
+.tr{position:absolute;top:22px;left:20px;right:20px;font-size:15px;background:#0E1B2C;color:#fff;border-radius:20px 20px 6px 20px;padding:10px 14px;min-height:42px}
+.chip{height:36px;padding:0 12px;border-radius:18px;background:#E3F5EE;color:#0B7A5A;font:600 14px Inter;display:inline-flex;align-items:center;gap:6px}
+.pri{height:48px;border-radius:24px;background:#FF9F1C;font:700 15px Inter;display:flex;align-items:center;justify-content:center;width:260px}
+.num{font-variant-numeric:tabular-nums}
+.bub{background:#fff;border:1px solid #ECE8E1;border-radius:20px 20px 20px 6px;padding:10px 14px;font-size:14px;max-width:260px}
+.leafbtn{margin-top:10px;height:46px;width:240px;border-radius:23px;background:#0B7A5A;color:#fff;font:700 15px Inter;display:flex;align-items:center;justify-content:center}
+.bar{height:10px;border-radius:5px;background:#FF9F1C;transform-origin:left}
+.row{display:flex;align-items:center;gap:8px;font-size:12px;margin:6px 0}
+.panel{position:absolute;right:0;top:0;bottom:0;width:250px;background:#111C2E;border-left:1px solid #24344D;padding:14px;font-size:12px}
+.tag{display:inline-flex;height:22px;padding:0 8px;border-radius:11px;font:700 11px Inter;align-items:center}
+.erow{width:300px;border:2px solid #D9D3C8;border-radius:16px;background:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:14px;margin:6px 0}
+@media (prefers-reduced-motion:reduce){.note{display:block}}
+.note{display:none;font-size:13px;color:#8A5300}
+</style></head><body>
+<header><h1>Sprint 7–8 motion preview</h1><button class="t" id="rm">Reduce motion: off</button><button class="t" id="rp">Replay all</button>
+<p>Live versions of docs/motion.md S7-M* and S8-M*. Timings and easings here are the target. Match them in React Native (Reanimated) and on the dashboard (WAAPI/Framer Motion). Each card loops.</p></header>
+<div class="grid" id="g"></div>
+<script>
+const EO='cubic-bezier(.2,.8,.2,1)', SPR='cubic-bezier(.34,1.56,.64,1)';
+let RM=false; const W=ms=>new Promise(r=>setTimeout(r,RM?Math.min(ms,150):ms));
+const A=(el,k,o)=>el.animate(k,RM?{duration:150,fill:'both'}:Object.assign({fill:'both',easing:EO},o));
+const count=(el,from,to,ms,fmt=v=>Math.round(v))=>{if(RM){el.textContent=fmt(to);return}const t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=fmt(from+(to-from)*e);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+const cards=[];
+function card(id,txt,dark,html,run,loop=4200){const c=document.createElement('div');c.className='card'+(dark?' dark':'');c.innerHTML=`<div class="stage">${html}</div><div class="cap"><b>${id}</b><span>${txt}</span></div>`;document.getElementById('g').appendChild(c);const st=c.querySelector('.stage'),tpl=st.innerHTML;const go=async()=>{st.innerHTML=tpl;await run(st);};cards.push({go,loop});}
+const $=(s,q)=>s.querySelector(q), $$=(s,q)=>[...s.querySelectorAll(q)];
+
+card('S7-M1','Hold to talk: rings follow mic level, words stream in, bubble lifts on release',0,
+`<div class="tr"><span class="w"></span></div><div class="ring r1"></div><div class="ring r2"></div><div class="mic"><svg width="34" height="34" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M6 11a6 6 0 0 0 12 0 M12 17v4" fill="none" stroke="#fff" stroke-width="2"/></svg></div>`,
+async s=>{const mic=$(s,'.mic'),r=$$(s,'.ring'),w=$(s,'.w'),tr=$(s,'.tr');tr.style.opacity=0;A(mic,[{transform:'scale(1)'},{transform:'scale(1.12)'}],{duration:260,easing:SPR});tr.style.opacity=1;
+const words="my dad’s BP tablets, same as last month".split(' ');let i=0,t0=performance.now();
+const iv=setInterval(()=>{const lv=RM?0:.3+Math.abs(Math.sin((performance.now()-t0)/180))*.7*Math.random();r[0].style.transform=`scale(${1+lv*.5})`;r[1].style.transform=`scale(${1+lv*.9})`;},50);
+for(;i<words.length;i++){w.textContent=words.slice(0,i+1).join(' ');await W(230)}clearInterval(iv);r.forEach(x=>x.style.transform='scale(1)');
+A(mic,[{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:200});A(tr,[{transform:'translateY(0)'},{transform:'translateY(-8px)'}],{duration:300});});
+
+card('S7-M3','Item lands: chip pops, ✓ draws, strip scrolls, total rolls',0,
+`<div style="position:absolute;top:60px;left:20px;display:flex;gap:8px"><span class="chip c1">✓ Telmisartan 40 mg × 30</span><span class="chip c2" style="opacity:0"><svg width="14" height="14" viewBox="0 0 14 14"><path class="ck" d="M2 7l3 3 7-7" fill="none" stroke="#0B7A5A" stroke-width="2.2" stroke-dasharray="16" stroke-dashoffset="16"/></svg>ORS × 10</span></div><div class="pri" style="position:absolute;bottom:40px">View cart · ₹<span class="num t">190</span></div>`,
+async s=>{await W(600);const c=$(s,'.c2');A(c,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.1)',offset:.6},{opacity:1,transform:'scale(1)'}],{duration:300,easing:'ease-out'});await W(150);A($(s,'.ck'),[{strokeDashoffset:16},{strokeDashoffset:0}],{duration:200});count($(s,'.t'),190,231,400);A($(s,'.pri'),[{transform:'scale(1)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:300});});
+
+card('S7-M4','Polite refusal: calm reply, pharmacist button rises and glows once (no shake)',0,
+`<div style="display:flex;flex-direction:column;align-items:flex-start"><div class="bub">I can’t give advice about doses or symptoms. A pharmacist can help you right now.</div><div class="leafbtn">Ask a pharmacist</div></div>`,
+async s=>{const b=$(s,'.bub'),l=$(s,'.leafbtn');l.style.opacity=0;A(b,[{opacity:0,transform:'scale(.92)',transformOrigin:'0 100%'},{opacity:1,transform:'scale(1)'}],{duration:220});await W(400);A(l,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:250});await W(250);A(l,[{boxShadow:'0 0 0 0 rgba(11,122,90,.45)'},{boxShadow:'0 0 0 6px rgba(11,122,90,.25)'},{boxShadow:'0 0 0 0 rgba(11,122,90,0)'}],{duration:800,easing:'ease-out'});});
+
+card('S7-M5','Waiting for battery: fill reaches the needed tick, flashes leaf, stepper advances',0,
+`<div style="width:300px"><div style="position:relative;height:44px;border:3px solid #5B4BD6;border-radius:10px;padding:3px"><div class="fill" style="height:100%;width:62%;background:#7C6CF2;border-radius:5px"></div><div style="position:absolute;left:78%;top:-8px;bottom:-8px;width:2px;background:#0E1B2C"></div></div><div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px"><span><span class="num p">62</span>%</span><span>needs 78%</span></div><div style="display:flex;gap:6px;margin-top:18px"><span style="flex:1;height:6px;border-radius:3px;background:#0B7A5A"></span><span class="s1" style="flex:1;height:6px;border-radius:3px;background:#FF9F1C"></span><span class="s2" style="flex:1;height:6px;border-radius:3px;background:#EFEAE1"></span><span style="flex:1;height:6px;border-radius:3px;background:#EFEAE1"></span></div></div>`,
+async s=>{const f=$(s,'.fill');A(f,[{width:'62%'},{width:'78%'}],{duration:1600,easing:'linear'});count($(s,'.p'),62,78,1600);await W(1650);A(f,[{background:'#7C6CF2'},{background:'#0B7A5A'}],{duration:200});$(s,'.s1').style.background='#0B7A5A';A($(s,'.s2'),[{background:'#EFEAE1'},{background:'#FF9F1C'}],{duration:250});});
+
+card('S7-M6','Kite season: kite sways ±6°, bike option reorders to the top (FLIP)',0,
+`<div style="width:300px"><svg class="kite" width="48" height="60" viewBox="0 0 24 30" style="display:block;margin:0 auto 10px;transform-origin:50% 20%"><path d="M12 2l7 8-7 8-7-8z" fill="#FFF1D6" stroke="#8A5300" stroke-width="1.6"/><path class="tail" d="M12 18c-2 3 2 5 0 8" fill="none" stroke="#8A5300" stroke-width="1.4"/></svg><div class="list"><div class="o d" style="border:1.5px solid #ECE8E1;background:#fff;border-radius:14px;padding:10px 12px;margin:6px 0;font-weight:600">◆ Drone after 7:30 PM</div><div class="o b" style="border:2px solid #8A5300;background:#FFF6DB;border-radius:14px;padding:10px 12px;margin:6px 0;font-weight:600">● Bike now · 28–36 min</div></div></div>`,
+async s=>{A($(s,'.kite'),[{transform:'rotate(-6deg)'},{transform:'rotate(6deg)'},{transform:'rotate(-6deg)'}],{duration:2000,easing:'ease-in-out',iterations:2});await W(700);const l=$(s,'.list'),d=$(s,'.d'),b=$(s,'.b');const y1=d.getBoundingClientRect().top,y2=b.getBoundingClientRect().top;l.insertBefore(b,d);const n1=d.getBoundingClientRect().top,n2=b.getBoundingClientRect().top;A(d,[{transform:`translateY(${y1-n1}px)`},{transform:'none'}],{duration:300});A(b,[{transform:`translateY(${y2-n2}px)`},{transform:'none'}],{duration:300});});
+
+card('S7-M7','Draw a zone: vertices pop, hatch fills, affected route morphs around it',1,
+`<svg width="340" height="240" viewBox="0 0 340 240"><defs><pattern id="h" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="8" stroke="#FF9F1C" stroke-width="3"/></pattern></defs><path d="M0 80H340M0 170H340M110 0V240M240 0V240" stroke="#1C2A40" stroke-width="10"/><polygon class="z" points="130,70 220,60 230,140 140,150" fill="url(#h)" stroke="#FF9F1C" stroke-width="2.5" opacity="0"/><g class="vs"></g><path class="old" d="M40 200 L300 30" stroke="#9D90FF" stroke-width="3" fill="none"/><path class="rt" d="M40 200 L300 30" stroke="#9D90FF" stroke-width="3" fill="none"/></svg>`,
+async s=>{const pts=[[130,70],[220,60],[230,140],[140,150]],g=$(s,'.vs');for(const[x,y]of pts){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',6);c.setAttribute('fill','#fff');c.setAttribute('stroke','#FF9F1C');c.setAttribute('stroke-width',3);g.appendChild(c);A(c,[{transform:'scale(0)',transformOrigin:`${x}px ${y}px`},{transform:'scale(1)',transformOrigin:`${x}px ${y}px`}],{duration:150,easing:SPR});await W(220)}
+A($(s,'.z'),[{opacity:0},{opacity:1}],{duration:200});await W(300);const o=$(s,'.old');o.setAttribute('stroke-dasharray','6 6');A(o,[{opacity:1},{opacity:.4}],{duration:200});
+const rt=$(s,'.rt'),a=[[40,200],[127,143],[213,87],[300,30]],b=[[40,200],[250,172],[258,96],[300,30]];const t0=performance.now(),D=RM?1:600;const f=t=>{let p=Math.min(1,(t-t0)/D);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const q=a.map((v,i)=>[v[0]+(b[i][0]-v[0])*p,v[1]+(b[i][1]-v[1])*p]);rt.setAttribute('d','M'+q.map(v=>v.join(' ')).join(' L'));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f);},5000);
+
+card('S7-M9','Ask your data: panel slides in, rows stagger, bars grow',1,
+`<div style="position:absolute;left:16px;top:20px;font-size:13px;color:#9FB0C7">Dashboard</div><div class="panel"><div style="font-weight:700;font-size:14px;margin-bottom:10px">Ask your data</div>${[['Navrangpura',12.4],['Maninagar',10.8],['Satellite',6.1]].map(([n,v])=>`<div class="rw" style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1B2A40"><span>${n}</span><span>${v}%</span></div>`).join('')}<div style="margin-top:12px">${[12.4,10.8,6.1].map(v=>`<div class="row"><span class="bar b" style="width:${v*14}px;background:#5B9BFF"></span>${v}%</div>`).join('')}</div></div>`,
+async s=>{const p=$(s,'.panel');A(p,[{transform:'translateX(100%)'},{transform:'translateX(0)'}],{duration:280,easing:SPR});await W(300);$$(s,'.rw').forEach((r,i)=>A(r,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:220,delay:i*40}));await W(200);$$(s,'.b').forEach((b,i)=>A(b,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:500,delay:i*60}));});
+
+card('S7-M11','Risk: new high-risk chip pulses once; SHAP bars grow; confirm morphs to leaf',1,
+`<div style="width:300px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><b>SD-2452</b><span class="tag rk" style="background:#2A1620;color:#FF6B6E">High risk</span></div>${[['New user',22],['Pin 430 m away',17],['Late night',9]].map(([n,v])=>`<div class="row"><span style="width:110px">${n}</span><span class="bar s" style="width:${v*5}px"></span>+${v}%</div>`).join('')}</div>`,
+async s=>{const rk=$(s,'.rk');A(rk,[{boxShadow:'0 0 0 0 rgba(255,107,110,.6)'},{boxShadow:'0 0 0 8px rgba(255,107,110,0)'}],{duration:600});$$(s,'.s').forEach((b,i)=>A(b,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:500,delay:i*60}));await W(1600);A(rk,[{background:'#2A1620',color:'#FF6B6E'},{background:'#0F2A20',color:'#3DD68C'}],{duration:200});rk.textContent='✓ Confirmed';A(rk,[{transform:'scale(.7)'},{transform:'scale(1)'}],{duration:250,easing:SPR});});
+
+card('S7-M12','Expiry action: row slides out with ✓, count rolls, waste avoided counts up',0,
+`<div><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><b>Move · <span class="num c">2</span></b><span class="tag" style="background:#E3F5EE;color:#0B7A5A">Waste avoided ₹<span class="num wv">1,840</span></span></div><div class="erow e1"><b style="flex:1">Paracetamol 650 mg</b><span class="tag" style="background:#FFF1D6;color:#8A5300">20 days</span></div><div class="erow"><b style="flex:1">Cetirizine 10 mg</b><span class="tag" style="background:#FFF1D6;color:#8A5300">35 days</span></div></div>`,
+async s=>{await W(700);const e=$(s,'.e1');e.style.background='#E3F5EE';e.querySelector('b').textContent='✓ Moved to Satellite';await W(300);await A(e,[{transform:'none',opacity:1},{transform:'translateX(120px)',opacity:0}],{duration:250}).finished;A(e,[{height:e.offsetHeight+'px',marginTop:'6px',paddingTop:'10px',paddingBottom:'10px'},{height:'0px',marginTop:'0px',paddingTop:'0px',paddingBottom:'0px',borderWidth:'0px'}],{duration:200});$(s,'.c').textContent='1';A($(s,'.c'),[{transform:'translateY(-8px)',opacity:0},{transform:'none',opacity:1}],{duration:200});count($(s,'.wv'),1840,1936,600,v=>Math.round(v).toLocaleString('en-IN'));});
+
+card('S8-M1','The race: drone draws straight (600 ms), bike follows the roads (1,400 ms)',1,
+`<svg width="340" height="220" viewBox="0 0 340 220"><path d="M0 60H340M0 160H340M90 0V220M220 0V220" stroke="#1C2A40" stroke-width="10"/><path class="bk" d="M40 190 L40 160 L220 160 L220 60 L300 60 L300 40" stroke="#FFC53D" stroke-width="4" fill="none" stroke-dasharray="6 5"/><path class="dr" d="M40 190 L300 40" stroke="#9D90FF" stroke-width="4" fill="none"/><rect x="292" y="32" width="16" height="16" rx="5" fill="#34D3A0"/><text class="lb" x="120" y="100" fill="#D4CEFF" font-size="13" font-weight="700" opacity="0">Drone 9 min</text><text class="lb2" x="140" y="180" fill="#FFE3A3" font-size="13" font-weight="700" opacity="0">Bike 27 min</text></svg>`,
+async s=>{const dr=$(s,'.dr'),bk=$(s,'.bk'),L1=dr.getTotalLength(),L2=bk.getTotalLength(),bb=$(s,'svg');
+dr.style.strokeDasharray=L1;A(dr,[{strokeDashoffset:L1},{strokeDashoffset:0}],{duration:600,easing:'ease-in-out'});
+const cl=bk.cloneNode();cl.setAttribute('stroke','#0A1320');cl.setAttribute('stroke-dasharray',L2+' '+L2);cl.setAttribute('stroke-width',7);bb.insertBefore(cl,dr);
+A(cl,[{strokeDashoffset:0},{strokeDashoffset:-L2}],{duration:1400,easing:'linear'});await W(600);A($(s,'.lb'),[{opacity:0},{opacity:1}],{duration:200});await W(800);A($(s,'.lb2'),[{opacity:0},{opacity:1}],{duration:200});});
+
+card('S8-M2','Plan hubs: demand fades in, suggested hubs drop with a bounce, ranges expand',1,
+`<svg width="340" height="230" viewBox="0 0 340 230"><g class="hx"></g><circle class="rc1" cx="110" cy="150" r="70" fill="none" stroke="#5B9BFF" stroke-width="2" stroke-dasharray="7 5"/><circle class="rc2" cx="240" cy="80" r="70" fill="none" stroke="#5B9BFF" stroke-width="2" stroke-dasharray="7 5"/><path class="h1" d="M98 150 l12 -7 l12 7 v14 l-12 7 l-12 -7z" fill="#5B9BFF"/><path class="h2" d="M228 80 l12 -7 l12 7 v14 l-12 7 l-12 -7z" fill="#5B9BFF"/></svg>`,
+async s=>{const g=$(s,'.hx');let hs=[];for(let r=0;r<6;r++)for(let c=0;c<9;c++){const x=20+c*38+(r%2?19:0),y=20+r*36,d=Math.hypot(x-170,y-110),v=Math.max(0,1-d/200);if(v<.05)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','circle');p.setAttribute('cx',x);p.setAttribute('cy',y);p.setAttribute('r',16);p.setAttribute('fill',`rgba(255,159,28,${.1+v*.5})`);p.style.opacity=0;g.appendChild(p);hs.push([v,p])}
+hs.sort((a,b)=>a[0]-b[0]).forEach(([v,p],i)=>A(p,[{opacity:0},{opacity:1}],{duration:200,delay:i*8}));[$(s,'.rc1'),$(s,'.rc2')].forEach(c=>c.style.opacity=0);[$(s,'.h1'),$(s,'.h2')].forEach(h=>h.style.opacity=0);await W(600);
+for(const k of[1,2]){A($(s,'.h'+k),[{opacity:0,transform:'translateY(-24px)'},{opacity:1,transform:'none'}],{duration:450,easing:SPR});await W(200);const c=$(s,'.rc'+k);const cx=c.getAttribute('cx'),cy=c.getAttribute('cy');A(c,[{opacity:1,transform:'scale(0)',transformOrigin:`${cx}px ${cy}px`},{opacity:1,transform:'scale(1)',transformOrigin:`${cx}px ${cy}px`}],{duration:500});await W(200)}});
+
+card('S8-M3','Refill card: slides down; Reorder shrinks it and flies it to the cart tab',0,
+`<div class="rc" style="position:absolute;top:30px;left:30px;right:30px;border:2px solid #1659D6;border-radius:20px;background:#fff;padding:12px"><b style="font-size:14px">Telmisartan may run out in about 4 days</b><div style="display:flex;gap:8px;margin-top:10px"><span style="flex:1;height:38px;border-radius:19px;border:1.5px solid #D9D3C8;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">Not now</span><span class="ro" style="flex:1;height:38px;border-radius:19px;background:#FF9F1C;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">Reorder · ₹41</span></div></div><div style="position:absolute;bottom:0;left:0;right:0;height:52px;background:#fff;border-top:1px solid #ECE8E1;display:flex;justify-content:space-around;align-items:center;font-size:12px;font-weight:600"><span>Home</span><span>Orders</span><span class="cart" style="position:relative">Cart<span class="bd" style="position:absolute;top:-8px;right:-14px;width:16px;height:16px;border-radius:8px;background:#C62F3A;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;opacity:0">1</span></span><span>Profile</span></div>`,
+async s=>{const c=$(s,'.rc');A(c,[{transform:'translateY(-120%)'},{transform:'none'}],{duration:250});await W(1100);A($(s,'.ro'),[{transform:'scale(1)'},{transform:'scale(.95)'},{transform:'scale(1)'}],{duration:180});await W(180);const cr=$(s,'.cart').getBoundingClientRect(),rr=c.getBoundingClientRect();
+await A(c,[{transform:'none',opacity:1},{transform:`translate(${cr.left-rr.left-rr.width/2+10}px,${cr.top-rr.top-30}px) scale(.12)`,opacity:.2,offset:.95},{opacity:0,transform:`translate(${cr.left-rr.left-rr.width/2+10}px,${cr.top-rr.top-30}px) scale(.1)`}],{duration:400,easing:'cubic-bezier(.5,0,.75,0)'}).finished;A($(s,'.bd'),[{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1)'}],{duration:250,easing:SPR});});
+
+card('S8-M4','Photo check: scan line sweeps, checks tick in one by one',1,
+`<div style="display:flex;gap:14px;align-items:center"><div style="width:130px;height:150px;border-radius:10px;background:#3A4A3A;position:relative;overflow:hidden"><div style="position:absolute;left:30%;top:35%;width:40%;height:40%;background:#C49A6C;border-radius:6px;transform:rotate(-4deg)"></div><div class="sc" style="position:absolute;left:0;right:0;height:3px;background:#5B9BFF;box-shadow:0 0 12px #5B9BFF"></div></div><div style="font-size:13px">${[['Package visible',1],['Photo is new',0],['Near drop point',1],['After arrival',1]].map(([t,ok])=>`<div class="ck" style="display:flex;gap:8px;align-items:center;margin:8px 0;opacity:0"><span style="width:20px;height:20px;border-radius:10px;background:${ok?'#0F2A20':'#2A1620'};color:${ok?'#3DD68C':'#FF6B6E'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px">${ok?'✓':'✕'}</span>${t}</div>`).join('')}</div></div>`,
+async s=>{await A($(s,'.sc'),[{top:'0%'},{top:'100%'},{top:'0%'}],{duration:1200,easing:'ease-in-out'}).finished;$(s,'.sc').style.opacity=0;$$(s,'.ck').forEach((c,i)=>A(c,[{opacity:0,transform:'translateX(-6px) scale(.9)'},{opacity:1,transform:'none'}],{duration:200,delay:i*120,easing:SPR}));});
+
+card('S8-M5','Cold box: risk tiles count up, thermometer drops 18% → 3%, confirm wakes hand-over',0,
+`<div style="display:flex;gap:18px;align-items:center"><div style="width:26px;height:150px;border-radius:13px;border:3px solid #1659D6;position:relative;overflow:hidden;background:#fff"><div class="th" style="position:absolute;bottom:0;left:0;right:0;height:72%;background:#C62F3A"></div></div><div><div style="display:flex;gap:8px"><div style="background:#FDECEC;border-radius:12px;padding:8px 12px"><div style="font-size:11px">Normal bag</div><b class="num a" style="font-size:24px;color:#C62F3A">0%</b></div><div style="background:#E3F5EE;border-radius:12px;padding:8px 12px"><div style="font-size:11px">Insulated + 2</div><b class="num b" style="font-size:24px;color:#0B7A5A">0%</b></div></div><div class="ho" style="margin-top:14px;height:44px;border-radius:14px;background:#EFEAE1;color:#4A5568;font-weight:700;display:flex;align-items:center;justify-content:center">Packed – hand over</div></div></div>`,
+async s=>{count($(s,'.a'),0,18,400,v=>Math.round(v)+'%');count($(s,'.b'),0,3,400,v=>Math.round(v)+'%');await W(900);const t=$(s,'.th');A(t,[{height:'72%',background:'#C62F3A'},{height:'12%',background:'#0B7A5A'}],{duration:500});await W(800);A($(s,'.ho'),[{background:'#EFEAE1',color:'#4A5568'},{background:'#FF9F1C',color:'#0E1B2C'}],{duration:250});A($(s,'.ho'),[{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:300,easing:SPR});});
+
+const run=()=>cards.forEach(c=>{c.go();clearInterval(c.t);c.t=setInterval(c.go,c.loop)});
+document.getElementById('rp').onclick=run;
+document.getElementById('rm').onclick=e=>{RM=!RM;e.target.textContent='Reduce motion: '+(RM?'on':'off');run()};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){RM=true;document.getElementById('rm').textContent='Reduce motion: on'}
+run();
+</script></body></html>

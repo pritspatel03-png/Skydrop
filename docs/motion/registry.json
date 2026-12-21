@@ -886,59 +886,171 @@
   "status": "todo"
  },
  {
-  "id": "B-M1",
-  "name": "Rotor spin loader",
-  "section": "Brand motions",
-  "where": "Every full-screen or panel loading state (replaces generic spinners on all 3 surfaces)",
-  "spec": "Propellers rotate 360° per 450 ms (linear, loop); whole drone hovers ±3 px over 1.6 s (ease-in-out, loop)",
-  "build": "See docs/motion-brand.md",
-  "apps": [
-   "customer",
-   "hub",
-   "dashboard"
-  ],
-  "reducedMotion": "Static mark + \"Loading…\" text",
-  "status": "done"
- },
- {
-  "id": "B-M2",
-  "name": "Splash lift-off",
-  "section": "Brand motions",
-  "where": "Customer + hub app start (after the native splash)",
-  "spec": "Native splash (static mark, same position) → propellers spin up over 300 ms → drone lifts 24 px and scales 1→0.9 over 350 ms (ease-out-cubic) while the drop detaches and falls 16 px, fading → screen cross-fades to the first screen (200 ms)",
-  "build": "See docs/motion-brand.md",
-  "apps": [
-   "customer",
-   "hub"
-  ],
-  "reducedMotion": "Cross-fade only (200 ms)",
-  "status": "todo"
- },
- {
-  "id": "B-M3",
-  "name": "Pull-to-refresh drone",
-  "section": "Brand motions",
-  "where": "Customer orders list, hub order queue",
-  "spec": "Pull distance 0→64 px maps to rotor speed 0→1 and drone scale 0.6→1; on release propellers spin (B-M1) until data arrives, then the drone rises out (200 ms)",
-  "build": "See docs/motion-brand.md",
-  "apps": [
-   "customer",
-   "hub"
-  ],
-  "reducedMotion": "Standard platform spinner",
-  "status": "todo"
- },
- {
-  "id": "B-M4",
-  "name": "Order delivered drop",
-  "section": "Brand motions",
-  "where": "Customer \"Delivered\" moment (C-screens with the delivered state)",
-  "spec": "Small mark flies in from top-right along an arc (500 ms), drop releases and lands on the drop-point pin with a 1-bounce spring (damping 14), then the confirmation card rises",
-  "build": "See docs/motion-brand.md",
+  "id": "S7-M1",
+  "name": "Hold to talk",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Customer talk to order (S7x-01)",
+  "spec": "Press: mic scales 1 \u2192 1.12 (spring, damping 12) and turns rose; two rings pulse outward, **their size follows the live mic level** (metering every 50 ms, smoothed); the live transcript appears word by word. Release: the transcript bubble lifts from the mic into the chat (shared-element move, 300 ms ease-out) + light haptic. Over 25 s the timer turns amber; at 30 s it stops with a soft haptic",
+  "build": "expo-audio metering \u2192 Reanimated shared value; Layout transitions",
   "apps": [
    "customer"
   ],
-  "reducedMotion": "Instant state + haptic only",
-  "status": "todo"
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M2",
+  "name": "Assistant replies",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Customer talk to order",
+  "spec": "Typing dots (3-dot wave, 900 ms loop) for up to 1.5 s, then the reply bubble grows from its corner (scale 0.92 \u2192 1 + fade, 220 ms). While reply audio plays, the speaker icon turns into a 3-bar equaliser (bars animate with audio level)",
+  "build": "Reanimated; expo-audio status",
+  "apps": [
+   "customer"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M3",
+  "name": "Item lands in cart",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Customer talk to order",
+  "spec": "A chip pops into the cart strip (Pop 0.6 \u2192 1.1 \u2192 1, 300 ms), its \u2713 draws in (stroke 200 ms), the strip auto-scrolls to it, and the \"View cart\" total rolls (S2-M1) + light haptic",
+  "build": "Pop + RollingNumber",
+  "apps": [
+   "customer"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M4",
+  "name": "Polite refusal",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Customer talk to order (right)",
+  "spec": "Reply as S7-M2, then the \"Ask a pharmacist\" button rises 12 px + fade (250 ms) and glows once (leaf ring 0 \u2192 6 px \u2192 0, 800 ms). Calm, never alarming: no shake, no rose",
+  "build": "Reanimated",
+  "apps": [
+   "customer"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M5",
+  "name": "Waiting for a charged drone",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Customer order (S7x-02 left)",
+  "spec": "The battery fill animates to the live % with a tick at the needed %; when it reaches the tick the battery flashes leaf, the stepper advances (check Pop) and the screen cross-fades to tracking with the drone marker lifting off (S1-M4)",
+  "build": "Reanimated; socket updates",
+  "apps": [
+   "customer"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M6",
+  "name": "Kite season",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Customer cart (S7x-02 right)",
+  "spec": "The kite icon sways \u00b16\u00b0 (2 s ease-in-out loop) and its tail waves; the bike option moves to the top with a FLIP reorder (300 ms)",
+  "build": "SVG transform; Layout",
+  "apps": [
+   "customer"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M7",
+  "name": "Draw a no-fly zone",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Dashboard airspace (S7x-03)",
+  "spec": "Each click drops a vertex (Pop 150 ms) and the edge draws to it; closing the shape fills the hatch (fade 200 ms). Affected flights: the old route fades to dashed (200 ms) and the new route **morphs** from the old path (path interpolation, 600 ms ease-in-out); the \"1 flight affected\" card slides in from the right (250 ms)",
+  "build": "terra-draw events + flubber/d3-interpolate-path",
+  "apps": [
+   "dashboard"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M8",
+  "name": "Route check",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Dashboard airspace",
+  "spec": "The planned line draws from A to B (stroke-dashoffset 500 ms), then the 4 stats count up (400 ms, 60 ms stagger)",
+  "build": "SVG + CountUp",
+  "apps": [
+   "dashboard"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M9",
+  "name": "Ask your data",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Dashboard copilot (S7x-04)",
+  "spec": "Panel slides in from the right (280 ms spring, backdrop none). On answer: explanation fades in, table rows stagger (40 ms), bars grow (500 ms), SQL section opens with a height animation. Blocked: the box shakes (M4) and turns rose",
+  "build": "WAAPI / Framer Motion",
+  "apps": [
+   "dashboard"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M10",
+  "name": "Daily summary",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Dashboard home",
+  "spec": "Skeleton shimmer (M9) cross-fades to the card (200 ms); the number chips count up (400 ms)",
+  "build": "CountUp",
+  "apps": [
+   "dashboard"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M11",
+  "name": "Risk",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Dashboard orders (S7x-05)",
+  "spec": "A new high-risk order's chip pulses once (rose ring, 600 ms). Drawer: SHAP bars grow (500 ms, stagger 60 ms). \"Mark confirmed\": chip morphs to leaf \"Confirmed\" (colour 200 ms + check Pop)",
+  "build": "WAAPI",
+  "apps": [
+   "dashboard"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
+ },
+ {
+  "id": "S7-M12",
+  "name": "Expiry actions",
+  "section": "Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)",
+  "where": "Hub expiry (S7x-07, S7x-08)",
+  "spec": "Action tap: Move \u2192 the row slides right and out with a \u2713 (250 ms) and the section count rolls; Discount \u2192 a price tag flips in (rotateY 300 ms). \"Waste avoided\" counts up to the new value (600 ms) + success haptic. Add batch past-date error: field shakes (M4)",
+  "build": "Reanimated layout + Pop",
+  "apps": [
+   "hub"
+  ],
+  "reducedMotion": "none-or-fade-150",
+  "status": "todo",
+  "preview": "docs/motion/preview-sprint7-8.html"
  }
 ]

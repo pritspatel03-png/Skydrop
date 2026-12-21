@@ -183,6 +183,27 @@ Per ticket:
 - S6-PM-03 pitch metrics page → S6-M8
 - S6-DO-02 privacy page → M1 only
 
+## Sprint 7 motions (voice ordering, battery, kite mode, airspace, copilot, risk, expiry)
+
+| # | Moment | Where | Spec | How to build |
+| --- | --- | --- | --- | --- |
+| S7-M1 | Hold to talk | Customer talk to order (S7x-01) | Press: mic scales 1 → 1.12 (spring, damping 12) and turns rose; two rings pulse outward, **their size follows the live mic level** (metering every 50 ms, smoothed); the live transcript appears word by word. Release: the transcript bubble lifts from the mic into the chat (shared-element move, 300 ms ease-out) + light haptic. Over 25 s the timer turns amber; at 30 s it stops with a soft haptic | expo-audio metering → Reanimated shared value; Layout transitions |
+| S7-M2 | Assistant replies | Customer talk to order | Typing dots (3-dot wave, 900 ms loop) for up to 1.5 s, then the reply bubble grows from its corner (scale 0.92 → 1 + fade, 220 ms). While reply audio plays, the speaker icon turns into a 3-bar equaliser (bars animate with audio level) | Reanimated; expo-audio status |
+| S7-M3 | Item lands in cart | Customer talk to order | A chip pops into the cart strip (Pop 0.6 → 1.1 → 1, 300 ms), its ✓ draws in (stroke 200 ms), the strip auto-scrolls to it, and the "View cart" total rolls (S2-M1) + light haptic | Pop + RollingNumber |
+| S7-M4 | Polite refusal | Customer talk to order (right) | Reply as S7-M2, then the "Ask a pharmacist" button rises 12 px + fade (250 ms) and glows once (leaf ring 0 → 6 px → 0, 800 ms). Calm, never alarming: no shake, no rose | Reanimated |
+| S7-M5 | Waiting for a charged drone | Customer order (S7x-02 left) | The battery fill animates to the live % with a tick at the needed %; when it reaches the tick the battery flashes leaf, the stepper advances (check Pop) and the screen cross-fades to tracking with the drone marker lifting off (S1-M4) | Reanimated; socket updates |
+| S7-M6 | Kite season | Customer cart (S7x-02 right) | The kite icon sways ±6° (2 s ease-in-out loop) and its tail waves; the bike option moves to the top with a FLIP reorder (300 ms) | SVG transform; Layout |
+| S7-M7 | Draw a no-fly zone | Dashboard airspace (S7x-03) | Each click drops a vertex (Pop 150 ms) and the edge draws to it; closing the shape fills the hatch (fade 200 ms). Affected flights: the old route fades to dashed (200 ms) and the new route **morphs** from the old path (path interpolation, 600 ms ease-in-out); the "1 flight affected" card slides in from the right (250 ms) | terra-draw events + flubber/d3-interpolate-path |
+| S7-M8 | Route check | Dashboard airspace | The planned line draws from A to B (stroke-dashoffset 500 ms), then the 4 stats count up (400 ms, 60 ms stagger) | SVG + CountUp |
+| S7-M9 | Ask your data | Dashboard copilot (S7x-04) | Panel slides in from the right (280 ms spring, backdrop none). On answer: explanation fades in, table rows stagger (40 ms), bars grow (500 ms), SQL section opens with a height animation. Blocked: the box shakes (M4) and turns rose | WAAPI / Framer Motion |
+| S7-M10 | Daily summary | Dashboard home | Skeleton shimmer (M9) cross-fades to the card (200 ms); the number chips count up (400 ms) | CountUp |
+| S7-M11 | Risk | Dashboard orders (S7x-05) | A new high-risk order's chip pulses once (rose ring, 600 ms). Drawer: SHAP bars grow (500 ms, stagger 60 ms). "Mark confirmed": chip morphs to leaf "Confirmed" (colour 200 ms + check Pop) | WAAPI |
+| S7-M12 | Expiry actions | Hub expiry (S7x-07, S7x-08) | Action tap: Move → the row slides right and out with a ✓ (250 ms) and the section count rolls; Discount → a price tag flips in (rotateY 300 ms). "Waste avoided" counts up to the new value (600 ms) + success haptic. Add batch past-date error: field shakes (M4) | Reanimated layout + Pop |
+
+Reduce motion for Sprint 7: no sways, pulses, morphs or level rings; final states or 150 ms fades. Audio-level visuals become a static "Listening" label. Haptics stay.
+
+Live preview of every Sprint 7–8 motion: open `docs/motion/preview-sprint7-8.html` in a browser (toggle "Reduce motion" at the top).
+
 ## Reduce motion
 
 - **App:** `useReducedMotion()` from `react-native-reanimated` (or `AccessibilityInfo.isReduceMotionEnabled()`). Put it in one hook, `useMotion()`, in `packages/ui-native` that returns the durations, or zero and fade-only when reduce motion is on.

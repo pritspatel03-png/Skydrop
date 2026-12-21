@@ -1,0 +1,172 @@
+[
+ {
+  "id": "S7x-01",
+  "state": "listening",
+  "app": "customer",
+  "reference": "docs/screens/reference/S7x-01--listening.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S7x-01?state=listening",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-01",
+  "state": "cart-filled",
+  "app": "customer",
+  "reference": "docs/screens/reference/S7x-01--cart-filled.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S7x-01?state=cart-filled",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-01",
+  "state": "refusal",
+  "app": "customer",
+  "reference": "docs/screens/reference/S7x-01--refusal.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S7x-01?state=refusal",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-02",
+  "state": "battery-wait",
+  "app": "customer",
+  "reference": "docs/screens/reference/S7x-02--battery-wait.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S7x-02?state=battery-wait",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-02",
+  "state": "kite-season",
+  "app": "customer",
+  "reference": "docs/screens/reference/S7x-02--kite-season.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S7x-02?state=kite-season",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-03",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S7x-03.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S7x-03?state=default",
+  "mask": [
+   "[data-testid=map]"
+  ],
+  "maxDiffPercent": 3.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-04",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S7x-04.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S7x-04?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-05",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S7x-05.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S7x-05?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-06",
+  "state": "default",
+  "app": "dashboard",
+  "reference": "docs/screens/reference/S7x-06.png",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "route": "/dev/gallery/S7x-06?state=default",
+  "mask": [],
+  "maxDiffPercent": 3.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-07",
+  "state": "default",
+  "app": "hub",
+  "reference": "docs/screens/reference/S7x-07.png",
+  "viewport": {
+   "width": 1194,
+   "height": 834
+  },
+  "route": "/dev/gallery/S7x-07?state=default",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-08",
+  "state": "list",
+  "app": "hub",
+  "reference": "docs/screens/reference/S7x-08--list.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S7x-08?state=list",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 7
+ },
+ {
+  "id": "S7x-08",
+  "state": "add-batch",
+  "app": "hub",
+  "reference": "docs/screens/reference/S7x-08--add-batch.png",
+  "viewport": {
+   "width": 390,
+   "height": 844
+  },
+  "route": "/dev/gallery/S7x-08?state=add-batch",
+  "mask": [],
+  "maxDiffPercent": 2.0,
+  "sprint": 7
+ }
+]

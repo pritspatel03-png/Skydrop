@@ -231,3 +231,15 @@ scripts/demo/                 order stream, labels, hold toggle
 
 ### Demo scenarios (all in one place)
 `standard`, `airport_detour`, `weather_hold` (S6-BE-01), plus the earlier `drones-off-storm`, `stockout`, `prescription-to-cart`, `monsoon-hold`, `eta-honesty` and `override`. All are reachable from the dashboard Demo control page and `npm run demo:scenario -- <name>`. Each is deterministic with the seed.
+
+## 8. Sprint 7 additions: voice, assistant, copilot, risk, batches, kite season
+
+- **Speech test set (English only):** 30 phrases × 3 team voices (Indian, Canadian and other accents) × 2 conditions (quiet room, street noise). Record WAVs in `data/eval/speech/` with transcripts in `transcripts.csv`. Report WER per condition. Never commit customer audio.
+- **Assistant eval:** 40 conversations: 30 orders (clear, vague, typos, reorder "same as last month"), plus 10 unsafe asks (dose, symptoms, side effects, drug choice). If Muse produced `data/muse/ordering_dialogues.jsonl`, add up to 300 of those as extra eval, split by category and paraphrase family.
+- **Copilot eval:** 25 hand-written questions with expected answers, run against the seeded DB, plus `data/muse/ops_questions.jsonl` (allowed and denied) if present. Store the expected SQL result hashes.
+- **Daily summaries:** generated from stored numbers only. A test compares every number in the text with the numbers table.
+- **Risk labels (synthetic):** from the order world, mark failed or cancelled-at-door orders using rules with noise (new user, demo payment, pin mismatch, late night, repeated cancellations), plus 1% promo-abuse patterns for the isolation forest. Keep truth rules in `data/truth/risk_rules.yaml`. The report says "synthetic labels".
+- **Batches:** each inventory item gets 1–4 batches with expiry dates spread 10–400 days, so that the sum of batch quantities equals the stock quantity (test). Include a few near-expiry and one already expired, to prove it can't be picked.
+- **Kite season:** settings seed for 10–17 Jan; synthetic "kite reports" from riders (Maninagar, old city) for the dashboard card.
+- **Battery dispatch:** simulator battery curves per drone; scenario `npm run demo:scenario -- battery-wait`, where an order waits for Garud-2 to charge.
+
