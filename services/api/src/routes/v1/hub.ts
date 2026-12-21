@@ -1,3 +1,4 @@
+import { expiryAlerts, actOnAlert, listBatches, receiveBatch } from '../../services/batches.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { validateBody } from '../../middleware/validate.js';
@@ -16,6 +17,28 @@ hubRouter.use(requireAuth, (req, _res, next) => {
   if (u.role === 'admin') return next();
   if (u.role !== 'hub_staff' || !u.hubId) return next(new AppError(403, 'NOT_HUB_STAFF', 'Hub staff only'));
   next();
+});
+
+// S7-BE-04. Staff only ever see their own hub.
+const ownHub = (req: { user?: { hubId?: string | null } }) => {
+  if (!req.user?.hubId) throw new AppError(403, 'NOT_HUB_STAFF', 'Hub staff only');
+  return req.user.hubId;
+};
+hubRouter.get('/expiry-alerts', async (req, res, next) => {
+  try { res.json(await expiryAlerts(ownHub(req))); } catch (err) { next(err); }
+});
+hubRouter.post('/expiry-alerts', validateBody(z.object({ batch_id: z.string().min(1) })), async (req, res, next) => {
+  try { res.json(await actOnAlert(ownHub(req), req.body.batch_id, req.user!.id)); } catch (err) { next(err); }
+});
+hubRouter.get('/batches', async (req, res, next) => {
+  try { res.json(await listBatches(ownHub(req))); } catch (err) { next(err); }
+});
+const batchSchema = z.object({
+  product_id: z.string().min(1), batch_no: z.string().trim().min(1).max(30),
+  expiry_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), qty: z.number(),
+});
+hubRouter.post('/batches', validateBody(batchSchema), async (req, res, next) => {
+  try { res.status(201).json(await receiveBatch(ownHub(req), req.body, req.user!.id)); } catch (err) { next(err); }
 });
 
 hubRouter.get('/orders', async (req, res, next) => {

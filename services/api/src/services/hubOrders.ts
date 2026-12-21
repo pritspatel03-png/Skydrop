@@ -1,3 +1,4 @@
+import { assertInDate, fefo } from './batches.js';
 import { publish } from '../lib/events.js';
 import { checkRx } from './rxGate.js';
 import { signedFile } from './rxStorage.js';
@@ -174,10 +175,18 @@ export async function hubPickList(user: AuthUser, orderId: string, lang: Lang) {
     });
     await publish('order:' + orderId,{ type: 'order_status', status: 'packing', order_id: orderId });
   }
+  const batches = await prisma.inventoryBatch.findMany({
+    where: { hubId: order.hubId, productId: { in: items.map((it) => it.productId) } },
+  });
   const size = expected > 1500 ? 'M' : 'S';
   return {
     order_id: order.id,
-    items: items.map((it) => ({ product_id: it.productId, name: it.name || it.productId, qty: it.qty, shelf: it.shelf ?? '—', weight_g: it.weightG })),
+    items: items.map((it) => ({ product_id: it.productId, name: it.name || it.productId, qty: it.qty, shelf: it.shelf ?? '—', weight_g: it.weightG,
+      // S7-BE-04: which strips to take, earliest expiry first; expired ones are never listed.
+      batches: fefo(batches.filter((b) => b.productId === it.productId), it.qty).picks.map((p) => ({
+        batch_no: p.batch.batchNo, qty: p.qty, expiry_date: p.batch.expiryDate?.toISOString().slice(0, 10) ?? null,
+      })),
+    })),
     expected_weight_g: expected,
     tolerance_g: PACK_TOLERANCE_G,
     box: { size, qr_payload: `box:${order.id}` },
@@ -199,6 +208,9 @@ export async function packedHubOrder(
   if (missing.length) {
     throw new AppError(422, 'ITEMS_NOT_PICKED', 'Not all items are picked', { missing_product_ids: missing });
   }
+  const needed = new Map<string, number>();
+  for (const it of order.items) needed.set(it.productId, (needed.get(it.productId) ?? 0) + it.qty);
+  await assertInDate(order.hubId, needed);
   const expected = await expectedWeightG(order.id);
   if (Math.abs(measuredWeightG - expected) > PACK_TOLERANCE_G) {
     throw new AppError(422, 'WEIGHT_MISMATCH', 'Measured weight is out of tolerance',

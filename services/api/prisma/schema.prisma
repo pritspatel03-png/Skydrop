@@ -1141,3 +1141,18 @@ model RefAmdHubCandidate {
 
   @@map("ref_amd_hub_candidates")
 }
+
+model ExpiryAction {
+  id          BigInt   @id @default(autoincrement())
+  hubId       String
+  batchId     String
+  productId   String
+  action      String
+  qty         Int
+  valuePaise  Int
+  actorUserId String?
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  @@index([hubId, createdAt], map: "expiry_actions_hub_idx")
+  @@map("expiry_actions")
+}

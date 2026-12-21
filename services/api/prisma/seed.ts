@@ -182,6 +182,22 @@ async function loadStatic(staging = false) {
   );
   await chunked(inventory, 1000, (c) => prisma.inventory.createMany({ data: c }));
 
+  // S7-BE-04: 1-4 batches per item that sum to its stock, 10-400 days out. SIMULATED.
+  const batches = inventory.flatMap((i, n) => {
+    const count = 1 + (n % 4);
+    const each = Math.floor(i.quantity / count);
+    return Array.from({ length: count }, (_, k) => {
+      // A few near expiry, and one already expired to prove it can't be picked.
+      const days = n === 0 && k === 0 ? -3 : n % 97 === 1 && k === 0 ? 9 + (n % 50) : 70 + ((n * 37 + k * 101) % 330);
+      return {
+        hubId: i.hubId, productId: i.productId, batchNo: `B${String(n).padStart(5, '0')}-${k + 1}`,
+        expiryDate: new Date(Date.now() + days * 86400000),
+        qty: k === count - 1 ? i.quantity - each * (count - 1) : each,
+      };
+    });
+  });
+  await chunked(batches, 2000, (c) => prisma.inventoryBatch.createMany({ data: c }));
+
   if (staging) {
     // No demo staff/customer accounts in staging. Keep only the orders owner.
     await prisma.user.upsert({ where: { id: SIM_CUSTOMER.id }, create: SIM_CUSTOMER, update: {} });
@@ -298,6 +314,10 @@ async function loadDemoExtras() {
     await prisma.inventory.updateMany({
       where: { hubId: DEMO_HUB, productId: prd(sku) },
       data: { quantity: qty },
+    });
+    await prisma.inventoryBatch.deleteMany({ where: { hubId: DEMO_HUB, productId: prd(sku) } });
+    await prisma.inventoryBatch.create({
+      data: { hubId: DEMO_HUB, productId: prd(sku), batchNo: `${sku}-DEMO`, expiryDate: new Date(Date.now() + 20 * 86400000), qty },
     });
   }
   console.log(`  demo extras: ${DEMO_CUSTOMERS.length} customers, ${addresses.length} addresses, 1 prescription, 2 stock-out risks`);

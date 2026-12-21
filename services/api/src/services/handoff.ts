@@ -1,3 +1,4 @@
+import { consume } from './batches.js';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
 import type { AuthUser } from '../middleware/auth.js';
@@ -44,6 +45,7 @@ async function deliver(order: { id: string; hubId: string }) {
         `UPDATE inventory SET quantity = GREATEST(quantity - $3, 0), reserved = GREATEST(reserved - $3, 0) WHERE "hubId"=$1 AND "productId"=$2`,
         order.hubId, productId, qty,
       );
+      await consume(tx, order.hubId, productId, qty);
     }
     await tx.inventoryMovement.createMany({
       data: [...byProduct].map(([productId, qty]) => ({ hubId: order.hubId, productId, delta: -qty, reason: 'order_ship' as const, refOrderId: order.id })),
