@@ -11,7 +11,7 @@ import os
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
-from . import assistant, speech
+from . import assistant, copilot, llm, speech, summary
 from .obs import init_sentry
 from .planner import plan
 
@@ -100,6 +100,22 @@ def assistant_turn(body: dict, _token: None = Depends(require_service_token)) ->
         "reply_audio_b64": base64.b64encode(spoken[0]).decode() if spoken else None,
         "reply_audio_mime": spoken[1] if spoken else None,
     }
+
+
+@app.post("/ml/v1/copilot/sql")
+def copilot_sql(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    question = str(body.get("question", "")).strip()[:300]
+    try:
+        return copilot.ask(question)
+    except copilot.Blocked as exc:
+        raise AppError(422, "QUERY_BLOCKED", "Only questions that read reports are allowed", {"reason": exc.reason}) from exc
+    except llm.LLMUnavailable as exc:
+        raise AppError(503, "MODEL_UNAVAILABLE", "The language model is not running. Try one of the suggested questions.") from exc
+
+
+@app.post("/ml/v1/summary/daily")
+def daily_summary(body: dict, _token: None = Depends(require_service_token)) -> dict:
+    return summary.write(str(body["date"]), body["numbers"])
 
 
 @app.post("/ml/v1/eta/predict")

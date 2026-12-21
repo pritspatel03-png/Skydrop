@@ -2,7 +2,7 @@ import { config } from './config.js';
 import { AppError } from './errors.js';
 
 const TIMEOUT_MS = 5000;
-const PASS_THROUGH = ['AUDIO_TOO_LONG', 'SPEECH_PROVIDER_ERROR', 'EMPTY_MESSAGE', 'QUERY_BLOCKED', 'QUERY_TIMEOUT'];
+const PASS_THROUGH = ['AUDIO_TOO_LONG', 'SPEECH_PROVIDER_ERROR', 'EMPTY_MESSAGE', 'QUERY_BLOCKED', 'QUERY_TIMEOUT', 'MODEL_UNAVAILABLE'];
 
 // Typed client for the internal ML service. Sends X-Service-Token, times out at
 // 5s, and turns any failure into AppError(502, ML_SERVICE_ERROR).

@@ -10,6 +10,7 @@ import { startTelemetryIngest, startTelemetryWatchdog } from './services/telemet
 import { startWeatherPoll } from './services/safety.js';
 import { startEtaUpdates } from './services/eta.js';
 import { expireAssistantSessions } from './services/assistant.js';
+import { startDailySummary } from './services/dailySummary.js';
 import { startUnpaidSweep } from './services/payments.js';
 
 initSentry();
@@ -32,5 +33,6 @@ server.listen(config.PORT, () => {
   const forget = () => expireAssistantSessions().catch(() => logger.warn('Assistant retention job failed'));
   void forget();
   setInterval(forget, 86400000);
+  startDailySummary(); // S7-ML-04
   startUnpaidSweep(); // S5-BE-02: auto-cancel unpaid orders after 15 min
 });

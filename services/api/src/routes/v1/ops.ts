@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { riders, summary, modes, changeModes, modeInput } from '../../services/opsDashboard.js';
 import { Router } from 'express';
+import { askCopilot, copilotHistory } from '../../services/copilot.js';
+import { getSummary, istDate } from '../../services/dailySummary.js';
 import { getKite, putKite, kiteInput } from '../../services/kite.js';
 import { createZone, updateZone, deleteZone, planRoute, zoneInput, zonePatch } from '../../services/airspace.js';
 import { AppError } from '../../lib/errors.js';
@@ -113,6 +115,19 @@ opsRouter.post('/routes/plan', async (req, res, next) => {
     if (!body.success) throw new AppError(400, 'INVALID_COORDINATES', 'from and to need lat and lng');
     res.json(await planRoute(body.data.from, body.data.to, body.data.payload_g, body.data.allow_yellow));
   } catch (err) { next(err); }
+});
+
+opsRouter.post('/copilot/ask', async (req, res, next) => {
+  try {
+    const body = z.object({ question: z.string().trim().min(3).max(300) }).parse(req.body);
+    res.json(await askCopilot(body.question, req.user!.id));
+  } catch (err) { next(err); }
+});
+opsRouter.get('/copilot/history', async (req, res, next) => {
+  try { res.json({ items: await copilotHistory(req.user!.id) }); } catch (err) { next(err); }
+});
+opsRouter.get('/summaries/daily', async (req, res, next) => {
+  try { res.json(await getSummary(String(req.query.date ?? istDate(new Date(), 1)))); } catch (err) { next(err); }
 });
 
 opsRouter.get('/settings/kite-mode', async (_req, res, next) => {
