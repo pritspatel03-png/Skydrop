@@ -81,3 +81,42 @@ Numbers that change (ETA, prices, timers, counts) use `fontVariant: ['tabular-nu
 | Tap target minimum | 48 px customer (use hitSlop where a visual is 44) · 44 px dashboard · hub app 56 (later) |
 | Shadow (sheet only) | `0 -16 40 rgba(14,27,44,0.14)`; elevation 12 on Android |
 | Icons | Stroke icons, 2 px, 18–22 px (lucide-react-native / lucide-react). No emoji |
+
+
+## Type tokens added in the redesign
+
+| Token | Size / line | Weight, tracking | Use |
+| --- | --- | --- | --- |
+| `hero.phone` | Jakarta 56/60 | 700, −3.5% | One time range or number per phone screen (18:21–18:29 fits 350 px) |
+| `title.phone` | Jakarta 42/46 (34/39 beside art, 28/34 on settings) | 700, −2% | The sentence that answers the screen |
+| `hero.count` | Jakarta 132/132 | 700, −5% | Days left on the hub phone |
+| `hero.hub` | Jakarta 44/64 | 700, −2% | Days left and shelf codes on the tablet |
+| `title.hub` | Jakarta 34/42 | 700, −2% | Tablet page and task titles |
+| `hero.ops` | Jakarta 88/88 (64/68 for a time) | 600, −4.5% (−3.5%) | One headline figure per dashboard page |
+| `title.ops` | Jakarta 40/48, 30/40 or 26/32 | 600, −2% | The sentence that answers the page |
+| `section.ops` | Jakarta 20/28 | 600, −2% | Region titles |
+| `data.ops` | Inter 13/18 and 14/20 | 400, 600, tabular | Dense rows |
+
+Weights used: 400, 600, 700. Nothing under 12 px. Customer text 14 or more; hub text 15 or more (13 only in the phone tab bar). Changing numbers use `font-variant-numeric: tabular-nums`. ₹ comes from the latin-ext subset of both fonts.
+
+## Motion tokens
+
+| Token | Reanimated `withSpring` | Web stiffness / damping (mass 1) | Overshoot | Use |
+| --- | --- | --- | --- | --- |
+| `spring.tap` | `duration 200, dampingRatio 1` | 987 / 62.8 | 0% | Press, toggles |
+| `spring.settle` | `350, 1` | 322 / 35.9 | 0% | Rows, markers, panels |
+| `spring.sheet` | `420, 0.9` | 224 / 26.9 | 0.2% | Bottom sheets |
+| `spring.land` | `450, 0.78` | 195 / 21.8 | 2% | Packs, hubs, ice packs landing |
+| `spring.line` | `600, 0.7` | 110 / 14.7 | 4.6% | Only the Line going taut |
+
+| Token | Bezier | Use |
+| --- | --- | --- |
+| `ease.move` | `0.2, 0, 0, 1` | A to B on screen |
+| `ease.enter` | `0.05, 0.7, 0.1, 1` | Arriving, Line drawing |
+| `ease.exit` | `0.3, 0, 0.8, 0.15` | Leaving |
+| `ease.fade` | `0.33, 0, 0.67, 1` | Colour, opacity |
+| `linear` | – | Live positions, the race |
+
+Spring durations are perceptual; real settle time is about 1.5 times longer.
+
+These additions are allowed alongside the sizes above.

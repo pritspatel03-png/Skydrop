@@ -1,35 +1,48 @@
 # Sprint 7 components
 
-Same tokens; only new parts. English only.
+New or replaced parts only. English only. "Line" always carries data (see TYPE_ADD).
+
+## Shared
+| Component | Exact spec | Seen in |
+| --- | --- | --- |
+| `Art` | 13 drawings in `illustrations/`, viewBox about 200, 2 px ink outline at every size (`vector-effect: non-scaling-stroke`), light from top left. Sizes 40–48 (lite), 56–98, 150–420. Always beside a name and strength, never instead of it | all |
+| `Line` | moving: 4 px solid, straight or true route; waiting: 3 px curve, sag about 17% of the chord; planned: 2.5–3 px round dots, gap 6–9; violet on cream has a 7 px white casing; bike on cream has a 7 px `#8A5300` edge under 4 px `#FFC53D` | all |
 
 ## Customer app
 | Component | Exact spec | Seen in |
 | --- | --- | --- |
-| `ChatBubble` | user: ink, radius 20/20/6/20, white 15/21; assistant: white + 1 px `#ECE8E1`, radius 20/20/20/6; max 82% width; padding 10/14 | S7x-01 |
-| `Waveform` | 13 bars 3 px wide, 2 px gap, radius 1.5, marigold (live) / haldi `#FFC53D` (sent) | S7x-01 |
-| `HoldToTalk` | 84 px circle marigold (idle) / rose (recording) with pulse ring; compact 56 px next to the text field | S7x-01 |
-| `CartStrip` | chips h36 radius 18: added = leaf.tint + ✓, pending = `#EFEAE1` | S7x-01 |
-| `PharmacistHandoff` | h48 radius 24 leaf fill, white 15/700, chat icon; sub-line 12 slate | S7x-01 |
-| `BatteryWaitCard` | radius 20 violet.tint `#F3F1FE`, battery icon 28, title 15/700 + 14/20 text | S7x-02 |
-| `ProgressStepper4` | 4 segments h6 radius 3 (done leaf, current marigold, next `#EFEAE1`) + labels 12 | S7x-02 |
-| `KiteBanner` | like SafetyBanner with a kite icon | S7x-02 |
+| `VoicePanel` | full-bleed ink panel 390×576 from y 268; Line at y 418, 4 px marigold, max 44 px, two echoes 2 px at 40% and 22%; status 20/600 with a 10 px `#FF6B6E` dot; mic 88 px marigold at y 594; "Tap instead of hold" and "Type instead" 48 px text buttons | S7x-01 |
+| `VoiceStrip` | ink band 390×84; label 15/600; 4 px marigold Line ends at a 56 px cream mic with an ink icon | S7x-01 |
+| `OrderTray` | white, from the strip to the bottom edge; rows 76–92 px: art 64, name 17/700, note 14/20 slate, price 17/700 tabular, Undo 14/600 sky under the newest price; items total Jakarta 26/32; button 56 | S7x-01 |
+| `PharmacistHandoff` | question 17/600 right; title Jakarta 42/46; drawing 336×212 bleeding left; leaf Line 4 px from the question to a 7 px dot by the name; leaf button 56 high, radius 16; order folds to one 56 px row | S7x-01 |
+| `ArrivalHero` | "Arrives" 17/400 slate; range Jakarta 56/60, −3.5%; reason 15/24 slate | S7x-02 |
+| `WaitScene` | 390×304 full-bleed drawing: hub roof, drone on its pad, slack violet Line, home. The four steps stay as a screen-reader list | S7x-02 |
+| `ChargeRail` | 350×12, radius 6, track `#E9E1D3`, fill violet, 3×28 ink tick at the needed %; title Jakarta 22/28; tick label 14/600 | S7x-02 |
+| `DayRail` | 350×64 for 24 h (14.6 px an hour), radius 6; open hours `#E4E0FC` with a 4 px violet Line; closed hours amber hatch; now tick 3 px ink; 14 px drone diamond at the first slot | S7x-02 |
+| `ModeRow` | 366×80–88; radio 22; art 78; label 16/600; range Jakarta 22/700; selected: 2 px ink, radius 16, white | S7x-02 |
 
 ## Hub app
 | Component | Exact spec | Seen in |
 | --- | --- | --- |
-| `ExpiryRow` (tablet) | 2 px border radius 16, padding 12/16; name 18/700; meta 14 slate; days chip h32 (amber ≥15 days, rose < 15); action h52 outline | S7x-07 |
-| `ExpiryCard` (phone) | radius 16, padding 12, action h48 full width | S7x-08 |
-| `WasteAvoidedChip` | h36 (tablet) / h28 (phone) leaf.tint, leaf 700 | S7x-07, S7x-08 |
-| `AddBatchSheet` | fields h56 radius 14; past date = rose border + 13 rose message; save disabled until valid | S7x-08 |
+| `ExpiryLane` | 2 px ink top rule, name Jakarta 20/28, rule 16 slate; order Return, Discount, Move | S7x-07 |
+| `ExpiryRow` (tablet) | 80 px, hairline only: art 60, name 19/700, batch line 16; Line 6 px on a shared axis 5.2 px a day; days Jakarta 44/64 (rose under 15) + date 16; action 206×60, radius 16. First row's action is marigold, the rest 2 px ink outline | S7x-07 |
+| `ExpiryAxis` | rules at today, 15, 30 and 60 days through all lanes; 0–15 `#F9E6E2`, 15–30 `#F6EAD3` | S7x-07 |
+| `ExpiryHero` (phone) | days Jakarta 132/132 rose; "days left" 22/600; art 150; name 22/700; action 56 marigold | S7x-08 |
+| `ExpiryRow` (phone) | 64 px on a 66 px pitch: art 42, name 16/600, Line 4 px at 4.1 px a day with days 22/700 at its end, underlined text action, 48 px target | S7x-08 |
+| `AddBatchSheet` | 760 high, radius 28 top; month grid 4×3, cells 85×54, gap 6; past months struck and disabled, selected ink; year stepper 48 px targets; quantity stepper 56 px; batch field 196×56; save 64 marigold and says what it saves | S7x-08 |
 
 ## Dashboard
 | Component | Exact spec | Seen in |
 | --- | --- | --- |
-| `ZoneLegend` | bottom-left card: red / yellow / hatched temporary / lock = seed | S7x-03 |
-| `ZoneForm` | panel 360: name, starts/ends, note; affected-flights box `#13233D` | S7x-03 |
-| `RouteCheck` | 2×2 stat tiles `#18263B` | S7x-03 |
-| `CopilotPanel` | 500 wide right panel: question box with `#5B9BFF` border, suggestion chips h30, answer text, table, bars, SQL `<details>` mono 12 on `#0A1320`, blocked box rose | S7x-04 |
-| `DailySummaryCard` | headline 18/700; 3–5 bullets 14/22; number chips | S7x-04 |
-| `RiskChip` | High rose / Medium amber / Low green (dark tag style) | S7x-05 |
-| `RiskDrawer` | 420 wide; SHAP bars (ShapBar); suggestion box amber; model note 12 | S7x-05 |
-| `KiteModeCard` | switch pill, date fields, blocked hours, allowed drop points checklist, message, Preview / Save | S7x-06 |
+| `OpsRail` | 72 px, three groups (now, plan, learn) with hairlines; targets 48×46; active `#24344D` + 3 px light edge; label flyout on hover and focus; expands to 200 px labels | all dashboard |
+| `ToolSwitch` | Look, Draw zone, Check route; 36 high, radius 12, active `#E8EEF7` with ink text. One tool, one inspector | S7x-03 |
+| `ZoneInspector` | 328 px: before / now table, times, note, other zones, fixed zones with a lock icon | S7x-03 |
+| `AirspaceDock` | 212 px: altitude strip (flight at `alt_m` against `max_alt_m`) above a 00–24 time bar (`active_at`) with zone spans | S7x-03 |
+| `DayLine` | 904 px for 06:00–24:00, 4 px; holds are a break with rain strokes, label 13/600 | S7x-04 |
+| `FleetRow` | 8 drawings, 114 px pitch; flying ones sit higher above their shadow and carry a box; charging ones 55% with a 60×5 bar | S7x-04 |
+| `AskPanel` | 416 px; question 15/600 right; answer Jakarta 24/32; table with the bar inside the row; SQL closed; blocked = plain text + safe question; input 56 docked at the bottom | S7x-04 |
+| `CheckList` | rows 56 (needs a check) and 44 (clear); selected `#24344D` + 3 px rose edge; clear rows have no status | S7x-05 |
+| `PinGap` | 584×300 map, two pins, slack white Line 3 px, distance 17/700 | S7x-05 |
+| `ReasonBars` | reason 14, bar 8 px at 760 px per 1.0, value +0.00; base value and score as the last two rows | S7x-05 |
+| `SeasonBoard` | 8 days × 24 h, 816 px (34 px an hour), rows 36, today 60; hatch = blocked, violet = open, past days 45%; two 10×44 drag handles; "Type exact hours" for keyboard | S7x-06 |
+| `RoutePadRow` | 46 px; Line length = route (130 px a km); allowed solid, bike only dotted; checkbox 20 | S7x-06 |
