@@ -5,6 +5,7 @@ import type { AuthUser } from '../middleware/auth.js';
 import { assertOrderAccess } from '../middleware/rbac.js';
 import { collectionCode, qrPayload, verifyQr, codeMatches } from '../lib/handoffCode.js';
 import { publish } from '../lib/events.js';
+import { rateLimit } from '../lib/ratelimit.js';
 
 const HANDOFF_FROM = new Set(['in_flight', 'arrived', 'delivered', 'failed']);
 const MAX_ATTEMPTS = 5;
@@ -78,7 +79,9 @@ export async function openLocker(dropPointId: string, input: { otp?: string; qr_
     if (match) {
       target = match;
     } else {
-      // Wrong code: count the attempt against the most recent arrived order.
+      // Wrong code: at most 20 a day per drop point, whichever order the guess is counted against.
+      await rateLimit(`locker:wrong:${dropPointId}`, 20, 86400);
+      // Then count the attempt against the most recent arrived order.
       target = arrived[0];
       if (target.otpLockedUntil && target.otpLockedUntil > new Date()) {
         throw new AppError(423, 'LOCKED_TOO_MANY_ATTEMPTS', 'Too many wrong codes. Try again later.');

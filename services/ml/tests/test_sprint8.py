@@ -150,3 +150,22 @@ def test_a_huge_image_is_refused_before_it_is_decoded():
     assert len(buf.getvalue()) < 100_000
     with pytest.raises(ValueError):
         pod.decode(buf.getvalue())
+
+
+def test_service_token_is_checked_and_wrong_or_empty_tokens_are_refused(monkeypatch):
+    monkeypatch.setenv("ML_SERVICE_TOKEN", "a-long-test-token")
+    client = TestClient(app)
+    body = {"items": []}
+    assert client.post("/ml/v1/refill/predict", json=body, headers={"X-Service-Token": "a-long-test-tokeX"}).status_code == 401
+    assert client.post("/ml/v1/refill/predict", json=body, headers={"X-Service-Token": ""}).status_code == 401
+    assert client.post("/ml/v1/refill/predict", json=body).status_code == 401
+    assert client.post("/ml/v1/refill/predict", json=body, headers={"X-Service-Token": "a-long-test-token"}).status_code != 401
+
+
+def test_even_gaps_are_not_stretched_by_the_model():
+    # Four orders exactly 20 days apart: the model once said "every 33 days" with a 41-day window.
+    out = refill.predict([{"date": str(date(2027, 1, 1) + timedelta(days=20 * i)), "qty": 1} for i in range(4)])
+    assert out["status"] == "OK"
+    assert out["interval_days"] == 20
+    gap = (date.fromisoformat(out["runout_to"]) - date.fromisoformat(out["runout_from"])).days
+    assert gap <= 8
