@@ -140,3 +140,13 @@ def test_coldchain_endpoint_returns_probabilities(monkeypatch):
     out = TestClient(app).post("/ml/v1/coldchain/risk", headers={"X-Service-Token": "t"},
                                json={"route_min": 27, "outside_c": 34, "mode": "bike"}).json()
     assert [o["box"] for o in out["options"]] == list(coldchain.BOXES)
+
+
+def test_a_huge_image_is_refused_before_it_is_decoded():
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("1", (5000, 5000)).save(buf, "PNG")  # 25 million pixels, a few KB on the wire
+    assert len(buf.getvalue()) < 100_000
+    with pytest.raises(ValueError):
+        pod.decode(buf.getvalue())

@@ -68,15 +68,21 @@ if (!parsed.success) {
 // Staging/production must not run with dev conveniences or placeholder secrets.
 // Messages name the setting only, never its value.
 const PLACEHOLDERS = new Set(['dev-change-me-32-chars-minimum-secret', 'dev-change-me-otp-pepper']);
-if (parsed.data.APP_ENV === 'staging' || parsed.data.APP_ENV === 'production') {
+// NODE_ENV=production counts too: APP_ENV defaults to 'dev', so a deploy that forgets it
+// must not quietly keep the dev login code.
+if (parsed.data.APP_ENV === 'staging' || parsed.data.APP_ENV === 'production' || parsed.data.NODE_ENV === 'production') {
   const bad: string[] = [];
+  for (const name of ['ML_SERVICE_TOKEN', 'SIM_SERVICE_TOKEN'] as const) {
+    const value = parsed.data[name];
+    if (value.length < 16 || value.startsWith('dev-') || value.startsWith('change-me')) bad.push(`${name} must be >=16 chars and not a placeholder`);
+  }
   if (parsed.data.OTP_DEV_MODE) bad.push('OTP_DEV_MODE must be false');
   if (parsed.data.SMS_PROVIDER === 'console') bad.push('SMS_PROVIDER must be a real provider, not console');
   if (parsed.data.TEST_PHONES.trim() !== '') bad.push('TEST_PHONES must be empty');
   if (parsed.data.JWT_SECRET.length < 32 || PLACEHOLDERS.has(parsed.data.JWT_SECRET)) bad.push('JWT_SECRET must be >=32 chars and not the example value');
   if (parsed.data.OTP_PEPPER.length < 32 || PLACEHOLDERS.has(parsed.data.OTP_PEPPER)) bad.push('OTP_PEPPER must be >=32 chars and not the example value');
   if (bad.length) {
-    console.error(`Unsafe config for APP_ENV=${parsed.data.APP_ENV}:\n${bad.map((b) => `  - ${b}`).join('\n')}`);
+    console.error(`Unsafe config for APP_ENV=${parsed.data.APP_ENV} NODE_ENV=${parsed.data.NODE_ENV}:\n${bad.map((b) => `  - ${b}`).join('\n')}`);
     process.exit(1);
   }
 }

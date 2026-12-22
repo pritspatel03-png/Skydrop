@@ -213,3 +213,21 @@ describe('S8-FE-04 delivery photo review', () => {
     expect(await prisma.upload.count({ where: { kind: 'pod' } })).toBe(before);
   });
 });
+
+describe('security fixes', () => {
+  it('a malformed JSON body is a 400, not a 500', async () => {
+    const res = await request(app).post('/api/v1/compare/drone-vs-bike').set('Authorization', dispatcher)
+      .set('Content-Type', 'application/json').send('{bad');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_JSON');
+  });
+
+  it('hub-plan is limited to 10 runs a minute per user', async () => {
+    const user = token(`usr_rl${Date.now()}`, 'dispatcher');
+    const call = () => request(app).post('/api/v1/insights/hub-plan').set('Authorization', user).send({ k: 'a' });
+    for (let i = 0; i < 10; i++) expect((await call()).status).toBe(400); // validation, but it counted
+    const blocked = await call();
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('TOO_MANY_REQUESTS');
+  });
+});

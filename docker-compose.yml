@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: skydrop
       POSTGRES_DB: skydrop
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -21,7 +21,7 @@ services:
   redis:
     image: redis:7
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
@@ -58,7 +58,7 @@ services:
     volumes:
       - ./data/osrm:/data
     ports:
-      - '5000:5000'
+      - '127.0.0.1:5000:5000'
 
   ml:
     build:
@@ -70,7 +70,7 @@ services:
     expose:
       - '8100'
     ports:
-      - '8100:8100' # exposed for local curl; in staging keep internal only
+      - '127.0.0.1:8100:8100' # exposed for local curl; in staging keep internal only
     depends_on:
       - redis
       - osrm

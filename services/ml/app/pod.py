@@ -34,8 +34,14 @@ def hamming(a: str, b: str) -> int:
     return (int(a, 16) ^ int(b, 16)).bit_count()
 
 
+MAX_PIXELS = 16_000_000  # same limit as the prescription reader
+
+
 def decode(data: bytes) -> np.ndarray:
     with Image.open(io.BytesIO(data)) as img:
+        # The header alone says how big it is; check before decoding a few GB of pixels.
+        if img.width * img.height > MAX_PIXELS:
+            raise ValueError("image too large")
         img = ImageOps.exif_transpose(img).convert("RGB")
         img.thumbnail((1280, 1280))
         return cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
