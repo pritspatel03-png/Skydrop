@@ -825,12 +825,14 @@ export async function orgMe(userId: string) {
   const m = await membership(userId);
   if (!m) return { organisation: null, sites: [], items: [], last_sites: null };
   const [sites, last] = await Promise.all([
-    prisma.orgSite.findMany({ where: { orgId: m.org.id }, orderBy: { name: 'asc' } }),
+    // Their own sites, then the sites of other verified hospitals they can send to.
+    prisma.organisation.findMany({ where: { status: 'verified' }, select: { id: true } }).then((orgs) =>
+      prisma.orgSite.findMany({ where: { orgId: { in: [...orgs.map((o) => o.id), m.org.id] } }, orderBy: { name: 'asc' } })),
     prisma.sosRequest.findFirst({ where: { orgId: m.org.id, userId }, orderBy: { sentAt: 'desc' } }),
   ]);
   return {
     organisation: { id: m.org.id, name: m.org.name, status: m.org.status, role: m.member.role },
-    sites: sites.map((s) => ({ id: s.id, name: s.name })),
+    sites: sites.map((s) => ({ id: s.id, name: s.name, own: s.orgId === m.org.id })),
     items: SOS_ITEMS.filter((i) => !i.public).map((i) => ({ id: i.id, name: i.name, cold_box: i.coldBox })),
     last_sites: last ? { from_site_id: last.fromSiteId, to_site_id: last.toSiteId, receiver_name: last.receiverName } : null,
   };
@@ -855,8 +857,12 @@ export async function createOrgRequest(userId: string, input: OrgCreateInput, id
   if (!/\d/.test(input.reference) || /patient/i.test(input.reference + input.receiver_name)) {
     throw new AppError(422, 'NO_PATIENT_NAMES', 'Use your reference, not a patient name');
   }
-  const sites = await prisma.orgSite.count({ where: { orgId: m.org.id, id: { in: [input.from_site_id, input.to_site_id] } } });
-  if (input.from_site_id === input.to_site_id || sites !== 2) throw new AppError(422, 'BAD_SITES', 'Choose two of your own sites');
+  // It leaves from one of their own sites and goes to a site of a verified hospital.
+  const [from, to] = await Promise.all([input.from_site_id, input.to_site_id].map((sid) => prisma.orgSite.findUnique({ where: { id: sid } })));
+  const toOrg = to && await prisma.organisation.findUnique({ where: { id: to.orgId } });
+  if (!from || !to || from.id === to.id || from.orgId !== m.org.id || (to.orgId !== m.org.id && toOrg?.status !== 'verified')) {
+    throw new AppError(422, 'BAD_SITES', 'Send from one of your sites to a verified site');
+  }
   const key = `${userId}:${idemKey}`;
   const same = await prisma.sosRequest.findUnique({ where: { idemKey: key } });
   if (same) return { request: same, created: false };
@@ -871,11 +877,12 @@ export async function createOrgRequest(userId: string, input: OrgCreateInput, id
   return { request: await start(id, now), created: true };
 }
 
-/** A member sees only their own organisation's requests. */
+/** A member sees only requests their organisation sends or receives. */
 export async function orgRequest(userId: string, id: string) {
   const m = await verifiedMember(userId);
   const r = await find(id);
-  if (r.orgId !== m.org.id) throw new AppError(404, 'SOS_NOT_FOUND', 'Request not found');
+  const receiving = r.toSiteId ? await prisma.orgSite.count({ where: { id: r.toSiteId, orgId: m.org.id } }) : 0;
+  if (r.orgId !== m.org.id && !receiving) throw new AppError(404, 'SOS_NOT_FOUND', 'Request not found');
   return r;
 }
 

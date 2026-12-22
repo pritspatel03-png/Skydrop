@@ -14,6 +14,7 @@
     "seed": "tsx prisma/seed.ts",
     "seed:staging": "tsx prisma/seed.ts --staging",
     "seed:hub-demo": "tsx prisma/seedHubDemo.ts",
+    "seed:s9": "tsx prisma/seedS9.ts",
     "demo:hold": "tsx prisma/demoHold.ts",
     "staff:add": "tsx prisma/staff.ts add",
     "staff:list": "tsx prisma/staff.ts list",

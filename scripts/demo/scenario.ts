@@ -108,6 +108,25 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
 };
 
+// S9-SIM-01: SOS scenarios against your local database (simulated data).
+for (const id of ['sos-drone-first', 'sos-rider-first', 'sos-weather-rider-only', 'sos-kite-hours', 'sos-drone-aborts',
+  'sos-nobody-answers', 'sos-cannot-bring', 'sos-two-requests', 'sos-hospital-cold-box'] as const) {
+  SCENARIOS[id] = {
+    id,
+    title: id.replace('sos-', 'SOS: ').replace(/-/g, ' ') + ' (simulated)',
+    steps: ['Resets the SOS tables and one hub, then runs the request with a fake clock and simulated telemetry'],
+    async run() {
+      process.env.SOS_REQUESTS_ENABLED = 'true';
+      process.env.DEMO_MODE = 'true';
+      const { setSosDriver } = await import('../../services/api/src/services/sos.js');
+      setSosDriver({ startFlight: async () => {}, command: async () => {} });
+      const { runSosScenario } = await import('../../services/api/src/services/sosScenarios.js');
+      console.log(JSON.stringify(await runSosScenario(id), null, 2));
+      process.exit(0);
+    },
+  };
+}
+
 async function main(): Promise<void> {
   const name = process.argv[2];
   const s = name && SCENARIOS[name];

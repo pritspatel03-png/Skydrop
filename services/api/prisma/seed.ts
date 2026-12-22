@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 
 import { KITE_DEFAULTS } from '../src/services/kite.js';
+import { loadSprint9 } from './seedS9.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../..');
@@ -353,6 +354,7 @@ async function main() {
   if (mode === 'static' || mode === 'all') await loadStatic(staging);
   if (mode === 'orders' || mode === 'all') await loadOrders(staging);
   if (args.includes('--demo-reset')) await loadDemoExtras();
+  if (mode !== 'orders' && !staging) await loadSprint9(prisma);
   const count = await prisma.order.count();
   console.log(`Done. orders in db: ${count}`);
 }
