@@ -1,18 +1,20 @@
 // HM-02 bottom tab bar (phone). Orders/Pack/Load/Stock/Rx; Rx only for pharmacists.
 import { View, Text, Pressable, useWindowDimensions } from 'react-native';
+import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { theme, Pop, haptics } from '@skydrop/ui-native';
 
 const h = theme.hub;
 
-export type HubTab = 'orders' | 'pack' | 'load' | 'stock' | 'rx';
+export type HubTab = 'orders' | 'pack' | 'load' | 'stock' | 'rent' | 'rx';
 
 const TABS: { key: HubTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'orders', label: 'Orders', icon: 'file-tray-full-outline' },
   { key: 'pack', label: 'Pack', icon: 'cube-outline' },
   { key: 'load', label: 'Load', icon: 'qr-code-outline' },
   { key: 'stock', label: 'Stock', icon: 'file-tray-stacked-outline' },
+  { key: 'rent', label: 'Rent', icon: 'calendar-outline' },
   { key: 'rx', label: 'Rx', icon: 'document-text-outline' },
 ];
 
@@ -41,6 +43,7 @@ export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }:
   isPharmacist?: boolean;
 }) {
   const { wide } = useHubLayout();
+  const router = useRouter();
   const tabs = TABS.filter((t) => t.key !== 'rx' || isPharmacist);
   return (
     <SafeAreaView edges={wide ? ['top', 'left', 'bottom'] : ['bottom']} style={[{ backgroundColor: h.ink }, wide && {position: 'absolute', left: 0, top: 0, bottom: 0}]}>
@@ -52,7 +55,7 @@ export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }:
           return (
             <Pressable
               key={t.key}
-              onPress={() => { haptics.light(); onPress(t.key); }}
+              onPress={() => { haptics.light(); if (t.key === 'rent') router.replace('/rent'); else onPress(t.key); }}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={t.label}

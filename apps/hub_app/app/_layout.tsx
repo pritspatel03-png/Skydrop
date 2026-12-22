@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SplashLiftOff } from '@skydrop/ui-native';
+import { SosAlarm } from '../components/SosAlarm';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import {
@@ -48,6 +49,8 @@ export default function RootLayout() {
         >
           <Stack.Screen name="login" options={{ statusBarStyle: 'light' }} />
         </Stack>
+        {/* S9-FE-06: over everything; the screen underneath stays mounted, so packing resumes where it was. */}
+        <SosAlarm />
         {/* B-M2: splash lift-off continues from the native splash (marigold). */}
         {showSplash && (
           <SplashLiftOff backgroundColor="#FF9F1C" dropColor="#0E1B2C" tone="dark" onDone={finishSplash} />
