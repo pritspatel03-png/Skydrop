@@ -7,7 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen, Body, Caption, Field, BackButton, theme } from '@skydrop/ui-native';
 import { useAppStore } from '../lib/store';
 import { getCategories, getProducts, type ProductListItem } from '../lib/catalog';
-import { ProductRow } from '../components/ProductRow';
+import { ProductRow } from '../components/ProductRow';
+import { EmptyScene } from '../components/EmptyScene';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 // seed category icon slugs -> Ionicons (fallback keeps unknown ones safe)
@@ -104,9 +105,7 @@ export default function Search() {
         <Pressable accessibilityRole="button" onPress={()=>void results.refetch()} style={styles.chip}><Body>Try again</Body></Pressable></View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
-          <View style={{padding:25,backgroundColor:theme.colors.surfaceAlt,borderRadius:60}}><Ionicons name="search-outline" size={56} color={theme.colors.primary}/></View>
-          <Body style={{ fontFamily:theme.fonts.heading,fontSize:21,textAlign:'center' }}>No results for “{query}”</Body>
-          <Caption>Check the spelling or browse a category.</Caption>
+          <EmptyScene scene="bottle" title={`No results for “${query}”`} body="Check the spelling or browse a category." />
           <View style={[styles.chips,{maxWidth:255,justifyContent:'center'}]}>
             {categories.data?.items.map((c) => (
               <Pressable key={c.id} style={[styles.chip,{backgroundColor:theme.colors.surface,borderWidth:1,borderColor:theme.colors.border}]} onPress={() => router.push({ pathname: '/products', params: { category: c.id, title: c.name } })}>

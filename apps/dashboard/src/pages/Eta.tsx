@@ -4,7 +4,8 @@ import { useReducedMotion } from '../motion';
 import { CountUp } from '../motion/CountUp';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth, api } from '../lib/auth';
+import { useAuth, api } from '../lib/auth';
+import { Empty } from '../components/Scene';
 
 interface Accuracy {
   count: number;
@@ -82,7 +83,7 @@ export function Eta() {
       {query.error && <p role="alert">{query.error.message}</p>}
       {query.isPlaceholderData && <p role="status">Updating filters…</p>}{' '}
       {query.isPending && <p>Loading estimates…</p>}
-      {data && !data.count && <p>No delivered orders with promises in this selection.</p>}
+      {data && !data.count && <Empty scene="bike-rider" title="No delivered orders here" body="Nothing with a delivery promise matches this selection. Try other filters." />}
       {data && data.count > 0 && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

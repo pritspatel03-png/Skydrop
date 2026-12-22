@@ -16,7 +16,8 @@ import {
 import { formatIST } from '@skydrop/shared';
 import { getOpsOrders, getOrder, getTimeline, type OpsOrder } from '../lib/ops';
 import { useAuth } from '../lib/auth';
-import { useWs } from '../lib/useWs';
+import { useWs } from '../lib/useWs';
+import { Empty } from '../components/Scene';
 
 // Human age from minutes: 45m · 6h · 11d (synthetic history is days old).
 function fmtAge(min: number): string {
@@ -280,7 +281,7 @@ export function Orders() {
         {query.isLoading && <p role="status" className="mt-6 text-center text-d-muted">Loading orders…</p>}
         {query.isError && <p role="alert" className="mt-6 text-center text-d-hold">Could not load orders. Retrying…</p>}
         {query.data && data.length === 0 && (
-          <p className="mt-6 text-center text-d-muted">No orders match these filters.</p>
+          <Empty scene="carry-bag" title="No orders match these filters" body="Clear a filter or pick another day." />
         )}
       </div>
 

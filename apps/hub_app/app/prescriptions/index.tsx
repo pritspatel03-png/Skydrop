@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { theme } from '@skydrop/ui-native';
-import { StatusCounter, HubTabBar, useHubLayout, type HubTab } from '../../components/hub';
+import { StatusCounter, HubTabBar, HubEmptyState, useHubLayout, type HubTab } from '../../components/hub';
 import { useHubStore } from '../../lib/store';
 
 const h = theme.hub;
@@ -110,7 +110,7 @@ export default function Prescriptions() {
       >
         {!isPharmacist && <Text>Pharmacist access required</Text>}
         {queue.error && <Text>{queue.error.message}</Text>}
-        {queue.isSuccess && !rows.length && <Text>No prescriptions in this queue</Text>}
+        {queue.isSuccess && !rows.length && <HubEmptyState scene="strip" title="No prescriptions in this queue" body="New uploads show here, lowest confidence first." />}
         {rows.map((rx) => {
           const tag = confTag(rx.confidence);
           return (

@@ -2,11 +2,12 @@ import { View, StyleSheet, Pressable, FlatList, ActivityIndicator } from 'react-
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen, H1, Body, Caption, BackButton, theme } from '@skydrop/ui-native';
+import { Screen, H1, Body, BackButton, theme } from '@skydrop/ui-native';
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore, cartCount, cartSubtotalPaise } from '../lib/store';
 import { getProducts, type ProductListItem } from '../lib/catalog';
 import { ProductRow } from '../components/ProductRow';
+import { EmptyScene } from '../components/EmptyScene';
 
 // C07 Product list for a category.
 export default function Products() {
@@ -39,7 +40,7 @@ export default function Products() {
       {q.isLoading ? (
         <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 32 }} />
       ) : items.length === 0 ? (
-        <Caption style={styles.empty}>Nothing here yet.</Caption>
+        <EmptyScene scene="bottle" title="Nothing here yet" body="This shelf is empty at your hub. Check another category." />
       ) : (
         <FlatList
           data={items}

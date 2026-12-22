@@ -10,7 +10,8 @@ import { tokens } from '@skydrop/shared';
 import { api } from '../lib/auth';
 import { getFleetFlights } from '../lib/ops';
 import { CountUp } from '../motion/CountUp';
-import { prefersReduced, useReducedMotion } from '../motion';
+import { prefersReduced, useReducedMotion } from '../motion';
+import { Empty } from '../components/Scene';
 
 const C = tokens.dashboard;
 const BBOX = '72.35,22.88,72.80,23.20';
@@ -431,7 +432,7 @@ export function Airspace() {
 
           <section className={panel}>
             <h2 className="font-head text-base font-bold">Temporary zones</h2>
-            {zones.data && !temporary.length && <p className="mt-2 text-d-muted">No temporary zones. Draw one when an area closes.</p>}
+            {zones.data && !temporary.length && <Empty compact scene="drone-top" title="No temporary zones" body="Draw one when an area closes." />}
             {remove.error && <p role="alert" className="text-d-hold">{remove.error.message}</p>}
             <ul className="divide-y divide-d-line">
               {temporary.map((z) => (

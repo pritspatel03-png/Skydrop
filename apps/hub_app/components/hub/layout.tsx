@@ -1,5 +1,6 @@
 // S3-UI-01 hub layout: HubShell, HubNavRail, HubHeader, OfflineBanner, HubEmptyState.
-import { Pressable, Text, View, useWindowDimensions, type ViewProps } from 'react-native';
+import { Image, Pressable, Text, View, useWindowDimensions, type ViewProps } from 'react-native';
+import { SCENES, type SceneName } from '../scenes';
 import { theme } from '@skydrop/ui-native';
 
 const h = theme.hub;
@@ -67,12 +68,14 @@ export function OfflineBanner({ message = 'Offline — changes will sync when ba
   );
 }
 
-export function HubEmptyState({ title, body, actionLabel, onAction }: {
-  title: string; body: string; actionLabel?: string; onAction?: () => void;
+export function HubEmptyState({ title, body, actionLabel, onAction, scene = 'carry-bag' }: {
+  title: string; body: string; actionLabel?: string; onAction?: () => void; scene?: SceneName;
 }) {
   return (
     <View style={{ alignItems: 'center', gap: 12, paddingVertical: 48 }}>
-      <View style={{ width: 140, height: 140, borderRadius: 70, backgroundColor: h.bgSand }} />
+      <View style={{ width: 188, height: 188, borderRadius: 24, backgroundColor: h.bgSand, alignItems: 'center', justifyContent: 'center' }}>
+        <Image source={SCENES[scene]} style={{ width: 150, height: 150 }} accessible={false} />
+      </View>
       <Text style={{ fontSize: 26, lineHeight: 32, fontWeight: '700', color: h.ink, fontFamily: theme.fonts.heading }}>{title}</Text>
       <Text style={{ fontSize: 18, lineHeight: 26, color: h.slate, textAlign: 'center' }}>{body}</Text>
       {actionLabel && (

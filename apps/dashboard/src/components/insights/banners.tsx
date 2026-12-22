@@ -1,5 +1,6 @@
 // S3-UI-01 JobWarningBanner + DarkEmptyState.
-import type { ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Empty, type SceneName } from '../Scene';
 
 export function JobWarningBanner({ message, canRun, onRun }: { message: string; canRun?: boolean; onRun?: () => void }) {
   return (
@@ -20,13 +21,6 @@ export function JobWarningBanner({ message, canRun, onRun }: { message: string; 
   );
 }
 
-export function DarkEmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center">
-      <div className="h-[120px] w-[120px] rounded-full bg-d-raised" />
-      <h3 className="font-head text-[22px] text-d-text">{title}</h3>
-      <p className="max-w-sm text-[15px] leading-[22px] text-d-muted">{body}</p>
-      {action}
-    </div>
-  );
+export function DarkEmptyState({ title, body, action, scene = 'drone-side' }: { title: string; body: string; action?: ReactNode; scene?: SceneName }) {
+  return <Empty scene={scene} title={title} body={body} action={action} />;
 }

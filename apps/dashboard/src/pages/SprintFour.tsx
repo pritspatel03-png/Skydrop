@@ -8,7 +8,8 @@ import { api, useAuth } from '../lib/auth';
 import { HUBS } from '../lib/insights';
 import { LiveMap } from './LiveMap';
 import { motion } from 'motion/react';
-import { useReducedMotion } from '../motion';
+import { useReducedMotion } from '../motion';
+import { Empty } from '../components/Scene';
 const panel = 'rounded-xl border border-d-line bg-d-panel p-4';
 const button =
   'min-h-12 rounded-button border border-d-line bg-d-raised px-4 text-sm hover:text-d-link disabled:opacity-50 motion-safe:active:scale-[.98]';
@@ -207,7 +208,7 @@ export function Stock() {
                   ))}
                 </tbody>
               </table>
-              {!rows.length && 'No matching products'}
+              {!rows.length && <Empty compact scene="bottle" title="No matching products" body="Try a different search or hub." />}
             </div>
             <aside className={panel + ' !pt-3.5'}>
               <strong className="block mb-2.5 text-base leading-5">Top 10 by 7-day forecast</strong>
@@ -337,7 +338,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
             : orders.error
               ? 'Orders unavailable'
               : !orders.data.items.length
-                ? 'No active orders'
+                ? <Empty compact scene="carry-bag" title="No active orders" body="New orders show here as they come in." />
                 : orders.data.items.map((o) => (
                     <Link
                       key={o.id}
@@ -406,7 +407,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
                     {list.isPending
                       ? 'Loading riders…'
                       : list.data?.items.length === 0
-                        ? 'No riders'
+                        ? <Empty compact scene="bike-rider" title="No riders" body="Riders appear here once they sign in." />
                         : list.data?.items.map((r) => (
                             <div key={r.id} className={panel}>
                               <strong>{r.name}</strong> · {r.status.replaceAll('_', ' ')}

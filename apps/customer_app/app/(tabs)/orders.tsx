@@ -4,7 +4,8 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Screen, theme, DroneLoader, useDronePull, DronePullIndicator } from '@skydrop/ui-native';
-import { getMyOrders, type MyOrder } from '../../lib/orders';
+import { getMyOrders, type MyOrder } from '../../lib/orders';
+import { EmptyScene } from '../../components/EmptyScene';
 
 const PAGE_SIZE = 8;
 const ist = (iso: string, opts: Intl.DateTimeFormatOptions) =>
@@ -63,7 +64,7 @@ export default function Orders() {
           onScroll={pull.scrollHandler}
           scrollEventThrottle={16}
           refreshControl={pull.reduced ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.trigger} tintColor={theme.colors.primary} /> : undefined}
-          ListEmptyComponent={<Text style={styles.empty}>No orders yet.</Text>}
+          ListEmptyComponent={<EmptyScene scene="carry-bag" title="No orders yet" body="Your orders show here once you place one." />}
           renderItem={({ item, index }: { item: MyOrder; index: number }) => {
             const [fg, bg] = TAG[item.status] ?? ['#4A5568', '#EFEAE1'];
             return (

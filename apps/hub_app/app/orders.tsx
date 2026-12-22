@@ -157,6 +157,7 @@ export default function Orders() {
           </HubAlert>
         ) : items.length === 0 ? (
           <HubEmptyState
+            scene="carry-bag"
             title="No orders right now"
             body={tab === 'new' ? 'New orders pop in here with a sound. Keep this screen open.' : 'No orders in this state right now.'}
           />

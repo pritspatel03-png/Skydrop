@@ -8,7 +8,8 @@ import { MetricChip, ScopeSwitch } from '../components/insights/tiles';
 import { DarkEmptyState, JobWarningBanner } from '../components/insights/banners';
 import { DroneLoader } from '../motion/DroneLoader';
 import { getDemandForecast, getStaffing, runNightlyJob, HUBS } from '../lib/insights';
-import { useAuth } from '../lib/auth';
+import { useAuth } from '../lib/auth';
+import { Empty } from '../components/Scene';
 
 // IST calendar date (YYYY-MM-DD) and an IST midnight ISO for the API window.
 function istYmd(d = new Date()): string {
@@ -149,7 +150,7 @@ export function PeakTime() {
             <section className="rounded-xl border border-d-line bg-d-panel p-4">
               <h2 className="mb-2 font-head text-base font-bold text-d-text">Suggested staffing</h2>
               {isNoForecast(staffing) || !staffing.data?.blocks?.length ? (
-                <p className="text-[14px] text-d-muted">No staffing suggestion for {today}.</p>
+                <Empty compact scene="hub-roof" title={`No staffing suggestion for ${today}`} body="It appears once the forecast has run." />
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {staffing.data.blocks.map((b, i) => (

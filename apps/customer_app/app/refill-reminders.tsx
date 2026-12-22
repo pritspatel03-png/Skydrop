@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, withSpring, withTiming } from 'react-native
 import { BackButton, Button, H1, Screen, Shimmer, theme, useMotion } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import { getRefillSettings, saveRefill, shortDate, NO_ADVICE, type RefillItem, type RefillSettings } from '../lib/refill';
+import { EmptyScene } from '../components/EmptyScene';
 
 function Toggle({ label, on, disabled, onPress }: { label: string; on: boolean; disabled?: boolean; onPress: () => void }) {
   const { reduced } = useMotion();
@@ -37,8 +38,7 @@ function Form({ settings, saving, error, onSave }: {
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 16 }}>
         {settings.items.length === 0 ? (
           <View style={styles.card}>
-            <Text style={[styles.name, { paddingVertical: 16 }]}>No regular medicines yet</Text>
-            <Text style={[styles.sub, { paddingBottom: 16 }]}>Order a medicine at least twice and it shows up here.</Text>
+            <EmptyScene scene="bottle" title="No regular medicines yet" body="Order a medicine at least twice and it shows up here." />
           </View>
         ) : (
           <View style={styles.card}>

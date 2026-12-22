@@ -8,7 +8,8 @@ import { ApiError } from '@skydrop/shared';
 import { useAppStore } from '../lib/store';
 import { nearbyDropPoints, type DropPoint as DP } from '../lib/catalog';
 import { patchMe } from '../lib/auth';
-import { MapPicker } from '../components/MapPicker';
+import { MapPicker } from '../components/MapPicker';
+import { EmptyScene } from '../components/EmptyScene';
 
 // C05 Choose drop point. Drag the OSM map to set your location; drop points and
 // their walking distances refresh from the map centre.
@@ -87,7 +88,7 @@ export default function DropPoint() {
         ) : error ? (
           <Caption style={styles.msg}>Could not load drop points. Drag the map to retry.</Caption>
         ) : items.length === 0 ? (
-          <Caption style={styles.msg}>No drop points near here yet.</Caption>
+          <EmptyScene scene="locker" title="No drop points near here" body="Move the map to look somewhere else." />
         ) : (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 4 }} showsVerticalScrollIndicator={false}>
             {items.map((o) => (

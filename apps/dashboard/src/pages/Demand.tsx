@@ -108,6 +108,7 @@ export function Demand() {
         </div>
       ) : query.isError ? (
         <DarkEmptyState
+          scene="drone-side"
           title="Could not load demand"
           body="The insights API did not respond. Check the ML service and try again."
         />

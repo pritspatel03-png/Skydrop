@@ -175,7 +175,7 @@ export default function Pack() {
             <Text onPress={() => void query.refetch()} style={{ fontWeight: '800' }}>Retry</Text>
           </HubAlert>
         ) : !data || data.items.length === 0 ? (
-          <HubEmptyState title="No items" body="This order has no items to pick." />
+          <HubEmptyState scene="carry-bag" title="No items" body="This order has no items to pick." />
         ) : (
           <View style={{ flex: 1, flexDirection: 'row', gap: 20 }}>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24, gap: 20 }}>

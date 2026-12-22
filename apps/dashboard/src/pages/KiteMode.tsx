@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, useAuth } from '../lib/auth';
-import { getNearbyDropPoints } from '../lib/ops';
+import { getNearbyDropPoints } from '../lib/ops';
+import { Empty } from '../components/Scene';
 
 type Kite = {
   enabled: boolean;
@@ -126,7 +127,7 @@ export function KiteMode() {
           <fieldset>
             <legend className="mb-1 font-bold">Allowed drop points (short, safe routes)</legend>
             {drops.isLoading && <p className="text-d-muted">Loading drop points…</p>}
-            {drops.data?.items.length === 0 && <p className="text-d-muted">No drop points yet.</p>}
+            {drops.data?.items.length === 0 && <Empty compact scene="locker" title="No drop points yet" body="Add a locker or pad and it will show here." />}
             <div className="max-h-44 overflow-auto">
               {drops.data?.items.map((d) => (
                 <label key={d.id} className="flex min-h-12 cursor-pointer items-center gap-2.5">

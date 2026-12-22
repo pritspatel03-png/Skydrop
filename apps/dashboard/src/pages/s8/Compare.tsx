@@ -6,6 +6,7 @@ import { getFleetDrones, getNearbyDropPoints } from '../../lib/ops';
 import { CountUp } from '../../motion/CountUp';
 import { prefersReduced } from '../../motion';
 import { PageHeader, Status, panel, field, chip, pill, projector } from './ui';
+import { Empty } from '../../components/Scene';
 
 export interface Assumptions {
   version: number;
@@ -246,7 +247,7 @@ export function CompareView(p: CompareViewProps) {
       </PageHeader>
       <Status loading={p.loading} error={p.error} retry={p.retry} />
       {s && s.orders === 0 && (
-        <p className={`${panel} p-6 text-center text-d-muted`}>No delivered orders in this month. Choose another month or hub.</p>
+        <div className={panel}><Empty scene="drone-side" title="No delivered orders in this month" body="Choose another month or hub." /></div>
       )}
       {s && s.orders > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { api } from '../../lib/auth';
 import { useReducedMotion } from '../../motion';
 import { PageHeader, Status, panel } from './ui';
+import { Empty } from '../../components/Scene';
 
 export interface PhotoRow {
   id: string; order_id: string; result: string; reasons: string[]; decision: string | null;
@@ -135,7 +136,7 @@ export function PhotoChecksView(p: PhotoChecksViewProps) {
         </PageHeader>
         <Status loading={p.loading} error={p.error} retry={p.retry} />
         {p.rows && p.rows.length === 0 && (
-          <p className={`${panel} mt-3.5 p-6 text-center text-d-muted`}>No delivery photos yet. They appear after a handover photo is taken.</p>
+          <div className={`${panel} mt-3.5`}><Empty scene="carry-bag" title="No delivery photos yet" body="They appear after a rider or hub staff takes a handover photo." /></div>
         )}
         {p.rows && p.rows.length > 0 && (
           <table className={`${panel} mt-3.5 w-full text-left text-sm`}>

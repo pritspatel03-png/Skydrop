@@ -117,7 +117,7 @@ export default function Expiry() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: wide ? 24 : 16, gap: 10 }}>
         {alerts.isLoading && <Text accessibilityRole="progressbar" style={text(16, h.slate)}>Checking expiry dates…</Text>}
         {alerts.isError && <HubEmptyState title="Could not load alerts" body="Check the connection and try again." actionLabel="Try again" onAction={() => alerts.refetch()} />}
-        {alerts.data && !items.length && <HubEmptyState title="Nothing is close to expiry" body="Batches under 60 days will show here." />}
+        {alerts.data && !items.length && <HubEmptyState scene="sachet" title="Nothing is close to expiry" body="Batches under 60 days will show here." />}
         {SECTIONS.filter((s) => (!filter || filter === s.kind) && count(s.kind)).map((s) => (
           <Animated.View key={s.kind} layout={reduced ? undefined : LinearTransition.duration(250)} style={{ gap: 8 }}>
             {wide && (
