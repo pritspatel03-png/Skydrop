@@ -7,6 +7,7 @@ export interface NavItem {
 
 export const navItems: NavItem[] = [
   { label: 'Live map', path: '/' },
+  { label: 'SOS', path: '/sos' },
   { label: 'Today', path: '/today' },
   { label: 'Orders', path: '/orders' },
   { label: 'Demand', path: '/demand' },
@@ -15,6 +16,7 @@ export const navItems: NavItem[] = [
   { label: 'Airspace', path: '/airspace' },
   { label: 'Dispatch', path: '/dispatch' },
   { label: 'Stock', path: '/stock' },
+  { label: 'Rentals', path: '/rentals' },
   { label: 'ETA', path: '/eta' },
   { label: 'Forecast reasons', path: '/reasons' },
   { label: 'Pitch metrics', path: '/metrics' },

@@ -16,6 +16,8 @@ import { Login } from './pages/Login';
 import { Compare } from './pages/s8/Compare';
 import { HubPlanner } from './pages/s8/HubPlanner';
 import { PhotoChecks } from './pages/s8/PhotoChecks';
+import { SosBoard } from './pages/s9/SosBoard';
+import { RentalBoard } from './pages/s9/RentalBoard';
 import { Demand } from './pages/Demand';
 import { PeakTime } from './pages/PeakTime';
 import { navItems } from './nav';
@@ -91,6 +93,8 @@ export function App() {
               <Route path="/airspace" element={<Airspace />} />
               <Route path="/today" element={<Today />} />
               <Route path="/compare" element={<Compare />} />
+              <Route path="/sos" element={<SosBoard />} />
+              <Route path="/rentals" element={<RentalBoard />} />
               <Route path="/hub-planner" element={<HubPlanner />} />
               <Route path="/photo-checks" element={<PhotoChecks />} />
               {['/reasons', '/metrics', '/demo'].map((path) => (
@@ -111,6 +115,8 @@ export function App() {
                       '/airspace',
                       '/today',
                       '/compare',
+                      '/sos',
+                      '/rentals',
                       '/hub-planner',
                       '/photo-checks',
                       '/eta',

@@ -106,6 +106,7 @@ hubSos('handover', (r) => sos.handover(r.user!.id, r.params.id, handoverBody.par
 // ---- SOS, supervisor -------------------------------------------------------------
 s9Router.get('/ops/sos', ...ops, handle((req) => sos.opsRequests(req.query.status === 'all' ? 'all' : 'open')));
 s9Router.get('/ops/sos/reserve', ...ops, handle(() => sos.reserve()));
+s9Router.post('/ops/sos/:id/call', ...ops, handle((req) => sos.callNumber(req.params.id, req.user!)));
 s9Router.post('/ops/sos/:id/send-rider', ...ops, handle((req) => sos.sendRider(req.params.id, req.user!.id)));
 s9Router.post('/ops/sos/:id/cannot-deliver', ...ops, handle((req) =>
   sos.cannotDeliver(req.params.id, req.user!, z.object({ reason: short(60).min(1) }).parse(req.body).reason)));

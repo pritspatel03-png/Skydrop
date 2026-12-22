@@ -562,7 +562,8 @@ export async function cannotDeliver(id: string, staff: Staff, reason: string) {
 export async function callNumber(id: string, staff: Staff) {
   const r = await forHub(id, staff);
   await log(prisma, id, 'phone_viewed', staff.id);
-  return { phone: r.phone };
+  const owner = r.ownerId ? await prisma.user.findUnique({ where: { id: r.ownerId }, select: { phone: true } }) : null;
+  return { phone: r.phone, owner_phone: owner?.phone ?? null };
 }
 
 export async function linkRequests(id: string, otherId: string, staff: Staff) {
@@ -744,6 +745,7 @@ export async function view(r: SosRequest, audience: Audience, now = new Date()) 
   const events = await prisma.sosEvent.findMany({ where: { requestId: r.id }, orderBy: { id: 'asc' } });
   return {
     ...base,
+    ...(audience === 'ops' ? { drone: await droneNow(vehicles) } : {}),
     hub_id: r.hubId, hub_name: hub?.name ?? null,
     call_choice: r.callChoice, ring_back: r.ringBack, flagged: r.flagged, first_name: r.firstName,
     phone_masked: r.phone ? maskPhone(r.phone) : null, owner_id: r.ownerId, offered_to_id: r.offeredToId,
@@ -751,6 +753,14 @@ export async function view(r: SosRequest, audience: Audience, now = new Date()) 
     kits: vehicles.filter((v) => v.kitId).map((v) => ({ kit_id: v.kitId, vehicle: v.kind, name: v.name, status: v.status })),
     events: events.map((e) => ({ at: iso(e.at), what: e.what, actor: e.actor, detail: e.detail })),
   };
+}
+
+// The supervisor's three actions need the drone's id and charge.
+async function droneNow(vehicles: SosVehicle[]) {
+  const v = vehicles.find((x) => x.kind === 'drone' && x.status === 'moving');
+  if (!v) return null;
+  const d = await prisma.drone.findUnique({ where: { id: v.vehicleId }, select: { batteryPct: true } });
+  return { id: v.vehicleId, name: v.name, battery_pct: d?.batteryPct ?? null };
 }
 
 // Hospitals see a time, always marked "estimate". The public never does.

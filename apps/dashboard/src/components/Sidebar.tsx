@@ -8,6 +8,8 @@ const icons: Record<string, string> = {
   '/': 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16',
   '/dispatch': 'M3 6h16l-4-4m4 4-4 4M21 18H5l4 4m-4-4 4-4',
   '/demo': 'M6 3l14 9-14 9z',
+  '/sos': 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  '/rentals': 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 15h8',
   '/metrics': 'M3 3h18v14H3zM12 17v4M8 21h8M6 13l4-5 4 3 4-5',
   '/reasons': 'M3 20h18M6 15V9m6 6V4m6 11v-4',
   '/orders': 'M5 3h14v18H5zM8 8h8m-8 4h5m-5 4h8',
