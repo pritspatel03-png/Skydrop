@@ -183,8 +183,10 @@ export async function replanFlights(zoneId: string) {
       ST_Y(h.location::geometry) AS "hubLat", ST_X(h.location::geometry) AS "hubLng",
       ST_Y(p.location::geometry) AS "dropLat", ST_X(p.location::geometry) AS "dropLng",
       ST_Y(d."lastLocation"::geometry) AS lat, ST_X(d."lastLocation"::geometry) AS lng
-    FROM flights f JOIN drones d ON d.id = f."droneId" JOIN orders o ON o.id = f."orderId"
-      JOIN hubs h ON h.id = o."hubId" JOIN drop_points p ON p.id = o."dropPointId"
+    FROM flights f JOIN drones d ON d.id = f."droneId" LEFT JOIN orders o ON o.id = f."orderId"
+      LEFT JOIN sos_vehicles v ON v."flightId" = f.id
+      JOIN hubs h ON h.id = COALESCE(o."hubId", d."hubId")
+      JOIN drop_points p ON p.id = COALESCE(o."dropPointId", v."dropPointId")
       JOIN airspace_zones z ON z.id = ${zoneId}
     WHERE f.status IN ('planned', 'in_progress') AND (z."activeTo" IS NULL OR z."activeTo" > now())
       AND (z."activeFrom" IS NULL OR z."activeFrom" <= now()) AND ST_DWithin(z.geometry, f.route, ${BUFFER_M})`;

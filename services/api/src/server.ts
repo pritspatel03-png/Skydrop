@@ -14,6 +14,8 @@ import { startDailySummary } from './services/dailySummary.js';
 import { startUnpaidSweep } from './services/payments.js';
 
 import { startRefillJob } from './services/refill.js';
+import { sosRetention, startSosClock } from './services/sos.js';
+import { startRentClock } from './services/rent.js';
 
 initSentry();
 const server = createServer(createApp());
@@ -38,4 +40,9 @@ server.listen(config.PORT, () => {
   startDailySummary(); // S7-ML-04
   startUnpaidSweep(); // S5-BE-02: auto-cancel unpaid orders after 15 min
   startRefillJob(); // S8-BE-02
+  startSosClock(); // S9-BE-03: timers live in the database, so a restart keeps them
+  startRentClock(); // S9-BE-06
+  const scrub = () => sosRetention().catch(() => logger.warn('SOS retention job failed'));
+  void scrub();
+  setInterval(scrub, 86400000);
 });

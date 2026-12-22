@@ -11,5 +11,6 @@ configRouter.get('/config', (_req, res) => {
     otp_dev_mode: config.OTP_DEV_MODE,
     demo_payment: true,
     app_env: config.APP_ENV,
+    features: { sos_requests: config.SOS_REQUESTS_ENABLED, rent: config.RENT_ENABLED },
   });
 });

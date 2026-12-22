@@ -1,6 +1,7 @@
 import type { Server } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { verifyAccess } from './jwt.js';
+import { validToken } from '../services/sos.js';
 import { prisma } from './prisma.js';
 import { onEvent, startEventBridge } from './events.js';
 
@@ -20,6 +21,12 @@ interface Client {
 async function canSubscribe(user: WsUser, channel: string): Promise<boolean> {
   const staff = user.role === 'dispatcher' || user.role === 'admin';
   if (channel === 'fleet' || channel === 'ops') return staff;
+  if (channel.startsWith('sos:')) {
+    // Signed-out token clients may follow their one request; accounts only their own.
+    if (user.role === 'sos') return channel === `sos:${user.id}`;
+    const r = await prisma.sosRequest.findUnique({ where: { id: channel.slice(4) }, select: { userId: true } });
+    return r?.userId === user.id;
+  }
   if (channel.startsWith('order:')) {
     if (staff) return true;
     const order = await prisma.order.findUnique({ where: { id: channel.slice(6) }, select: { userId: true, hubId: true } });
@@ -48,8 +55,12 @@ export function attachWebSocket(server: Server): WebSocketServer {
   wss.on('connection', (ws: WebSocket, token: string) => {
     let user: WsUser;
     try {
-      const c = verifyAccess(token);
-      user = { id: c.sub, role: c.role, hubId: c.hub_id };
+      const [kind, id, exp, sig] = token.split('.');
+      if (kind === 'sos' && validToken(id, `${exp}.${sig}`)) user = { id, role: 'sos', hubId: null };
+      else {
+        const c = verifyAccess(token);
+        user = { id: c.sub, role: c.role, hubId: c.hub_id };
+      }
     } catch {
       ws.close(4401, 'invalid token');
       return;

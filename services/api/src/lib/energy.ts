@@ -20,7 +20,7 @@ export interface Trip {
 }
 
 /** Lowest battery % at which a drone may be given this trip. Over 100 = never. */
-export function requiredBatteryPct(t: Trip): number {
+export function requiredBatteryPct(t: Trip, reservePct = TRIP_RESERVE_PCT): number {
   const payload = 1 + 0.1 * (t.payloadG / 1000);
   const pct = (watts: number, seconds: number) => (watts * payload * seconds) / 3600 / t.batteryWh * 100;
   // Worst case: wind straight against one leg and behind the other.
@@ -29,7 +29,7 @@ export function requiredBatteryPct(t: Trip): number {
   const delivery = climb + pct(CRUISE_W, t.oneWayM / (t.speedMps - wind)) + pct(HOVER_W, LOWER_S);
   const total = delivery + pct(CRUISE_W, t.oneWayM / (t.speedMps + wind)) + climb;
   const simCruise = (CRUISE_W * ((2 * t.oneWayM) / t.speedMps)) / 3600 / t.batteryWh * 100;
-  return Math.max(total + TRIP_RESERVE_PCT, simCruise + PREFLIGHT_RESERVE_PCT, delivery + RETURN_PCT);
+  return Math.max(total + reservePct, simCruise + PREFLIGHT_RESERVE_PCT, delivery + RETURN_PCT);
 }
 
 export function secondsToCharge(currentPct: number, neededPct: number): number {

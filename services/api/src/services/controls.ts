@@ -1,3 +1,4 @@
+import { droneAborted as sosDroneAborted } from './sos.js';
 import { canFinish } from './droneChoice.js';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/errors.js';
@@ -115,6 +116,7 @@ export async function commandDrone(
     },
   });
   await simClient.command(id, action);
+  if (action === 'emergency_land' || action === 'return_to_hub') await sosDroneAborted(flight.id);
   if (action === 'emergency_land') {
     const orderId = flight.orderId;
     await prisma.$transaction(async (tx) => {

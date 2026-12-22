@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { publish } from '../lib/events.js';
 import { logger } from '../lib/logger.js';
+import { config } from '../lib/config.js';
 
 // Simulated ground trips reuse the v1 in_flight status so older clients can track them.
 export async function startGround(orderId: string) {
@@ -18,7 +19,8 @@ export async function startGround(orderId: string) {
       SELECT id FROM riders WHERE "hubId"=${order.hubId} AND status='idle'
         AND (vehicle='walker')=${order.mode === 'walk'}
         AND ("shiftStart" IS NULL OR "shiftStart"<=now()) AND ("shiftEnd" IS NULL OR "shiftEnd">now())
-      ORDER BY "deliveriesToday", id LIMIT 1 FOR UPDATE SKIP LOCKED`;
+      ORDER BY "deliveriesToday", id LIMIT 1
+      OFFSET ${config.SOS_REQUESTS_ENABLED && order.mode === 'bike' ? 1 : 0} FOR UPDATE SKIP LOCKED`;
     if (!rider) return;
     const now = new Date();
     const plannedDropAt = new Date(now.getTime()+Math.max(1,(order.minutes ?? 10)-4)*60000);

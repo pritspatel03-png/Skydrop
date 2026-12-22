@@ -53,6 +53,14 @@ const schema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().default(''),
   STRIPE_CURRENCY: z.string().default('inr'),
   DEMO_MODE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // S9: SOS stays off unless switched on; anything without a medical partner is a demo.
+  SOS_REQUESTS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  SOS_PARTNER_APPROVED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  SOS_HUB_PHONE: z.string().default(''),
+  // AUTONOMY.md says 25 %, S7-BE-01 says 20 %: SOS uses the higher until the team decides.
+  SOS_BATTERY_RESERVE_PCT: z.coerce.number().default(25),
+  EMERGENCY_NUMBER: z.string().default('112'),
+  RENT_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   // Unpaid orders auto-cancel after this many minutes (S5-BE-02).
   UNPAID_CANCEL_MIN: z.coerce.number().default(15),
 });
@@ -85,6 +93,12 @@ if (parsed.data.APP_ENV === 'staging' || parsed.data.APP_ENV === 'production' ||
     console.error(`Unsafe config for APP_ENV=${parsed.data.APP_ENV} NODE_ENV=${parsed.data.NODE_ENV}:\n${bad.map((b) => `  - ${b}`).join('\n')}`);
     process.exit(1);
   }
+}
+
+// S9-BE-01: real people must never rely on an unapproved SOS service.
+if (parsed.data.NODE_ENV === 'production' && parsed.data.SOS_REQUESTS_ENABLED && !parsed.data.SOS_PARTNER_APPROVED) {
+  console.error('Refusing to start: SOS_REQUESTS_ENABLED is true in production without SOS_PARTNER_APPROVED=true (docs/qa/SOS-SAFETY-GATE.md).');
+  process.exit(1);
 }
 
 // S5-BE-02: never run live Stripe keys outside real production.

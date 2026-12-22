@@ -9,6 +9,7 @@ import { stripe, requireStripe } from '../lib/stripe.js';
 import { logger } from '../lib/logger.js';
 import { publish } from '../lib/events.js';
 import { onOrderPaid } from './dispatch.js';
+import { rentWebhook } from './rent.js';
 
 export interface IntentResult {
   payment_intent_id: string; client_secret: string | null;
@@ -64,24 +65,27 @@ export async function handleEvent(event: Stripe.Event): Promise<void> {
   if (event.type !== 'payment_intent.succeeded' && event.type !== 'payment_intent.payment_failed'
       && event.type !== 'charge.refunded') return;
   const obj = event.data.object;
+  if (obj.metadata?.booking_id) return rentWebhook(event);
   const orderId = obj.metadata?.order_id;
   if (!orderId) return;
   const refund = obj.object === 'charge';
   const intentId = refund ? (typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id) : obj.id;
   const success = event.type === 'payment_intent.succeeded';
-  const status = refund ? 'refunded' : success ? 'succeeded' : 'failed';
+  const part = refund && !obj.refunded;
+  const status = refund ? (part ? 'part_refunded' : 'refunded') : success ? 'succeeded' : 'failed';
   const outcome = await prisma.$transaction(async tx => {
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (!order || order.paymentMethod !== 'card' || order.totalPaise !== obj.amount ||
         obj.currency !== config.STRIPE_CURRENCY || (success && !refund && obj.amount_received !== order.totalPaise)
-        || (refund && !obj.refunded)) return;
+        || (refund && !(obj.amount_refunded > 0 || obj.refunded))) return;
     const receipt = await tx.payment.createMany({ skipDuplicates: true, data: [{
       id: 'pay_' + event.id, eventId: event.id, orderId, status, providerPaymentIntentId: intentId,
-      providerChargeId: refund ? obj.id : null, amountPaise: obj.amount, currency: obj.currency,
+      // For a refund, store what was actually sent back.
+      providerChargeId: refund ? obj.id : null, amountPaise: refund ? obj.amount_refunded ?? obj.amount : obj.amount, currency: obj.currency,
     }] });
     if (!receipt.count) return;
     if (refund) {
-      await tx.order.update({ where: { id: orderId }, data: { paymentStatus: 'refunded' } });
+      await tx.order.update({ where: { id: orderId }, data: { paymentStatus: part ? 'part_refunded' : 'refunded' } });
       return;
     }
     const changed = await tx.order.updateMany({

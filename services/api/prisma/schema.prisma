@@ -65,6 +65,7 @@ enum PaymentMethod {
 }
 
 enum PaymentStatus {
+  part_refunded
   pending
   paid
   failed
@@ -1207,4 +1208,262 @@ model DeliveryPhoto {
   @@index([createdAt])
   @@index([orderId])
   @@map("delivery_photos")
+}
+
+// ----------------------------------------------------------------------------
+// Sprint 9: SOS (S9-BE-01..04) and Rent (S9-BE-05..08)
+// Dates that must never overlap live in rental_blocks (raw SQL only).
+// ----------------------------------------------------------------------------
+model SosRequest {
+  id           String    @id
+  kind         String    @default("public") // public | hospital
+  itemId       String
+  qty          Int       @default(1)
+  coldBox      Boolean   @default(false)
+  lat          Float?
+  lng          Float?
+  placeLabel   String?
+  accuracyM    Int?
+  landmark     String?
+  callChoice   String?
+  phone        String?
+  userId       String?
+  firstName    String?
+  hubId        String?
+  status       String    @default("received")
+  reason       String?
+  ownerId      String?
+  ownerName    String?
+  ownedAt      DateTime? @db.Timestamptz
+  offeredToId  String?
+  ringBack     Boolean   @default(false)
+  flagged      Boolean   @default(false)
+  demo         Boolean   @default(true)
+  orgId        String?
+  fromSiteId   String?
+  toSiteId     String?
+  receiverName String?
+  reference    String?
+  idemKey      String    @unique
+  sentAt       DateTime  @db.Timestamptz
+  progressAt   DateTime  @db.Timestamptz
+  closedAt     DateTime? @db.Timestamptz
+
+  @@index([status])
+  @@index([phone, sentAt])
+  @@index([userId])
+  @@map("sos_requests")
+}
+
+model SosEvent {
+  id        BigInt   @id @default(autoincrement())
+  requestId String
+  actor     String // user id, "requester" or "system"
+  what      String
+  detail    Json?
+  at        DateTime @db.Timestamptz
+
+  @@index([requestId])
+  @@map("sos_events")
+}
+
+model SosVehicle {
+  id          String    @id
+  requestId   String
+  kind        String // drone | rider
+  vehicleId   String
+  name        String
+  status      String    @default("assigned") // assigned|moving|arrived|released|aborted
+  goesTo      String
+  destLat     Float
+  destLng     Float
+  dropPointId String?
+  flightId    String?
+  kitId       String?
+  lat         Float?
+  lng         Float?
+  startLat    Float?
+  startLng    Float?
+  route       Json?
+  startedAt   DateTime? @db.Timestamptz
+  arriveAt    DateTime? @db.Timestamptz
+  positionAt  DateTime? @db.Timestamptz
+  stale       Boolean   @default(false)
+
+  @@index([requestId])
+  @@index([flightId])
+  @@map("sos_vehicles")
+}
+
+model SosKit {
+  id     String @id
+  hubId  String
+  itemId String
+  status String @default("ready") // ready | assigned | used
+
+  @@index([hubId, itemId, status])
+  @@map("sos_kits")
+}
+
+model SosTimer {
+  id        String    @id
+  requestId String
+  kind      String
+  dueAt     DateTime  @db.Timestamptz
+  doneAt    DateTime? @db.Timestamptz
+
+  @@index([doneAt, dueAt])
+  @@map("sos_timers")
+}
+
+model SosHandover {
+  requestId    String
+  end          String // from | to
+  name         String
+  temperatureC Float?
+  byUserId     String
+  at           DateTime @db.Timestamptz
+
+  @@id([requestId, end])
+  @@map("sos_handovers")
+}
+
+model Organisation {
+  id         String    @id
+  name       String
+  status     String    @default("pending") // pending | verified | suspended
+  checklist  Json?
+  verifiedBy String?
+  verifiedAt DateTime? @db.Timestamptz
+
+  @@map("organisations")
+}
+
+model OrgMember {
+  orgId  String
+  userId String
+  role   String // requester | receiver | admin
+
+  @@id([orgId, userId])
+  @@index([userId])
+  @@map("org_members")
+}
+
+model OrgSite {
+  id    String @id
+  orgId String
+  name  String
+  lat   Float
+  lng   Float
+
+  @@index([orgId])
+  @@map("org_sites")
+}
+
+model RentalItem {
+  id           String  @id
+  name         String
+  category     String
+  dayPaise     Int
+  weekPaise    Int
+  depositPaise Int
+  weightG      Int
+  maxSideMm    Int
+  lithium      Boolean @default(false)
+  cleaningDays Int     @default(1)
+  walkingAid   Boolean @default(false)
+  parts        Json
+  about        String
+  cleaning     String
+
+  @@map("rental_items")
+}
+
+model RentalAsset {
+  tag        String  @id
+  itemId     String
+  hubId      String
+  status     String  @default("in_hub") // in_hub|out|cleaning|repair|retired
+  needsCheck Boolean @default(false)
+  condition  String  @default("good")
+
+  @@index([itemId, hubId])
+  @@map("rental_assets")
+}
+
+model RentalBooking {
+  id            String    @id
+  userId        String
+  itemId        String
+  assetTag      String
+  hubId         String
+  addressId     String?
+  fromDate      DateTime  @db.Date
+  toDate        DateTime  @db.Date
+  status        String    @default("reserved")
+  tz            String
+  rentPaise     Int
+  deliveryPaise Int
+  pickupPaise   Int
+  depositPaise  Int
+  paidPaise     Int       @default(0)
+  refundedPaise Int       @default(0)
+  payMethod     String?
+  intentId      String?
+  heldUntil     DateTime? @db.Timestamptz
+  dueAt         DateTime  @db.Timestamptz
+  deliveredAt   DateTime? @db.Timestamptz
+  slotFrom      DateTime? @db.Timestamptz
+  slotTo        DateTime? @db.Timestamptz
+  pickupCode    String
+  customerAbsent Boolean  @default(false)
+  feesPaused    Boolean   @default(false)
+  lateFeePaise  Int       @default(0)
+  receivedAt    DateTime? @db.Timestamptz
+  inspectedAt   DateTime? @db.Timestamptz
+  inspectedBy   String?
+  inspection    Json?
+  decision      Json?
+  reply         Json?
+  replyBy       DateTime? @db.Timestamptz
+  settledAt     DateTime? @db.Timestamptz
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+
+  @@index([userId])
+  @@index([status])
+  @@index([assetTag])
+  @@map("rental_bookings")
+}
+
+model RentalEvent {
+  id        BigInt   @id @default(autoincrement())
+  bookingId String
+  actor     String
+  what      String
+  reason    String?
+  at        DateTime @db.Timestamptz
+
+  @@index([bookingId])
+  @@map("rental_events")
+}
+
+model RentalPhoto {
+  id        String   @id
+  bookingId String
+  stage     String // out | pickup | in
+  byUserId  String
+  at        DateTime @db.Timestamptz
+
+  @@index([bookingId])
+  @@map("rental_photos")
+}
+
+model RentalMiss {
+  id     BigInt   @id @default(autoincrement())
+  itemId String
+  from   DateTime @db.Date
+  to     DateTime @db.Date
+  at     DateTime @default(now()) @db.Timestamptz
+
+  @@map("rental_misses")
 }

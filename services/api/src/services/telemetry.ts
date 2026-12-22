@@ -4,6 +4,7 @@ import { publish } from '../lib/events.js';
 import { setOrderStatus, pumpQueue } from './dispatch.js';
 import { publishDroneReturned } from './hubEvents.js';
 import { startGround } from './ground.js';
+import { sosTelemetry } from './sos.js';
 
 export interface TelemetryMsg {
   flight_id: string;
@@ -86,6 +87,7 @@ async function sendByBikeIfBroughtBack(m: FlightMeta, msg: TelemetryMsg) {
 }
 
 export async function handleTelemetry(msg: TelemetryMsg): Promise<void> {
+  if (await sosTelemetry(msg)) return; // SOS flights have no order
   const m = await loadMeta(msg.flight_id);
   if (!m) return;
   const nowMs = Date.parse(msg.ts) || Date.now();

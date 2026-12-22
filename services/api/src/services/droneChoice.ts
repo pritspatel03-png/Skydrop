@@ -1,6 +1,7 @@
 // S7-BE-01: which drone can finish this trip now, and if none, when one can.
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { config } from '../lib/config.js';
 import { flightPath, type LatLng } from './airspace.js';
 import { CHARGE_PCT_PER_S, requiredBatteryPct, secondsToCharge } from '../lib/energy.js';
 
@@ -38,6 +39,8 @@ export async function chooseDrone(
   payloadG: number,
   db: Prisma.TransactionClient = prisma,
   lock = false,
+  // S9-BE-02: with SOS on, the best-charged drone of each hub is held back for it.
+  { keepForSos = config.SOS_REQUESTS_ENABLED, reservePct }: { keepForSos?: boolean; reservePct?: number } = {},
 ): Promise<Choice> {
   const route = await routeFor(hubId, dropPointId, payloadG, db);
   if (!route) return { drone: null, waitS: null, distanceM: 0, path: null, next: null };
@@ -53,12 +56,12 @@ export async function chooseDrone(
 
   let waitS: number | null = null;
   let next: Choice['next'] = null;
-  for (const drone of rows) {
+  for (const drone of rows.slice(keepForSos ? 1 : 0)) {
     if (drone.rangeKm * 1000 < 2 * distanceM) continue;
     const needed = requiredBatteryPct({
       oneWayM: distanceM, payloadG, windMps: Number(weather?.windMps ?? 0),
       batteryWh: drone.batteryWh, speedMps: drone.speedMps,
-    });
+    }, reservePct);
     if (drone.batteryPct >= needed) return { drone, waitS: 0, distanceM, path, next: null };
     if (needed > 100) continue;
     const wait = secondsToCharge(drone.batteryPct, needed);
