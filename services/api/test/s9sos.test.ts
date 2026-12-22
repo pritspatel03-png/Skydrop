@@ -203,6 +203,22 @@ describe('S9-BE-02 dispatch', () => {
   });
 });
 
+describe('S9-BE-02 a corrected pin', () => {
+  it('moves the rider’s destination and never steers a drone in the air', async () => {
+    const made = await ask();
+    const id = made.body.id as string;
+    for (const v of await kitsFor(id)) await hubPost(id, 'packed', { kit_id: v.kitId! });
+    const before = await kitsFor(id);
+    const res = await request(app).patch(`/api/v1/sos/requests/${id}/place`).set('X-SOS-Token', made.body.access_token)
+      .send({ place: { lat: 23.0450, lng: 72.5520 } });
+    expect(res.status).toBe(200);
+    const after = await kitsFor(id);
+    const of = (list: typeof after, kind: string) => list.find((v) => v.kind === kind)!;
+    expect(of(after, 'rider').destLat).toBeCloseTo(23.045, 4);
+    expect(of(after, 'drone').destLat).toBe(of(before, 'drone').destLat);
+  });
+});
+
 describe('S9-BE-03 owner and timers', () => {
   const at = (s: number) => new Date(Date.now() + s * 1000 + 500);
   const whats = async (id: string) => (await prisma.sosEvent.findMany({ where: { requestId: id }, orderBy: { id: 'asc' } })).map((e) => e.what);

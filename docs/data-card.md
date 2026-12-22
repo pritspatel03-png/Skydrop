@@ -106,3 +106,11 @@ All assumptions are team estimates, tuned so the Plan-B models have signal; data
 | Cold chain limits | drone paused above 38 C; 34 C used when there is no weather reading |
 | Prescription shown as valid for | 180 days after approval |
 | Refill history | 20% of synthetic customers regular (28-32 days), 10% irregular |
+
+## Sprint 9: SOS and rentals (all invented)
+
+- Made by `services/api/prisma/s9data.ts` with a fixed seed; the same seed gives the same data.
+- 6 rental items, 60 units in 3 hubs, about six months of bookings, 200 SOS requests, 4 invented hospitals.
+- Late (12%), damage (4%), loss (1%), cancel (5%) and extension (10%) rates are **assumptions**, not industry numbers.
+- A rider trip is assumed to cost Rs 25 in the profit column.
+- People, phone numbers and hospital names are not real. No SOS data is used to train any model.

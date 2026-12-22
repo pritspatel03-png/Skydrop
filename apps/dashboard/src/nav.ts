@@ -6,8 +6,8 @@ export interface NavItem {
 }
 
 export const navItems: NavItem[] = [
-  { label: 'Live map', path: '/' },
   { label: 'SOS', path: '/sos' },
+  { label: 'Live map', path: '/' },
   { label: 'Today', path: '/today' },
   { label: 'Orders', path: '/orders' },
   { label: 'Demand', path: '/demand' },
