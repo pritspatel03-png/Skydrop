@@ -86,3 +86,6 @@ graphify-out/
 
 # S6-DA-01 demo dump (rebuild with make demo-build-dump)
 data/demo/
+
+# written by the Sprint 9 seed
+data/generated/rent_bookings.csv
