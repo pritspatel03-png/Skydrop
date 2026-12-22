@@ -1156,8 +1156,8 @@
   "name": "Photo check",
   "section": "Sprint 8 motions (drone vs bike, hub planner, refill, photo checks, cold box)",
   "where": "Dashboard photo checks (S8x-04)",
-  "spec": "While checking: a scan line sweeps the photo (1.2 s). Checks tick in one by one (120 ms stagger, ✓ leaf / ✕ rose Pop). Reused photo: the two photos slide together (200 ms) and a similarity overlay fades in",
-  "build": "WAAPI",
+  "spec": "Next photo: 0 ms by keyboard, 120 ms fade by mouse. Overlay: the earlier photo slides over this one (300 ms ease.move), then goes to 50% (150 ms). The compare handle follows the pointer 1:1. No scan line; results do not tick in",
+  "build": "CSS transform and opacity; clip-path for the handle",
   "apps": [
    "dashboard"
   ],
