@@ -1,34 +1,19 @@
 import { useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, RefreshControl, Text } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, RefreshControl, Text, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CloudOff,
-  MapPin,
-  ChevronDown,
-  Search,
-  Mic,
-  FileText,
-  Pill,
-  FlaskConical,
-  ShoppingBasket,
-  Baby,
-} from 'lucide-react-native';
-import { Screen, Button, H1, H2, Caption, theme, Shimmer, StaggerItem } from '@skydrop/ui-native';
+import { CloudOff, ChevronDown, Search, Mic, ReceiptText } from 'lucide-react-native';
+import { Screen, Button, H2, Caption, theme, Shimmer, StaggerItem } from '@skydrop/ui-native';
 import { formatPaise } from '@skydrop/shared';
-import { useAppStore, cartCount, cartSubtotalPaise } from '../../lib/store';
+import { useAppStore } from '../../lib/store';
 import { getCategories, getProducts } from '../../lib/catalog';
+import { getMyOrders, getOrder } from '../../lib/orders';
 import { ProductImage } from '../../components/ProductImage';
+import { Art } from '../../components/Art';
+import type { ArtName } from '../../components/artSvg';
+import { SCENES } from '../../components/scenes';
 import { useT } from '../../lib/i18n';
 import { RefillSlot } from '../../components/RefillSlot';
-
-// Icons + accent colour for the first four categories (C06 grid).
-const CAT_STYLE = [
-  { Icon: Pill, color: theme.modes.walk },
-  { Icon: FlaskConical, color: theme.modes.drone },
-  { Icon: ShoppingBasket, color: theme.modes.bike },
-  { Icon: Baby, color: theme.colors.error },
-];
 
 // C06 Home.
 import { DeliveryWindow } from '../../components/DeliveryWindow';
@@ -37,7 +22,6 @@ export default function Home() {
   const t = useT();
   const drop = useAppStore((s) => s.defaultDropPoint);
   const user = useAppStore((s) => s.user);
-  const cart = useAppStore((s) => s.cart);
   const hubId = drop?.hub_id;
 
   useEffect(() => {
@@ -51,13 +35,19 @@ export default function Home() {
     enabled: !!hubId,
   });
 
-  const count = cartCount(cart);
-  const total = cartSubtotalPaise(cart);
+  const orders = useQuery({ queryKey: ['my-orders', 'live'], queryFn: () => getMyOrders(undefined, 5), enabled: !!user });
+  const live = orders.data?.items.find((o) => !['delivered', 'cancelled', 'failed'].includes(o.status));
+  const toCategory = (i: number) => () => {
+    const c = categories.data?.items[i];
+    if (c) router.push({ pathname: '/products', params: { category: c.id, title: c.name } });
+    else router.push('/search');
+  };
+  const shelf: { label: 'homeMedicines' | 'homePrescription' | 'homeEssentials'; art: ArtName[]; go: () => void }[] = [
+    { label: 'homeMedicines', art: ['bottle', 'strip'], go: toCategory(0) },
+    { label: 'homePrescription', art: ['injection-pen'], go: () => router.push('/(tabs)/prescriptions') },
+    { label: 'homeEssentials', art: ['carry-bag', 'sachet'], go: toCategory(2) },
+  ];
   const area = drop?.name?.split(',')[0] ?? t('chooseDropPoint');
-  const firstName = user?.name?.split(' ')[0] ?? t('friend');
-  const initial = (user?.name ?? 'S').charAt(0).toUpperCase();
-  const h = new Date().getHours();
-  const greet = t(h < 12 ? 'greetingMorning' : h < 17 ? 'greetingAfternoon' : 'greetingEvening');
 
   if (!products.data && (products.error || products.isPaused))
     return (
@@ -108,6 +98,7 @@ export default function Home() {
         </View>
       </Screen>
     );
+  const empty = !live;
   return (
     <Screen padded={false}>
       <ScrollView
@@ -116,229 +107,120 @@ export default function Home() {
           <RefreshControl
             refreshing={products.isFetching && !products.isLoading}
             onRefresh={() => {
-              categories.refetch();
-              products.refetch();
+              void categories.refetch();
+              void products.refetch();
+              void orders.refetch();
             }}
           />
         }
       >
         <View style={styles.headerRow}>
-          <Pressable style={styles.locChip} hitSlop={8} onPress={() => router.push('/drop-point')}>
-            <MapPin size={16} color={theme.colors.primary} strokeWidth={2} />
-            <Text style={styles.locText} numberOfLines={1}>
-              {area}
-            </Text>
+          <Pressable accessibilityRole="button" style={styles.locChip} onPress={() => router.push('/drop-point')}>
+            <Text style={styles.locText} numberOfLines={1}>{drop ? area : t('homeAddress')}</Text>
             <ChevronDown size={16} color={theme.colors.ink} strokeWidth={2} />
           </Pressable>
-          <Pressable
-            style={styles.avatar}
-            hitSlop={8}
-            onPress={() => router.push('/profile')}
-            accessibilityRole="button"
-            accessibilityLabel="Profile"
-          >
-            <Text style={styles.avatarText}>{initial}</Text>
+          <Pressable accessibilityRole="button" style={styles.orders} onPress={() => router.push('/activity')}>
+            <ReceiptText size={20} color={theme.colors.ink} />
+            <Text style={styles.locText}>{t('ordersButton')}</Text>
           </Pressable>
         </View>
 
-        <H1>{t('greetingLine', { greeting: greet, name: firstName })}</H1>
-
+        {live ? <LiveOrder id={live.id} onFollow={() => router.push(`/orders/${live.id}/track`)} /> : (
+          <Text style={styles.need} accessibilityRole="header">{t('homeNeed')}</Text>
+        )}
         <RefillSlot />
 
-        {/* search */}
-        <Pressable style={styles.search} onPress={() => router.push('/search')}>
-          <Search size={20} color={theme.colors.muted} strokeWidth={2} />
-          <Text style={styles.searchText} numberOfLines={1}>
-            {t('searchPlaceholder')}
-          </Text>
-        </Pressable>
+        <View style={styles.search}>
+          <Pressable accessibilityRole="search" style={styles.searchPart} onPress={() => router.push('/search')}>
+            <Search size={20} color={theme.colors.muted} strokeWidth={2} />
+            <Text style={styles.searchText} numberOfLines={1}>{t('homeSearchPlaceholder')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('talkTile')} style={[styles.talk, empty && styles.talkPrimary]} onPress={() => router.push('/talk')}>
+            <Mic size={20} color={empty ? theme.colors.ink : theme.colors.accent} />
+            <Text style={[styles.talkText, empty && { color: theme.colors.ink }]}>{t('homeTalk')}</Text>
+          </Pressable>
+        </View>
 
-        <Pressable accessibilityRole="button" style={styles.talk} onPress={() => router.push('/talk')}>
-          <View style={styles.talkIcon}>
-            <Mic size={22} color={theme.colors.ink} strokeWidth={2} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rxTitle}>{t('talkTile')}</Text>
-            <Text style={styles.rxSub}>{t('talkTileSub')}</Text>
-          </View>
-        </Pressable>
-
-        {/* upload prescription */}
-        <Pressable style={styles.rxCard} onPress={() => router.push('/search')}>
-          <View style={styles.rxIcon}>
-            <FileText size={24} color="#FFFFFF" strokeWidth={2} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rxTitle}>{t('uploadRx')}</Text>
-            <Text style={styles.rxSub}>{t('uploadRxSub')}</Text>
-          </View>
-        </Pressable>
-
-        {/* category grid */}
-        <View style={styles.grid}>
-          {(categories.data?.items ?? []).slice(0, 4).map((c, i) => {
-            const { Icon, color } = CAT_STYLE[i] ?? CAT_STYLE[0];
-            return (
-              <Pressable
-                key={c.id}
-                style={styles.catCard}
-                onPress={() =>
-                  router.push({ pathname: '/products', params: { category: c.id, title: c.name } })
-                }
-              >
-                <Icon size={26} color={color} strokeWidth={2} />
-                <Text style={styles.catName}>{c.name}</Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.shelf}>
+          {shelf.map((bay) => (
+            <Pressable key={bay.label} accessibilityRole="button" style={styles.bay} onPress={bay.go}>
+              <View style={styles.packs}>{bay.art.map((name) => <Art key={name} name={name} size={empty ? 72 : 52} />)}</View>
+              <View style={styles.plank} />
+              <Text style={styles.bayLabel}>{t(bay.label)}</Text>
+            </Pressable>
+          ))}
         </View>
 
         <DeliveryWindow />
-        <View style={styles.sectionHead}>
-          <H2>{t('orderAgain')}</H2>
-          <Pressable onPress={() => router.push('/search')}>
-            <Text style={styles.seeAll}>{t('seeAll')}</Text>
-          </Pressable>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 12 }}
-        >
-          {(products.data?.items ?? []).slice(0, 8).map((p, i) => (
-            <StaggerItem key={p.id} index={i}>
-              <Pressable style={styles.tile} onPress={() => router.push(`/product/${p.id}`)}>
-                <ProductImage url={p.image_url} style={styles.tileImg} iconSize={26} />
-                <Text style={styles.tileName} numberOfLines={2}>
-                  {p.name}
-                </Text>
-                <Text style={styles.tilePrice}>{formatPaise(p.price_paise)}</Text>
-              </Pressable>
-            </StaggerItem>
-          ))}
-        </ScrollView>
+        {(products.data?.items?.length ?? 0) > 0 && !empty && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+            {products.data!.items.slice(0, 8).map((p, i) => (
+              <StaggerItem key={p.id} index={i}>
+                <Pressable style={styles.tile} onPress={() => router.push(`/product/${p.id}`)}>
+                  <ProductImage url={p.image_url} style={styles.tileImg} iconSize={26} />
+                  <Text style={styles.tileName} numberOfLines={2}>{p.name}</Text>
+                  <Text style={styles.tilePrice}>{formatPaise(p.price_paise)}</Text>
+                </Pressable>
+              </StaggerItem>
+            ))}
+          </ScrollView>
+        )}
+        <Caption>{t('homeDeliveryNote')}</Caption>
       </ScrollView>
-
-      {count > 0 ? (
-        <View style={styles.footer}>
-          <Pressable style={styles.cartBar} onPress={() => router.push('/cart')}>
-            <Text style={{ color: '#fff', fontFamily: theme.fonts.semibold, fontSize: 15 }}>
-              {t('cartBar', { count, total: formatPaise(total) })}
-            </Text>
-            <Text
-              style={{ color: theme.colors.accent, fontFamily: theme.fonts.bold, fontSize: 15 }}
-            >
-              {t('viewCart')}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
     </Screen>
+  );
+}
+
+/** The order is the hero while there is one. A window, never a single promised minute. */
+function LiveOrder({ id, onFollow }: { id: string; onFollow: () => void }) {
+  const t = useT();
+  const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id), refetchInterval: 15000 });
+  const o = order.data;
+  const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+  const range = o?.battery_wait ? `${hm(o.battery_wait.arrive_from)}–${hm(o.battery_wait.arrive_to)}`
+    : o?.estimate ? hm(o.estimate.promise_by) : null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.hero}>{t('homeArrives', { id })}</Text>
+      {range && <Text style={styles.range}>{range}</Text>}
+      <View style={styles.heroScene}>
+        <Image source={SCENES[o?.mode === 'bike' ? 'bike-rider' : 'drone-side']} style={{ width: 180, height: 150 }} resizeMode="contain" />
+      </View>
+      <View style={styles.headerRow}>
+        <Text style={styles.locText}>{o?.status_label ?? ''}</Text>
+        <Pressable accessibilityRole="button" style={styles.follow} onPress={onFollow}>
+          <Text style={styles.seeAll}>{t('homeFollow')}</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 32, gap: 16 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  locChip: {
-    height: 36,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    maxWidth: '75%',
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  locText: {
-    flexShrink: 1,
-    fontFamily: theme.fonts.semibold,
-    fontSize: 14,
-    color: theme.colors.ink,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.primary },
-  search: {
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-  },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  locChip: { minHeight: 48, maxWidth: '65%', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  locText: { flexShrink: 1, fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.ink },
+  orders: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  need: { fontFamily: theme.fonts.headingX, fontSize: 36, lineHeight: 42, color: theme.colors.ink },
+  hero: { fontFamily: theme.fonts.regular, fontSize: 16, color: theme.colors.muted },
+  range: { fontFamily: theme.fonts.headingX, fontSize: 52, lineHeight: 60, color: theme.colors.ink },
+  heroScene: { backgroundColor: theme.colors.sandSoft, marginHorizontal: -20, alignItems: 'center', paddingVertical: 16 },
+  follow: { minHeight: 48, justifyContent: 'center' },
+  search: { minHeight: 56, flexDirection: 'row', borderRadius: theme.radius.input, overflow: 'hidden', borderWidth: 2, borderColor: theme.colors.ink, backgroundColor: theme.colors.surface },
+  searchPart: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   searchText: { flex: 1, fontFamily: theme.fonts.regular, fontSize: 16, color: theme.colors.muted },
-  talk: { borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border },
-  talkIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.accent },
-  rxCard: {
-    backgroundColor: theme.colors.surfaceAlt,
-    borderRadius: 20,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  rxIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rxTitle: { fontFamily: theme.fonts.heading, fontSize: 18, color: theme.colors.ink },
-  rxSub: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.colors.muted, marginTop: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  catCard: {
-    width: '48%',
-    minHeight: 92,
-    borderRadius: 20,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: 14,
-    justifyContent: 'space-between',
-    gap: 24,
-  },
-  catName: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.ink },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  seeAll: {
-    fontFamily: theme.fonts.semibold,
-    fontSize: 14,
-    color: theme.colors.primary,
-    textDecorationLine: 'underline',
-  },
-  tile: {
-    width: 108,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 16,
-    padding: 8,
-    gap: 6,
-  },
+  talk: { minWidth: 104, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.colors.ink },
+  talkPrimary: { backgroundColor: theme.colors.accent },
+  talkText: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.surface },
+  shelf: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: theme.colors.sand, marginHorizontal: -20, paddingTop: 8 },
+  bay: { flexGrow: 1, flexBasis: '30%', alignItems: 'center', minHeight: 104 },
+  packs: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' },
+  plank: { alignSelf: 'stretch', height: 10, backgroundColor: theme.colors.borderStrong, borderTopWidth: 2, borderColor: theme.colors.ink },
+  bayLabel: { fontFamily: theme.fonts.bold, fontSize: 15, color: theme.colors.ink, paddingVertical: 8 },
+  seeAll: { fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.primary },
+  tile: { width: 108, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 16, padding: 8, gap: 6 },
   tileImg: { height: 56, borderRadius: 10, backgroundColor: theme.colors.sand },
   tileName: { fontFamily: theme.fonts.semibold, fontSize: 13, color: theme.colors.ink },
   tilePrice: { fontFamily: theme.fonts.regular, fontSize: 13, color: theme.colors.muted },
-  footer: { padding: 20, paddingTop: 12 },
-  cartBar: {
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: theme.colors.ink,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-  },
 });

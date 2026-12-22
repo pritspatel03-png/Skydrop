@@ -1,30 +1,36 @@
+// S9-FE-02 · S9x-07: the person, what they have now, then the rows.
 import { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ClipboardList, FileText, ChevronRight, RotateCcw, type LucideIcon } from 'lucide-react-native';
-import { Screen, H1, Button, theme } from '@skydrop/ui-native';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronRight, ClipboardList, FileText, MapPin, RotateCcw, type LucideIcon } from 'lucide-react-native';
+import { Button, Screen, theme } from '@skydrop/ui-native';
 import { useAppStore } from '../../lib/store';
 import { logout } from '../../lib/auth';
+import { useT } from '../../lib/i18n';
+import { getActivity } from '../../lib/activity';
+import { ActivityRow } from '../../components/ActivityRow';
+import { Art } from '../../components/Art';
 
-function initials(name: string | null): string {
-  if (!name) return 'SD';
-  return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
-}
+const OVER = ['Delivered', 'Cancelled', 'Failed', 'Closed', 'Settled', 'Cannot deliver'];
 
 function Row({ Icon, label, onPress }: { Icon: LucideIcon; label: string; onPress: () => void }) {
   return (
-    <Pressable style={styles.row} onPress={onPress} hitSlop={6}>
+    <Pressable accessibilityRole="button" style={s.row} onPress={onPress}>
       <Icon size={20} color={theme.colors.ink} strokeWidth={2} />
-      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={s.rowLabel}>{label}</Text>
       <ChevronRight size={18} color={theme.colors.muted} strokeWidth={2} />
     </Pressable>
   );
 }
 
 export default function Profile() {
+  const t = useT();
   const router = useRouter();
-  const user = useAppStore((s) => s.user);
+  const user = useAppStore((x) => x.user);
   const [busy, setBusy] = useState(false);
+  const recent = useQuery({ queryKey: ['activity', 'now'], queryFn: () => getActivity(undefined, undefined, 10), enabled: !!user });
+  const now = recent.data?.items.filter((a) => !OVER.includes(a.status_label)).slice(0, 3) ?? [];
 
   const signOut = async () => {
     setBusy(true);
@@ -33,41 +39,36 @@ export default function Profile() {
   };
 
   return (
-    <Screen>
-      <H1>Profile</H1>
-
-      <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials(user?.name ?? null)}</Text>
+    <Screen padded={false}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+        <View style={s.head}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.name} accessibilityRole="header">{user?.name ?? t('profileCustomer')}</Text>
+            {user?.phone ? <Text style={s.phone}>{user.phone}</Text> : null}
+          </View>
+          <Art name="customer-portrait" size={110} />
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.name}>{user?.name ?? 'SkyDrop customer'}</Text>
-          {user?.phone ? <Text style={styles.phone}>{user.phone}</Text> : null}
+        <Text style={s.h2}>{t('profileNow')}</Text>
+        {recent.isError && <Text style={s.phone}>{(recent.error as Error).message}</Text>}
+        {!now.length && !recent.isLoading && <Text style={s.phone}>{t('profileNothing')}</Text>}
+        {now.map((a) => <ActivityRow key={a.kind + a.id} a={a} />)}
+        <View>
+          <Row Icon={ClipboardList} label={t('profileAll')} onPress={() => router.push('/activity')} />
+          <Row Icon={FileText} label={t('profilePrescriptions')} onPress={() => router.push('/(tabs)/prescriptions')} />
+          <Row Icon={RotateCcw} label={t('profileRefill')} onPress={() => router.push('/refill-reminders')} />
+          <Row Icon={MapPin} label={t('profileAddress')} onPress={() => router.push('/drop-point')} />
         </View>
-      </View>
-
-      <View style={styles.rows}>
-        <Row Icon={ClipboardList} label="My orders" onPress={() => router.push('/(tabs)/orders')} />
-        <View style={styles.divider} />
-        <Row Icon={FileText} label="Prescriptions" onPress={() => router.push('/(tabs)/prescriptions')} />
-        <View style={styles.divider} />
-        <Row Icon={RotateCcw} label="Refill reminders" onPress={() => router.push('/refill-reminders')} />
-      </View>
-
-      <View style={{ flex: 1 }} />
-      <Button label="Log out" variant="secondary" loading={busy} disabled={busy} onPress={signOut} />
+        <Button label={t('profileLogout')} variant="secondary" loading={busy} disabled={busy} onPress={signOut} />
+      </ScrollView>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16 },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: theme.fonts.bold, fontSize: 22, color: theme.colors.ink },
-  name: { fontFamily: theme.fonts.heading, fontSize: 20, color: theme.colors.ink },
-  phone: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.colors.muted, marginTop: 2 },
-  rows: { marginTop: 24, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 20, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 16, minHeight: 48 },
-  rowLabel: { flex: 1, fontFamily: theme.fonts.semibold, fontSize: 15, color: theme.colors.ink },
-  divider: { height: 1, backgroundColor: theme.colors.border, marginLeft: 50 },
+const s = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.hub.leafTint, borderRadius: theme.radius.card, padding: 20 },
+  name: { fontFamily: theme.fonts.headingX, fontSize: 34, lineHeight: 40, color: theme.colors.ink },
+  phone: { fontFamily: theme.fonts.regular, fontSize: 15, color: theme.colors.muted },
+  h2: { fontFamily: theme.fonts.heading, fontSize: 20, color: theme.colors.ink },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderColor: theme.colors.border },
+  rowLabel: { flex: 1, fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.ink },
 });
