@@ -1,4 +1,6 @@
 // S7-FE-02 · S7x-01: talk to order. Motion S7-M1 to S7-M4.
+import { CallButton } from '../components/SosParts';
+import { callNumber } from '../lib/sos';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -25,7 +27,7 @@ import {
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import { formatPaise } from '@skydrop/shared';
-import { BackButton, Body, Caption, H1, RollingNumber, Screen, haptics, theme, useMotion } from '@skydrop/ui-native';
+import { BackButton, Body, Button, Caption, H1, RollingNumber, Screen, haptics, theme, useMotion } from '@skydrop/ui-native';
 import { applyChanges, audioUrl, sendMessage, type AssistantReply } from '../lib/assistant';
 import { cartSubtotalPaise, useAppStore } from '../lib/store';
 import { useT } from '../lib/i18n';
@@ -35,7 +37,7 @@ const WARN_S = 25;
 
 type Message =
   | { id: number; from: 'me'; text: string; voice: boolean }
-  | { id: number; from: 'bot'; text: string; audio: string | null; refused: boolean };
+  | { id: number; from: 'bot'; text: string; audio: string | null; refused: boolean; emergency?: boolean };
 
 export default function Talk() {
   const router = useRouter();
@@ -85,7 +87,7 @@ export default function Talk() {
       session.current = reply.session_id;
       setMessages((m) => [
         ...m.map((x) => (x.id === mine ? { ...x, text: reply.transcript } : x)),
-        { id: ++counter.current, from: 'bot', text: reply.reply_text, audio: reply.reply_audio_url, refused: reply.refused },
+        { id: ++counter.current, from: 'bot', text: reply.reply_text, audio: reply.reply_audio_url, refused: reply.refused, emergency: reply.actions?.includes('emergency') },
       ]);
       say({ text: reply.reply_text, audio: reply.reply_audio_url });
       await applyChanges(reply.cart_changes);
@@ -178,7 +180,12 @@ export default function Talk() {
                 </Pressable>
                 <Body>{m.text}</Body>
               </Animated.View>
-              {m.refused && <PharmacistHandoff />}
+              {m.emergency ? (
+                <View style={{ gap: 8 }}>
+                  <CallButton number="112" onPress={() => callNumber('112', router)} />
+                  <Button label={t('talkSos')} variant="secondary" onPress={() => router.push('/(tabs)/sos')} />
+                </View>
+              ) : m.refused && <PharmacistHandoff />}
             </View>
           ),
         )}

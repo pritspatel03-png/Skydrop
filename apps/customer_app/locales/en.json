@@ -353,5 +353,6 @@
   "activityRental": "Rentals",
   "activitySos": "SOS",
   "activityEmpty": "Nothing here yet.",
-  "activityMore": "Show more"
+  "activityMore": "Show more",
+  "talkSos": "Open SOS"
 }

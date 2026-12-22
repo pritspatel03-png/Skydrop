@@ -21,6 +21,11 @@ export const assistantInput = z.object({
   ),
 });
 
+// S9-FE-03: the assistant never answers an emergency. A fixed rule, so no model can talk past it.
+const EMERGENCY = /\b(emergency|ambulance|heart attack|cardiac arrest|not breathing|can'?t breathe|unconscious|collapsed|fainted|severe(ly)? bleeding|bleeding (a lot|badly)|stroke|seizure|choking|overdose|sos)\b/i;
+export const isEmergency = (text: string) => EMERGENCY.test(text);
+export const EMERGENCY_REPLY = 'This sounds like an emergency. Call 112 now (911 in Canada). SkyDrop is not an ambulance.';
+
 interface Message { role: 'user' | 'assistant'; content: string; at: string; tools?: unknown }
 interface MlTurn {
   transcript: string; reply_text: string; reply_audio_b64: string | null; reply_audio_mime: string | null;
@@ -63,6 +68,9 @@ export async function assistantMessage(userId: string, input: z.infer<typeof ass
       cart: input.cart,
     }),
   }, 30000);
+  if (isEmergency(turn.transcript)) {
+    Object.assign(turn, { reply_text: EMERGENCY_REPLY, reply_audio_b64: null, cart_changes: [], actions: ['emergency'], needs_pharmacist: false, refused: true });
+  }
 
   let replyAudio: string | null = null;
   if (turn.reply_audio_b64) {
