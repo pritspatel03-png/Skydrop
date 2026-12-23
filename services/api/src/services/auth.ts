@@ -143,8 +143,7 @@ export async function verifyOtp(input: {
   }
 
   if (!ok) {
-    const attempts = req.attempts + 1;
-    await prisma.otpRequest.update({ where: { id: req.id }, data: { attempts } });
+    const { attempts } = await prisma.otpRequest.update({ where: { id: req.id }, data: { attempts: { increment: 1 } }, select: { attempts: true } });
     if (attempts >= MAX_ATTEMPTS) {
       throw new AppError(423, 'TOO_MANY_ATTEMPTS', 'Too many wrong attempts');
     }
@@ -213,12 +212,19 @@ export async function refresh(rawToken: string) {
   const user = await prisma.user.findUnique({ where: { id: row.userId } });
   if (!user) throw new AppError(401, 'REFRESH_INVALID', 'User not found');
 
+  // Claim the old token first. Only one of two parallel refreshes gets count 1; the other is a reuse.
+  const claimed = await prisma.refreshToken.updateMany({
+    where: { id: row.id, revokedAt: null, replacedById: null },
+    data: { revokedAt: new Date(), lastUsedAt: new Date() },
+  });
+  if (claimed.count === 0) {
+    await prisma.refreshToken.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await audit('refresh_reuse', row.userId, { family_id: row.familyId });
+    throw new AppError(401, 'REFRESH_REUSED', 'Refresh token reuse detected; please log in again');
+  }
   const next = await issueTokens(user, row.device, row.familyId);
   const replacement = await prisma.refreshToken.findUnique({ where: { tokenHash: sha256(next.refresh) } });
-  await prisma.refreshToken.update({
-    where: { id: row.id },
-    data: { revokedAt: new Date(), replacedById: replacement?.id, lastUsedAt: new Date() },
-  });
+  await prisma.refreshToken.update({ where: { id: row.id }, data: { replacedById: replacement?.id } });
   await audit('refresh', user.id, { family_id: row.familyId });
 
   return { access_token: next.access, refresh_token: next.refresh, expires_in: ACCESS_EXPIRES_IN };

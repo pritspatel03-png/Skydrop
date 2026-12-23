@@ -6,7 +6,10 @@
     "resolveJsonModule": true,
     "types": ["jest"],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      // react-native is hoisted next to the dashboard's React 18 types; use this app's React 19 types everywhere
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]

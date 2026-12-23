@@ -43,7 +43,7 @@ async function canSubscribe(user: WsUser, channel: string): Promise<boolean> {
 }
 
 export function attachWebSocket(server: Server): WebSocketServer {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
   const clients = new Set<Client>();
 
   server.on('upgrade', (req, socket, head) => {

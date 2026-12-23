@@ -138,3 +138,26 @@ describe('S1-BE-03 phone OTP auth', () => {
     expect(me.body.phone).toBe(P.happy);
   });
 });
+
+describe('security: atomic token and code handling', () => {
+  it('two parallel refreshes with one token: only one succeeds, the other is a reuse', async () => {
+    const phone = P.happy;
+    const r = await reqOtp(phone);
+    const v = await verify(r.body.request_id, phone, '123456');
+    const go = () => request(app).post('/api/v1/auth/refresh').send({ refresh_token: v.body.refresh_token });
+    const results = await Promise.all([go(), go(), go()]);
+    expect(results.filter((x) => x.status === 200)).toHaveLength(1);
+    for (const x of results.filter((y) => y.status !== 200)) {
+      expect(x.status).toBe(401);
+      expect(x.body.error.code).toBe('REFRESH_REUSED');
+    }
+  });
+
+  it('parallel wrong codes all count: attempts go up by exactly the number of guesses', async () => {
+    const phone = P.expired;
+    const r = await reqOtp(phone);
+    await Promise.all([1, 2, 3].map((n) => verify(r.body.request_id, phone, `00000${n}`)));
+    const row = await prisma.otpRequest.findUnique({ where: { id: r.body.request_id } });
+    expect(row?.attempts).toBe(3);
+  });
+});

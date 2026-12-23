@@ -6,6 +6,7 @@ X-Service-Token == ML_SERVICE_TOKEN, else 401 in the shared error format:
 """
 
 import base64
+import hmac
 import logging
 import os
 
@@ -44,7 +45,7 @@ async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
 
 def require_service_token(x_service_token: str | None = Header(default=None)) -> None:
     expected = os.environ.get("ML_SERVICE_TOKEN")
-    if not expected or x_service_token != expected:
+    if not expected or not x_service_token or not hmac.compare_digest(x_service_token.encode(), expected.encode()):
         raise AppError(401, "UNAUTHORIZED", "Missing or invalid X-Service-Token")
 
 
