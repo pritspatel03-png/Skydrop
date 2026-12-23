@@ -13,7 +13,7 @@ Verdict: **the gate has not passed, so `SOS_REQUESTS_ENABLED` stays `false`** (i
 | 6 | Hub ignores the alert: timers in order | Pass | s9sos BE-03 AC1 |
 | 7 | A loaded drone is never diverted | Pass | s9sos BE-02 AC3 |
 | 8 | No-fly drop points refused for SOS | Pass | s9sos BE-02 red zone |
-| 9 | Ten taps make one request | Partly | s9sos BE-01 AC3; merging two phones by a person only records a link |
+| 9 | Ten taps make one request | Partly | s9sos BE-01 AC3, s9fix (identical sends only when signed out); merging two phones only records a link |
 | 10 | A flagged account can still send | Pass | s9sos BE-01 AC4 |
 | 11 | No public screen or notification shows an arrival time | Pass (copy and API) | s9sos BE-01 AC5, customer s9 test; no push exists |
 | 12 | Corrected pin: rider gets it, drone not steered | Pass (API) | s9sos corrected pin; the app has no screen to correct a sent pin |
