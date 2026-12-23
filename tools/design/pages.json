@@ -3,5 +3,6 @@
   "RC-02": { "dir": "1-customer-app/RC-02-place/RC-02-place", "states": { "drop-points": ["1-drop-points"], "unavailable": ["2-unavailable"] } },
   "RC-03": { "dir": "1-customer-app/RC-03-shop/RC-03-shop", "states": { "search": ["1-search"], "product": ["2-product"], "no-result": ["3-no-result"] } },
   "RC-04": { "dir": "1-customer-app/RC-04-cart/RC-04-cart", "states": { "cart": ["1-cart"], "too-heavy": ["2-too-heavy"], "drones-paused": ["3-drones-paused"] } },
-  "RC-05": { "dir": "1-customer-app/RC-05-prescription/RC-05-prescription", "states": { "needed": ["1-needed"], "reading": ["2-reading"], "read": ["3-read"], "approved": ["4-approved"], "need-info": ["5-need-info"] } }
+  "RC-05": { "dir": "1-customer-app/RC-05-prescription/RC-05-prescription", "states": { "needed": ["1-needed"], "reading": ["2-reading"], "read": ["3-read"], "approved": ["4-approved"], "need-info": ["5-need-info"] } },
+  "RC-06": { "dir": "1-customer-app/RC-06-checkout/RC-06-checkout", "states": { "choose": ["1-choose"], "confirming": ["2-confirming"], "declined": ["3-declined"] } }
 }

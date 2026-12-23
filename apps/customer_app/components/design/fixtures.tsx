@@ -4,6 +4,8 @@ import { theme } from '@skydrop/ui-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Scene } from '@skydrop/ui-native/src/art';
 import { RxView } from './RC05';
+import { CheckoutChoose, CheckoutConfirming, CheckoutDeclined, OptionRow } from './RC06';
+import { scenes as rc06 } from './scenes-rc06';
 import { scenes as rc05 } from './scenes-rc05';
 import { Code, Phone, Welcome } from './RC01';
 import { DropPoints, Unavailable } from './RC02';
@@ -46,8 +48,28 @@ const rxLines = [
   ['Telmisartan 40 mg', '30 tablets'],
   ['Paracetamol 650 mg', '15 tablets'],
   ['Pantoprazole 40 mg', '14 tablets'],
-  ['We can\u2019t read this', 'Kavya will look at line 4'],
+  ['We can’t read this', 'Kavya will look at line 4'],
 ];
+
+const payMethods = [
+  {
+    key: 'card',
+    name: 'Card',
+    sub: 'Test: 4242 4242 4242 4242',
+    art: <Scene xml={rc06.card} width={76} height={51.5} />,
+    on: true,
+    onPress: none,
+  },
+  {
+    key: 'demo',
+    name: 'Demo payment',
+    sub: 'Paid at once, works offline',
+    art: <Scene xml={rc06.demoReceipt} width={44} height={61} />,
+    on: false,
+    onPress: none,
+  },
+];
+const stripeNote = 'Stripe test mode. No real money moves.';
 
 const screens: Record<string, Record<string, () => ReactElement>> = {
   'RC-01': {
@@ -282,7 +304,7 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
           </View>
         }
         body={
-          'Nothing is packed before Kavya says yes. We don\u2019t give medical advice. Ask Kavya about doses.'
+          'Nothing is packed before Kavya says yes. We don’t give medical advice. Ask Kavya about doses.'
         }
         secondary={[{ label: 'Ask Kavya', icon: 'chat', onPress: none }]}
         note="You can close the app. We send a message when it is checked."
@@ -342,7 +364,7 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
         }
         quote={{
           avatar: drawn(rc05.pharmacist, 56, 56),
-          text: '\u201cI can read the medicines, but not the date or who signed. Please send the whole page.\u201d',
+          text: '“I can read the medicines, but not the date or who signed. Please send the whole page.”',
           by: 'Kavya J., pharmacist',
         }}
         primary={{ label: 'Take the photo again', icon: 'camera', onPress: none }}
@@ -351,6 +373,72 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
           { label: 'Ask Kavya', onPress: none },
         ]}
         note="Your other items stay in the cart."
+      />
+    ),
+  },
+  'RC-06': {
+    choose: () => (
+      <CheckoutChoose
+        title="Checkout"
+        banner={stripeNote}
+        onBack={none}
+        total="₹219"
+        rows={[
+          ['Paracetamol 650 mg, 2 strips', '₹64'],
+          ['ORS, 5 sachets', '₹105'],
+          ['Vitamin C, 1 tube', '₹25'],
+        ]}
+        delivery={['Delivery, drone or bike', '₹25']}
+        place={{
+          art: <Scene xml={rc06.locker} width={54} height={60} />,
+          name: 'Iskcon Cross Road locker',
+          mode: <Text style={sample.drone}>By drone</Text>,
+          time: '18:13–18:22',
+        }}
+        onChange={none}
+        methods={payMethods}
+        options={
+          <View style={sample.option}>
+            <OptionRow icon="note" label="Add a note for the hub" onPress={none} />
+          </View>
+        }
+        cta={{ label: 'Pay ₹219', onPress: none }}
+        footnote={'If we can’t send it, you get all ₹219 back.'}
+      />
+    ),
+    confirming: () => (
+      <CheckoutConfirming
+        title="Payment"
+        amount="₹219"
+        banner={stripeNote}
+        onBack={none}
+        heading="Waiting for the last yes"
+        sub="Your card was accepted. We wait for Stripe to confirm it, for 30 seconds at most."
+        steps={[
+          { label: 'Order SD-2412 saved', value: '17:56', done: true },
+          { label: 'Card accepted', value: '17:56', done: true },
+          { label: 'Payment confirmed', value: 'Waiting', done: false },
+        ]}
+        help={{
+          title: 'If it isn’t confirmed',
+          body: 'Nothing is packed. If your bank took ₹219, you get ₹219 back.',
+        }}
+        footnote="You can leave this page. The order stays saved."
+      />
+    ),
+    declined: () => (
+      <CheckoutDeclined
+        title="Payment"
+        amount="₹219"
+        banner={stripeNote}
+        onBack={none}
+        heading="Your bank said no"
+        sub="No money was taken, so there is nothing to refund. The hub has not seen this order yet."
+        saved={{ title: 'Saved until 18:11', body: 'SD-2412 is cancelled after that, at no cost.' }}
+        primary={{ label: 'Try the card again, ₹219', onPress: none }}
+        secondary={{ label: 'Use another card', onPress: none }}
+        link={{ label: 'Use demo payment', onPress: none }}
+        footnote="Same result again? Your bank can tell you why."
       />
     ),
   },
@@ -451,6 +539,8 @@ const sample = StyleSheet.create({
   },
   page: { width: 390, height: 416, overflow: 'hidden', backgroundColor: c.sandSoft },
   fill: { position: 'absolute', top: 0, left: 0 },
+  drone: { ...ink, color: theme.modes.drone, fontSize: 16, lineHeight: 24, marginTop: 2 },
+  option: { borderBottomWidth: 1, borderBottomColor: '#E6DFD3' },
   table: { backgroundColor: '#E9DCC4' }, // table colour behind the drawn page in the design
   line: { position: 'absolute', left: 206, width: 176 },
   lineName: { ...ink, fontFamily: f.bold, fontSize: 17, lineHeight: 23 },

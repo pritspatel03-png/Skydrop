@@ -84,6 +84,10 @@ const pages = {
     '1-customer-app/RC-05-prescription/RC-05-prescription',
     ['rowTelmi', 'rowPanto', 'rowPara', 'needPhoto', 'readingPage', 'readingLine', 'readPage', 'readLines', 'counter', 'missingPage', 'pharmacist'],
   ],
+  rc06: [
+    '1-customer-app/RC-06-checkout/RC-06-checkout',
+    ['receipt', 'divider', 'parcel', 'locker', 'card', 'demoReceipt', 'confirming', 'declined'],
+  ],
 };
 for (const [id, [path, names]] of Object.entries(pages)) {
   // 24 px icons come from the shared icon set instead.

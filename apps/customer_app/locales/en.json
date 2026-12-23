@@ -467,5 +467,21 @@
   "rxAddTotal": "Add to cart, {total}",
   "rxNeedsOne": "Needs a prescription",
   "rxNoNeed": "No prescription needed",
-  "rxSent": "File sent, {mb} MB"
+  "rxSent": "File sent, {mb} MB",
+  "toPay": "To pay",
+  "testStripe": "Stripe test mode. No real money moves.",
+  "pay": "Pay",
+  "payTotal": "Pay {total}",
+  "payTitle": "Payment",
+  "payWaitTitle": "Waiting for the last yes",
+  "payWaitSub": "Your card was accepted. We wait for Stripe to confirm it, for 30 seconds at most.",
+  "stepOrder": "Order saved",
+  "stepCard": "Card accepted",
+  "stepPaid": "Payment confirmed",
+  "stepWaiting": "Waiting",
+  "payNotDone": "Payment not finished",
+  "demoShort": "Demo payment",
+  "demoShortSub": "Paid at once, for trying the flow",
+  "cardTest": "Test: 4242 4242 4242 4242",
+  "retryCardTotal": "Try the card again, {total}"
 }
