@@ -695,7 +695,9 @@ function DesignFrame({ children }: { children: ReactNode }) {
 export function render(id: string, state?: string) {
   const states = screens[id] ?? {};
   const screen = states[state ?? ''] ?? Object.values(states)[0];
-  return screen ? <DesignFrame>{screen()}</DesignFrame> : null;
+  if (!screen) return null;
+  // RC-01 sizes its drawing from the real insets, so it must not get the zeroed one.
+  return id === 'RC-01' ? <>{screen()}</> : <DesignFrame>{screen()}</DesignFrame>;
 }
 
 const c = theme.colors;
