@@ -32,7 +32,7 @@ function Page({ children, art }: { children: ReactNode; art?: (height: number) =
   );
 }
 
-function Cta({
+export function Cta({
   label,
   onPress,
   disabled,
@@ -54,20 +54,27 @@ function Cta({
   );
 }
 
+export function Back({ onPress }: { onPress: () => void }) {
+  const t = useT();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('back')}
+      onPress={onPress}
+      style={s.back}
+    >
+      <Icon name="back" />
+    </Pressable>
+  );
+}
+
 function Top({ scene, label, onBack }: { scene: string; label: string; onBack: () => void }) {
   const t = useT();
   const { width } = useWindowDimensions();
   return (
     <View>
       <Scene xml={scene} width={width} height={250} fit="slice" label={label} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('back')}
-        onPress={onBack}
-        style={s.back}
-      >
-        <Icon name="back" />
-      </Pressable>
+      <Back onPress={onBack} />
     </View>
   );
 }

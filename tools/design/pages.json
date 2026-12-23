@@ -1,0 +1,4 @@
+{
+  "RC-01": { "dir": "1-customer-app/RC-01-welcome/RC-01-welcome", "states": { "welcome": ["1-welcome"], "phone": ["2-phone", 594], "code": ["3-code", 594] } },
+  "RC-02": { "dir": "1-customer-app/RC-02-place/RC-02-place", "states": { "drop-points": ["1-drop-points"], "unavailable": ["2-unavailable"] } }
+}

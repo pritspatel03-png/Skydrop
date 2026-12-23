@@ -24,24 +24,63 @@ writeFileSync(
   `${header}export const drawings = {\n${map('drawings')}\n} as const;\n\nexport const icons = {\n${map('icons')}\n} as const;\n`,
 );
 
+// The outermost <svg> elements of a page, nested ones included.
+function topSvgs(html) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  for (const m of html.matchAll(/<svg\b|<\/svg>/g)) {
+    if (m[0] === '</svg>') {
+      if (--depth === 0) out.push(html.slice(start, m.index + 6));
+    } else if (depth++ === 0) start = m.index;
+  }
+  return out;
+}
+
+const attr = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
+const interFaces = { 400: 'Inter_400Regular', 500: 'Inter_500Medium', 600: 'Inter_600SemiBold', 700: 'Inter_700Bold' };
+
+// react-native-svg has no paint-order, limited nested <svg> and knows fonts only by face name.
+function forNative(svg) {
+  const [open] = /^<svg[^>]*>/.exec(svg);
+  let body = svg.slice(open.length, -6);
+  for (let nested = topSvgs(body)[0]; nested; nested = topSvgs(body)[0]) {
+    const [tag] = /^<svg[^>]*>/.exec(nested);
+    const [vx, vy, vw, vh] = attr(tag, 'viewBox').split(/\s+/).map(Number);
+    const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((n) => Number(attr(tag, n) ?? 0));
+    const k = Math.min(w / vw, h / vh);
+    const tx = +(x + (w - vw * k) / 2 - vx * k).toFixed(3);
+    const ty = +(y + (h - vh * k) / 2 - vy * k).toFixed(3);
+    body = body.replace(nested, `<g transform="translate(${tx} ${ty}) scale(${+k.toFixed(5)})">${nested.slice(tag.length, -6)}</g>`);
+  }
+  body = body.replace(/<text\b([^>]*)>([^<]*)<\/text>/g, (whole, attrs, text) => {
+    const face = interFaces[attr(attrs, 'font-weight') ?? 400] ?? interFaces[700];
+    const clean = attrs.replace(/\sfont-weight="[^"]*"/, '').replace('font-family="Inter"', `font-family="${face}"`);
+    if (!clean.includes('paint-order="stroke"')) return `<text${clean}>${text}</text>`;
+    const stroke = attr(clean, 'stroke');
+    const halo = clean.replace(/\spaint-order="stroke"/, '').replace(/\sfill="[^"]*"/, ` fill="${stroke}"`);
+    const ink = clean.replace(/\s(paint-order|stroke|stroke-width|stroke-linejoin)="[^"]*"/g, '');
+    return `<text${halo}>${text}</text><text${ink}>${text}</text>`;
+  });
+  const clean = open.replace(/\s(class|style)="[^"]*"/g, '');
+  const xmlns = clean.includes('xmlns=') ? clean : clean.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  return `${xmlns}${body}</svg>`;
+}
+
 // Page scenes: the large inline SVGs of a page's HTML, named in the order they appear.
 const pages = {
   rc01: ['1-customer-app/RC-01-welcome/RC-01-welcome', ['welcome', 'logo', 'phoneTop', 'codeTop']],
+  rc02: [
+    '1-customer-app/RC-02-place/RC-02-place',
+    ['dropMap', 'rowLocker', 'rowSociety', 'rowDesk', 'unavailableMap', 'unavailableLocker', 'unavailableSociety', 'addressMap', 'addressLocker', 'pinMap'],
+  ],
 };
 for (const [id, [path, names]] of Object.entries(pages)) {
-  const found = read(`design-assets/pages/${path}.html`)
-    .match(/<svg[\s\S]*?<\/svg>/g)
-    // 24 px icons come from the shared icon set instead.
-    .filter((svg) => !/^<svg[^>]*viewBox="0 0 24 24"/.test(svg));
+  // 24 px icons come from the shared icon set instead.
+  const found = topSvgs(read(`design-assets/pages/${path}.html`)).filter((svg) => !/^<svg[^>]*viewBox="0 0 24 24"/.test(svg));
   if (found.length !== names.length) throw new Error(`${id}: ${found.length} scenes, ${names.length} names`);
-  const body = found.map((svg, i) => {
-    const tag = /^<svg[^>]*>/.exec(svg)[0];
-    const clean = tag.replace(/\s(class|style)="[^"]*"/g, '');
-    const xmlns = clean.includes('xmlns=') ? clean : clean.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
-    return entry(names[i], svg.replace(tag, xmlns));
-  });
   writeFileSync(
     new URL(`apps/customer_app/components/design/scenes-${id}.ts`, root),
-    `${header}export const scenes = {\n${body.join('\n')}\n} as const;\n`,
+    `${header}export const scenes = {\n${found.map((svg, i) => entry(names[i], forNative(svg))).join('\n')}\n} as const;\n`,
   );
 }
