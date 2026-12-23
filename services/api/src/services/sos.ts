@@ -8,6 +8,7 @@ import { config } from '../lib/config.js';
 import { AppError } from '../lib/errors.js';
 import { redis } from '../lib/redis.js';
 import { publish } from '../lib/events.js';
+import { serial } from '../lib/serial.js';
 import { newId } from '../lib/ids.js';
 import { logger } from '../lib/logger.js';
 import { maskPhone } from '../lib/mask.js';
@@ -92,14 +93,16 @@ export async function sosConfig() {
 
 // ---- access token for signed-out people --------------------------------------
 const mac = (s: string) => createHmac('sha256', config.JWT_SECRET).update('sos:' + s).digest('hex');
-export function accessToken(id: string, now = Date.now()) {
+/** `readOnly` is for a caller who only matched an earlier send: they may follow it, not change it. */
+export function accessToken(id: string, readOnly = false, now = Date.now()) {
   const exp = now + 24 * 3600_000;
-  return `${exp}.${mac(`${id}:${exp}`)}`;
+  return `${exp}.${mac(`${id}:${exp}${readOnly ? ':ro' : ''}`)}`;
 }
-export function validToken(id: string, token: string | undefined, now = Date.now()) {
+export function validToken(id: string, token: string | undefined, write = false, now = Date.now()) {
   const [exp, sig] = (token ?? '').split('.');
   if (!exp || !sig || Number(exp) < now || !/^[a-f0-9]{64}$/.test(sig)) return false;
-  return timingSafeEqual(Buffer.from(sig), Buffer.from(mac(`${id}:${exp}`)));
+  const is = (suffix: string) => timingSafeEqual(Buffer.from(sig), Buffer.from(mac(`${id}:${exp}${suffix}`)));
+  return is('') || (!write && is(':ro'));
 }
 
 // ---- events, push channels, timers --------------------------------------------
@@ -145,7 +148,8 @@ export interface CreateInput {
 }
 
 // A limit that queues instead of refusing: a flood slows down, a real request still gets in.
-const LANES = 20;
+// Below the connection pool: a waiting create must not starve the one that is dispatching.
+const LANES = 4;
 let busy = 0;
 const waiting: (() => void)[] = [];
 async function queued<T>(fn: () => Promise<T>): Promise<T> {
@@ -162,7 +166,7 @@ async function nextId(db: Db) {
 
 export async function createRequest(
   input: CreateInput, idemKey: string, userId: string | null, now = new Date(),
-): Promise<{ request: SosRequest; created: boolean }> {
+): Promise<{ request: SosRequest; created: boolean; readOnly?: boolean }> {
   if (!config.SOS_REQUESTS_ENABLED) throw new AppError(403, 'SOS_OFF', 'SOS requests are off. Call the emergency number.');
   const it = item(input.item_id);
   if (!it?.public) throw new AppError(422, 'ITEM_NOT_FOR_PUBLIC', 'This item is not available to the public');
@@ -170,22 +174,29 @@ export async function createRequest(
   const phone = user?.phone ?? input.phone;
   if (!phone) throw new AppError(422, 'PHONE_REQUIRED', 'Enter a phone number so the hub can ring you');
   const cfg = await settings();
-  const scope = userId ?? phone;
-  const key = `${scope}:${idemKey}`;
+  const key = `${mac(userId ?? phone).slice(0, 32)}:${idemKey}`; // no phone number in the stored key
 
   const result = await queued(() => prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${phone}))`;
     const same = await tx.sosRequest.findUnique({ where: { idemKey: key } });
-    if (same) return { request: same, created: false };
+    if (same) return { request: same, created: false, readOnly: false };
     const mine = await tx.sosRequest.findMany({
       where: { phone, sentAt: { gt: new Date(now.getTime() - 3600_000) } }, orderBy: { sentAt: 'desc' },
     });
-    const open = mine.find((r) => OPEN.includes(r.status) && r.lat != null
+    // A phone number is not proof of who is asking. Signed in: your own request. Signed out: only an
+    // identical send (same item, pin and landmark), and that caller may look but not change it.
+    const open = mine.find((r) => OPEN.includes(r.status) && r.itemId === it.id && r.lat != null
       && now.getTime() - r.sentAt.getTime() <= cfg.merge_min * 60_000
-      && metres({ lat: r.lat, lng: r.lng! }, input.place) <= cfg.merge_m);
+      && (userId
+        ? r.userId === userId && metres({ lat: r.lat, lng: r.lng! }, input.place) <= cfg.merge_m
+        : r.userId === null && r.lat === input.place.lat && r.lng === input.place.lng
+          && (r.landmark ?? '') === (input.landmark ?? '')));
     if (open) {
       await log(tx, open.id, 'repeat_tap', 'requester', undefined, now);
-      return { request: open, created: false };
+      const request = input.call_choice === 'cannot_call' && !open.ringBack
+        ? await tx.sosRequest.update({ where: { id: open.id }, data: { ringBack: true, callChoice: 'cannot_call' } })
+        : open;
+      return { request, created: false, readOnly: !userId };
     }
     const request = await tx.sosRequest.create({ data: {
       id: await nextId(tx), itemId: it.id, lat: input.place.lat, lng: input.place.lng,
@@ -196,20 +207,26 @@ export async function createRequest(
       flagged: mine.length >= cfg.flag_per_hour, sentAt: now, progressAt: now,
     } });
     await log(tx, request.id, 'received', 'requester', { call_choice: input.call_choice }, now);
-    return { request, created: true };
-  }));
+    return { request, created: true, readOnly: false };
+  }, { maxWait: 30_000, timeout: 15_000 }));
 
-  if (!result.created) return result;
+  if (!result.created) {
+    // A retry after a failed dispatch must still send help.
+    const r = result.request;
+    return r.status === 'received' && !r.hubId ? { ...result, request: await start(r.id, now) } : result;
+  }
   recent = [...recent.filter((t) => t > now.getTime() - 60_000), now.getTime()];
   if (recent.length === 30) await publish('ops', { type: 'alert', level: 'warning', code: 'SOS_VOLUME', message: 'Unusual number of SOS requests' });
   return { request: await start(result.request.id, now), created: true };
 }
 
 /** Dispatch, start the timers and ring the hub. */
-async function start(id: string, now: Date) {
+const start = (id: string, now: Date) => serial('dispatch', async () => {
   await dispatch(id, now);
   const r = await find(id);
-  if (SOS_MOVES[r.status].length) {
+  if (await prisma.sosTimer.count({ where: { requestId: id } })) return r;
+  if (r.status === 'cannot_deliver') await alertHub(r, now); // someone should still ring them
+  else if (SOS_MOVES[r.status].length) {
     const cfg = await settings();
     await prisma.sosTimer.createMany({ data: ([
       ['alert', cfg.alert_every_s], ['escalate', cfg.escalate_s], ['tell_user', cfg.tell_s], ['stall', cfg.stall_s],
@@ -218,7 +235,7 @@ async function start(id: string, now: Date) {
   }
   await notify(r);
   return r;
-}
+});
 
 async function alertHub(r: SosRequest, now: Date) {
   await log(prisma, r.id, 'alert', 'system', { hub: r.hubId }, now);
@@ -344,7 +361,7 @@ export async function dispatch(id: string, now = new Date()) {
     }
     await tx.sosRequest.update({ where: { id }, data: { hubId: hubs[0]?.id, reason: failure } });
     await move(tx, { ...(await find(id, tx)) }, 'cannot_deliver', 'system', {}, now);
-  });
+  }, { maxWait: 30_000, timeout: 15_000 });
 }
 
 // ---- release ----------------------------------------------------------------------
@@ -369,12 +386,12 @@ async function releaseAll(requestId: string) {
 }
 
 // ---- requester actions ---------------------------------------------------------------
-export async function cancelRequest(id: string, actor = 'requester') {
+export const cancelRequest = (id: string, actor = 'requester') => serial(id, async () => {
   const r = await find(id);
   await move(prisma, r, 'cancelled', actor);
   await releaseAll(id);
   await notify({ ...r, status: 'cancelled' });
-}
+});
 
 export async function patchPlace(id: string, place: CreateInput['place'], landmark: string | undefined, now = new Date()) {
   const r = await find(id);
@@ -408,7 +425,7 @@ const nameOf = async (userId: string) =>
 
 export async function acknowledge(id: string, staff: Staff, now = new Date()) {
   const r = await forHub(id, staff);
-  if (!OPEN.includes(r.status)) throw new AppError(409, 'ILLEGAL_STATE', 'This request is finished');
+  if (!OPEN.includes(r.status) && r.status !== 'cannot_deliver') throw new AppError(409, 'ILLEGAL_STATE', 'This request is finished');
   const name = await nameOf(staff.id);
   // Atomic: the first person becomes the owner, or the person it was offered to.
   const won = await prisma.sosRequest.updateMany({
@@ -497,9 +514,10 @@ async function launchRider(v: SosVehicle, from: LatLng, now: Date) {
   } });
 }
 
-export async function packed(id: string, staff: Staff, kitId: string | undefined, now = new Date()) {
+export const packed = (id: string, staff: Staff, kitId: string | undefined, now = new Date()) => serial(id, async () => {
   let r = await forHub(id, staff);
-  if (!['received', 'owned', 'moving'].includes(r.status)) throw new AppError(409, 'ILLEGAL_STATE', 'Nothing to pack now', { status: r.status });
+  // 'arrived' too: the second kit still has to leave after the first one lands.
+  if (!['received', 'owned', 'moving', 'arrived'].includes(r.status)) throw new AppError(409, 'ILLEGAL_STATE', 'Nothing to pack now', { status: r.status });
   const vehicles = await prisma.sosVehicle.findMany({ where: { requestId: id } });
   const hospital = r.kind === 'hospital';
   const carrier = hospital
@@ -525,7 +543,7 @@ export async function packed(id: string, staff: Staff, kitId: string | undefined
     await move(prisma, r, 'moving', staff.id, {}, now);
   }
   await notify(await find(id));
-}
+});
 
 export async function inHand(id: string, staff: Staff, now = new Date()) {
   let r = await forHub(id, staff);
@@ -550,13 +568,12 @@ export async function close(id: string, staff: Staff) {
   await notify({ ...r, status: 'closed' });
 }
 
-export async function cannotDeliver(id: string, staff: Staff, reason: string) {
+export const cannotDeliver = (id: string, staff: Staff, reason: string) => serial(id, async () => {
   const r = await forHub(id, staff);
-  await prisma.sosRequest.update({ where: { id }, data: { reason } });
-  await move(prisma, r, 'cannot_deliver', staff.id);
+  await move(prisma, r, 'cannot_deliver', staff.id, { reason });
   await releaseAll(id);
   await notify({ ...r, status: 'cannot_deliver' });
-}
+});
 
 /** Staff may ring the person. The full number is shown only on request, and logged. */
 export async function callNumber(id: string, staff: Staff) {
@@ -574,7 +591,7 @@ export async function linkRequests(id: string, otherId: string, staff: Staff) {
 }
 
 /** Supervisor: add a rider, taking the reserve if needed. */
-export async function sendRider(id: string, userId: string, now = new Date()) {
+export const sendRider = (id: string, userId: string, now = new Date()) => serial(id, async () => {
   const r = await find(id);
   if (!OPEN.includes(r.status) || !r.hubId) throw new AppError(409, 'ILLEGAL_STATE', 'This request cannot take a rider');
   const hospital = r.kind === 'hospital';
@@ -582,6 +599,7 @@ export async function sendRider(id: string, userId: string, now = new Date()) {
     const rider = await idleRider(tx, r.hubId!, false);
     if (!rider) throw new AppError(409, 'NO_RIDER', 'No rider is free at this hub');
     const have = await tx.sosVehicle.findMany({ where: { requestId: id, status: { in: ['assigned', 'moving', 'arrived'] } } });
+    if (have.some((v) => v.kind === 'rider')) throw new AppError(409, 'RIDER_ALREADY', 'A rider is already on this request');
     let kitId: string | null = null;
     if (!hospital) {
       const kit = await tx.sosKit.findFirst({ where: { hubId: r.hubId!, itemId: r.itemId, status: 'ready' } });
@@ -596,7 +614,7 @@ export async function sendRider(id: string, userId: string, now = new Date()) {
     await log(tx, id, 'rider_added', userId, { rider: rider.id }, now);
   });
   await notify(r, 'sos_alert');
-}
+});
 
 // ---- simulator feedback ------------------------------------------------------------------
 export interface DroneTick {
@@ -647,6 +665,9 @@ export async function sosTelemetry(msg: DroneTick, now = new Date()): Promise<bo
 /** Riders move, due timers fire, quiet positions are flagged. Safe to call as often as you like. */
 export async function sosTick(now = new Date()) {
   const cfg = await settings();
+  const stranded = await prisma.sosRequest.findMany({
+    where: { status: 'received', hubId: null, sentAt: { lt: new Date(now.getTime() - 20_000) } }, select: { id: true } });
+  for (const r of stranded) await start(r.id, now);
   const moving = await prisma.sosVehicle.findMany({ where: { status: 'moving' } });
   for (const v of moving) {
     if (v.kind === 'rider') {
@@ -707,6 +728,8 @@ export async function sosRetention(now = new Date()) {
   await prisma.sosRequest.updateMany({ where: { id: { in: ids } }, data: {
     phone: null, lat: null, lng: null, placeLabel: null, landmark: null, firstName: null, userId: null,
     receiverName: null, reference: null, accuracyM: null } });
+  for (const id of ids) await prisma.sosRequest.update({ where: { id }, data: { idemKey: `gone:${id}` } });
+  await prisma.sosHandover.updateMany({ where: { requestId: { in: ids } }, data: { name: 'removed' } });
   await prisma.sosVehicle.updateMany({ where: { requestId: { in: ids } }, data: {
     destLat: 0, destLng: 0, lat: null, lng: null, startLat: null, startLng: null, route: [] } });
   await prisma.sosEvent.deleteMany({ where: { at: { lt: new Date(now.getTime() - 365 * 86400_000) } } });
@@ -794,17 +817,24 @@ export async function getRequest(id: string) {
 }
 
 export async function hubRequests(staff: Staff) {
-  const where: Prisma.SosRequestWhereInput = { status: { in: OPEN } };
-  if (staff.role === 'hub_staff') where.hubId = staff.hubId;
+  // "Can't bring" stays for an hour: the person may still need a call back.
+  const where: Prisma.SosRequestWhereInput = { OR: [
+    { status: { in: OPEN } }, { status: 'cannot_deliver', sentAt: { gt: new Date(Date.now() - 3600_000) } }] };
+  if (staff.role === 'hub_staff') {
+    const escalated = staff.hubId ? await prisma.sosEvent.findMany({
+      where: { what: 'escalated', detail: { path: ['next_hub'], equals: staff.hubId } }, select: { requestId: true } }) : [];
+    where.AND = { OR: [{ hubId: staff.hubId }, { id: { in: escalated.map((e) => e.requestId) } }] };
+  }
   const rows = await prisma.sosRequest.findMany({ where, orderBy: { sentAt: 'asc' } });
   return { items: await Promise.all(rows.map((r) => view(r, 'hub'))) };
 }
 
 export async function opsRequests(status: 'open' | 'all') {
-  const rows = await prisma.sosRequest.findMany({
-    where: status === 'open' ? { status: { in: [...OPEN, 'cannot_deliver'] }, sentAt: { gt: new Date(Date.now() - 86400_000) } } : {},
-    orderBy: { progressAt: 'asc' }, take: 100, // longest without progress first
-  });
+  const open = { status: { in: [...OPEN, 'cannot_deliver'] }, sentAt: { gt: new Date(Date.now() - 86400_000) } };
+  const rows = await prisma.sosRequest.findMany({ where: open, orderBy: { progressAt: 'asc' }, take: 100 }); // longest without progress first
+  // History is added after, newest first, so it can never push a live request off the list.
+  if (status === 'all') rows.push(...await prisma.sosRequest.findMany({
+    where: { id: { notIn: rows.map((r) => r.id) } }, orderBy: { progressAt: 'desc' }, take: 100 }));
   return { items: await Promise.all(rows.map((r) => view(r, 'ops'))) };
 }
 
@@ -874,6 +904,7 @@ export async function createOrgRequest(userId: string, input: OrgCreateInput, id
     throw new AppError(422, 'BAD_SITES', 'Send from one of your sites to a verified site');
   }
   const key = `${userId}:${idemKey}`;
+  return serial(key, async () => {
   const same = await prisma.sosRequest.findUnique({ where: { idemKey: key } });
   if (same) return { request: same, created: false };
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
@@ -885,6 +916,7 @@ export async function createOrgRequest(userId: string, input: OrgCreateInput, id
   } });
   await log(prisma, id, 'received', userId, undefined, now);
   return { request: await start(id, now), created: true };
+  });
 }
 
 /** A member sees only requests their organisation sends or receives. */
@@ -899,6 +931,11 @@ export async function orgRequest(userId: string, id: string) {
 export async function handover(userId: string, id: string, input: { end: 'from' | 'to'; name: string; temperature_c?: number }, staff?: Staff) {
   const r = staff ? await forHub(id, staff) : await orgRequest(userId, id);
   if (r.kind !== 'hospital' || ['cancelled', 'cannot_deliver', 'closed'].includes(r.status)) throw new AppError(409, 'ILLEGAL_STATE', 'No handover for this request');
+  if (!staff) {
+    const site = await prisma.orgSite.findUniqueOrThrow({ where: { id: (input.end === 'from' ? r.fromSiteId : r.toSiteId)! } });
+    const m = await verifiedMember(userId);
+    if (site.orgId !== m.org.id) throw new AppError(403, 'WRONG_END', 'The other hospital records that handover');
+  }
   if (r.coldBox && input.temperature_c === undefined) throw new AppError(422, 'TEMPERATURE_REQUIRED', 'Enter the cold box temperature');
   await prisma.sosHandover.upsert({
     where: { requestId_end: { requestId: id, end: input.end } }, update: {},

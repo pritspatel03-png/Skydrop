@@ -1,13 +1,13 @@
 // Sprint 9 endpoints: SOS, hospitals, Rent and the activity list. Auth and role are set per route.
 import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import multer from 'multer';
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { requireHubStaff, requireRoles } from '../../middleware/rbac.js';
 import { verifyAccess } from '../../lib/jwt.js';
 import { AppError } from '../../lib/errors.js';
 import { rateLimit } from '../../lib/ratelimit.js';
-import { validatePhone } from '../../lib/phone.js';
 import * as sos from '../../services/sos.js';
 import * as rent from '../../services/rent.js';
 import { activity } from '../../services/activity.js';
@@ -49,6 +49,14 @@ const idem = (req: Request) => {
   return key;
 };
 
+/** Whatever way it was typed: an SOS is not refused over a missing country code. */
+function sosPhone(raw: string) {
+  const typed = raw.replace(/[\s().-]/g, '');
+  const found = [parsePhoneNumberFromString(typed, 'IN'), parsePhoneNumberFromString(typed, 'CA')].find((p) => p?.isValid());
+  if (!found || !['91', '1'].includes(found.countryCallingCode)) throw new AppError(422, 'INVALID_PHONE', 'Check the phone number');
+  return found.number;
+}
+
 // ---- SOS, public -----------------------------------------------------------------
 s9Router.get('/sos/config', handle(() => sos.sosConfig()));
 s9Router.post('/sos/requests', optionalAuth, handle(async (req, res) => {
@@ -56,27 +64,29 @@ s9Router.post('/sos/requests', optionalAuth, handle(async (req, res) => {
     item_id: short(40), call_choice: z.enum(['called', 'someone_calling', 'cannot_call']).optional(),
     place, landmark: short(120).optional(), phone: short(20).optional(),
   }).parse(req.body);
-  if (body.phone) body.phone = validatePhone(body.phone).e164;
-  const { request, created } = await sos.createRequest(body as sos.CreateInput, idem(req), req.user?.id ?? null);
+  // An expired sign-in with no phone: say so, so the app refreshes and sends again.
+  if (!req.user && !body.phone && req.header('authorization')) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in again');
+  if (body.phone) body.phone = sosPhone(body.phone);
+  const { request, created, readOnly } = await sos.createRequest(body as sos.CreateInput, idem(req), req.user?.id ?? null);
   res.status(created ? 201 : 200);
-  return { ...await sos.view(request, 'public'), access_token: sos.accessToken(request.id) };
+  return { ...await sos.view(request, 'public'), access_token: sos.accessToken(request.id, readOnly) };
 }));
 
 /** Only the person who asked: their token, or their own signed-in account. */
-async function mine(req: Request) {
+async function mine(req: Request, write = false) {
   const r = await sos.getRequest(req.params.id);
-  if (sos.validToken(r.id, req.header('x-sos-token')) || (req.user && r.userId === req.user.id)) return r;
+  if (sos.validToken(r.id, req.header('x-sos-token'), write) || (req.user && r.userId === req.user.id)) return r;
   throw new AppError(404, 'SOS_NOT_FOUND', 'Request not found');
 }
 s9Router.get('/sos/requests/:id', optionalAuth, handle(async (req) => sos.view(await mine(req), 'public')));
 s9Router.patch('/sos/requests/:id/place', optionalAuth, handle(async (req) => {
   const body = z.object({ place, landmark: short(120).optional() }).parse(req.body);
-  const r = await mine(req);
+  const r = await mine(req, true);
   await sos.patchPlace(r.id, body.place as sos.CreateInput['place'], body.landmark);
   return sos.view(await sos.getRequest(r.id), 'public');
 }));
 s9Router.post('/sos/requests/:id/cancel', optionalAuth, handle(async (req) => {
-  const r = await mine(req);
+  const r = await mine(req, true);
   await sos.cancelRequest(r.id);
   return sos.view(await sos.getRequest(r.id), 'public');
 }));
