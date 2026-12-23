@@ -22,7 +22,7 @@ export const assistantInput = z.object({
 });
 
 // S9-FE-03: the assistant never answers an emergency. A fixed rule, so no model can talk past it.
-const EMERGENCY = /\b(emergency|ambulance|heart attack|cardiac arrest|not breathing|can'?t breathe|unconscious|collapsed|fainted|severe(ly)? bleeding|bleeding (a lot|badly)|stroke|seizure|choking|overdose|sos)\b/i;
+const EMERGENCY = /\b(emergency|ambulance|heart attack|cardiac arrest|chest pain|not breathing|stopped breathing|not waking( up)?|won'?t wake|can'?t breathe|unconscious|collapsed|fainted|severe(ly)? bleeding|bleeding (a lot|badly)|stroke|seizure|choking|overdose|sos)\b/i;
 export const isEmergency = (text: string) => EMERGENCY.test(text);
 export const EMERGENCY_REPLY = 'This sounds like an emergency. Call 112 now (911 in Canada). SkyDrop is not an ambulance.';
 
