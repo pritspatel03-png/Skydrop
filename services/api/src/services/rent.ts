@@ -6,6 +6,7 @@ import type { Prisma, RentalBooking, RentalItem } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { config } from '../lib/config.js';
 import { AppError } from '../lib/errors.js';
+import { push } from './push.js';
 import { serial } from '../lib/serial.js';
 import { newId } from '../lib/ids.js';
 import { publish } from '../lib/events.js';
@@ -668,8 +669,17 @@ async function moveTo(b: RentalBooking, tag: string) {
 async function once(bookingId: string, what: string, now: Date, reason?: string) {
   if (await prisma.rentalEvent.findFirst({ where: { bookingId, what } })) return false;
   await log(prisma, bookingId, what, 'system', reason, now);
+  const body = REMINDERS[what];
+  if (body) {
+    const { userId } = await find(bookingId);
+    push([userId], 'customer', { title: 'SkyDrop rental', body: `${bookingId}: ${body}`, data: { kind: 'rental', id: bookingId } });
+  }
   return true;
 }
+const REMINDERS: Record<string, string> = {
+  reminder_due_2d: 'due back in two days.', reminder_due_today: 'due back today. Book a pickup.',
+  reminder_late: 'is late. Book a pickup to stop the late fee.', needs_new_dates: 'needs new dates. Open the app.',
+};
 
 /** Holds, reminders, lateness, lost, reply deadlines and photo retention. Running it twice changes nothing. */
 export async function rentSweep(now = new Date()) {

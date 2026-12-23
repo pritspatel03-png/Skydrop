@@ -8,6 +8,7 @@ import { requireHubStaff, requireRoles } from '../../middleware/rbac.js';
 import { verifyAccess } from '../../lib/jwt.js';
 import { AppError } from '../../lib/errors.js';
 import { rateLimit } from '../../lib/ratelimit.js';
+import { registerToken, removeToken } from '../../services/push.js';
 import * as sos from '../../services/sos.js';
 import * as rent from '../../services/rent.js';
 import { activity } from '../../services/activity.js';
@@ -248,6 +249,15 @@ s9Router.post('/ops/rentals/:id/move', ...ops, handle((req) =>
 s9Router.post('/ops/rentals/:id/cancel', ...ops, handle((req) => rent.cancel(req.user!.id, req.params.id, true)));
 s9Router.post('/ops/rentals/:id/pause-fees', ...ops, handle((req) =>
   rent.pauseFees(req.user!.id, req.params.id, z.object({ paused: z.boolean() }).parse(req.body).paused)));
+
+// ---- notifications ----------------------------------------------------------------------
+const device = z.object({ token: z.string().regex(/^Expo(nent)?PushToken\[[\w-]{1,100}\]$/), app: z.enum(['customer', 'hub']) });
+s9Router.post('/me/push-token', requireAuth, handle(async (req) => {
+  const { token, app } = device.parse(req.body);
+  if (app === 'hub' && !['hub_staff', 'admin'].includes(req.user!.role)) throw new AppError(403, 'FORBIDDEN', 'For hub staff only');
+  await registerToken(req.user!.id, app, token);
+}));
+s9Router.delete('/me/push-token', requireAuth, handle((req) => removeToken(req.user!.id, device.shape.token.parse(req.body.token))));
 
 // ---- activity ---------------------------------------------------------------------------
 s9Router.get('/me/activity', requireAuth, handle((req) => activity(req.user!.id, z.object({

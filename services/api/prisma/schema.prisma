@@ -1467,3 +1467,14 @@ model RentalMiss {
 
   @@map("rental_misses")
 }
+
+// Where to send a phone a notification. One row per device install.
+model PushToken {
+  token     String   @id
+  userId    String
+  app       String // customer | hub
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  @@index([userId])
+  @@map("push_tokens")
+}

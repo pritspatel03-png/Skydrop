@@ -60,6 +60,7 @@ const schema = z.object({
   // AUTONOMY.md says 25 %, S7-BE-01 says 20 %: SOS uses the higher until the team decides.
   SOS_BATTERY_RESERVE_PCT: z.coerce.number().default(25),
   EMERGENCY_NUMBER: z.string().default('112'),
+  PUSH_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   RENT_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   // Unpaid orders auto-cancel after this many minutes (S5-BE-02).
   UNPAID_CANCEL_MIN: z.coerce.number().default(15),

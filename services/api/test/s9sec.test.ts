@@ -20,7 +20,7 @@ const HUB = ['post /hub/sos/duty', 'get /hub/sos', 'post /hub/sos/kits/KIT-1/che
 const OPS = ['get /ops/sos', 'get /ops/sos/reserve', 'post /ops/sos/SOS-1/call', 'post /ops/sos/SOS-1/send-rider', 'post /ops/sos/SOS-1/cannot-deliver', 'get /ops/orgs',
   'post /ops/orgs/org_1/verify', 'delete /org/org_1/members/usr_1', 'get /ops/rentals', ...['damage-decision', 'move', 'cancel', 'pause-fees'].map((a) => `post /ops/rentals/RN-1/${a}`)];
 const SIGNED_IN = ['get /org/me', 'post /org/sos/requests', 'get /org/sos/requests/SOS-1', 'post /org/sos/requests/SOS-1/handover', 'get /rent/bookings', 'post /rent/bookings',
-  'get /rent/bookings/RN-1', ...['pay', 'extend', 'extend-quote', 'cancel', 'return', 'return/cancel', 'damage-reply'].map((a) => `post /rent/bookings/RN-1/${a}`), 'get /me/activity'];
+  'get /rent/bookings/RN-1', ...['pay', 'extend', 'extend-quote', 'cancel', 'return', 'return/cancel', 'damage-reply'].map((a) => `post /rent/bookings/RN-1/${a}`), 'get /me/activity', 'post /me/push-token', 'delete /me/push-token'];
 
 const call = (route: string, auth?: string) => {
   const [method, path] = route.split(' ');

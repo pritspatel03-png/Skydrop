@@ -8,6 +8,7 @@ import { config } from '../lib/config.js';
 import { AppError } from '../lib/errors.js';
 import { redis } from '../lib/redis.js';
 import { publish } from '../lib/events.js';
+import { hubStaff, push } from './push.js';
 import { serial } from '../lib/serial.js';
 import { newId } from '../lib/ids.js';
 import { logger } from '../lib/logger.js';
@@ -134,6 +135,7 @@ async function move(db: Db, r: SosRequest, to: string, actor: string, extra: Pri
   });
   if (!done.count) throw new AppError(409, 'ILLEGAL_STATE', 'The request changed, try again');
   await log(db, r.id, to, actor, undefined, now);
+  if (NEWS[to] && r.userId) push([r.userId], 'customer', { title: 'SkyDrop SOS', body: NEWS[to], data: { kind: 'sos', id: r.id }, sos: true });
   if (!SOS_MOVES[to].length || to === 'in_hand') {
     await db.sosTimer.updateMany({ where: { requestId: r.id, doneAt: null }, data: { doneAt: now } });
   }
@@ -240,7 +242,16 @@ const start = (id: string, now: Date) => serial('dispatch', async () => {
 async function alertHub(r: SosRequest, now: Date) {
   await log(prisma, r.id, 'alert', 'system', { hub: r.hubId }, now);
   await notify(r, 'sos_alert');
+  if (r.hubId) pushHub(r.hubId, r.id);
 }
+const pushHub = (hubId: string, id: string) =>
+  push(hubStaff(hubId), 'hub', { title: 'SOS request', body: `${id} is waiting. Open the app now.`, data: { kind: 'sos', id }, sos: true });
+
+// What the person who asked is told. States only: never a time.
+const NEWS: Record<string, string> = {
+  owned: 'Someone at the hub has your request.', moving: 'Help is on the way.', arrived: 'It has reached you.',
+  cannot_deliver: 'We cannot bring it. Call the emergency number.',
+};
 
 // ---- dispatch -------------------------------------------------------------------
 interface Point { id: string; lat: number; lng: number }
@@ -724,7 +735,10 @@ export async function sosTick(now = new Date()) {
       const next = r.lat != null ? (await hubsNear({ lat: r.lat, lng: r.lng! }, cfg.max_km * 3, now)).find((h) => h.id !== r.hubId) : undefined;
       await log(prisma, r.id, 'escalated', 'system', { next_hub: next?.id ?? null }, now);
       await publish('ops', { type: 'alert', level: 'critical', code: 'SOS_UNANSWERED', id: r.id });
-      if (next) await publish(`hub:${next.id}`, { type: 'sos_alert', id: r.id, status: r.status });
+      if (next) {
+        await publish(`hub:${next.id}`, { type: 'sos_alert', id: r.id, status: r.status });
+        pushHub(next.id, r.id);
+      }
     } else if (t.kind === 'tell_user' && !r.ownerId) {
       await log(prisma, r.id, 'nobody_confirmed', 'system', undefined, now);
       await notify(r);
