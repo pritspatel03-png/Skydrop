@@ -18,7 +18,7 @@ const send = (body: object = {}, key = `fix-key-${++n}-${Date.now()}`) => reques
 beforeAll(async () => {
   await prisma.$executeRaw`INSERT INTO hubs (id,name,address,location,"openingTime","closingTime","updatedAt")
     VALUES ('hub_fix','Fix','x',ST_MakePoint(77.5946,12.9716)::geography,'00:00','00:00',now()) ON CONFLICT DO NOTHING`;
-  await prisma.user.upsert({ where: { id: 'usr_fix_asha' }, update: {}, create: { id: 'usr_fix_asha', role: 'hub_staff', phone: '+919999908001', name: 'Asha', hubId: 'hub_fix' } });
+  await prisma.user.upsert({ where: { id: 'usr_fix_asha' }, update: {}, create: { id: 'usr_fix_asha', role: 'hub_staff', phone: '+919777708001', name: 'Asha', hubId: 'hub_fix' } });
   await sos.setDuty('hub_fix', true);
 });
 afterAll(async () => { await sos.setDuty('hub_fix', false); });
@@ -75,5 +75,17 @@ describe('SOS defects', () => {
     await prisma.sosRequest.createMany({ data: Array.from({ length: 150 }, (_, i) => ({ id: `SOS-H${i}`, itemId: 'aed', idemKey: `h${i}`, status: 'closed', demo: true, sentAt: old, progressAt: old })) });
     const made = await send();
     expect((await sos.opsRequests('all')).items[0].id).toBe(made.body.id);
+  });
+});
+
+describe('rental defects', () => {
+  it('refuses a date that used to hang the server', async () => {
+    const res = await request(app).get('/api/v1/rent/items/bp/availability?from=9999-12-30&to=9999-12-31');
+    expect(res.status).toBe(400);
+  });
+  it('lets ops reach the cancel route', async () => {
+    const ops = `Bearer ${signAccess({ sub: 'usr_fix_asha', role: 'admin', hub_id: null, is_pharmacist: false })}`;
+    const res = await request(app).post('/api/v1/ops/rentals/RN-none/cancel').set('Authorization', ops);
+    expect(res.body.error.code).toBe('BOOKING_NOT_FOUND'); // was the ownership check for every id
   });
 });

@@ -6,6 +6,7 @@ import type { Prisma, RentalBooking, RentalItem } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { config } from '../lib/config.js';
 import { AppError } from '../lib/errors.js';
+import { serial } from '../lib/serial.js';
 import { newId } from '../lib/ids.js';
 import { publish } from '../lib/events.js';
 import { logger } from '../lib/logger.js';
@@ -308,7 +309,7 @@ export async function rentWebhook(event: { id: string; type: string; data: { obj
   }] });
   if (!receipt.count) return;
   if (extendTo) {
-    await applyExtension(b, extendTo, obj.amount).catch(async (err) => {
+    await serial(b.id, () => applyExtension(b.id, extendTo, obj.amount)).catch(async (err) => {
       logger.warn({ bookingId: b.id, code: (err as AppError).code }, 'paid extension could not be applied');
       await requireStripe().refunds.create({ payment_intent: obj.id }, { idempotencyKey: `refund_ext_${event.id}` });
       await log(prisma, b.id, 'extension_refunded', 'system', 'dates were taken while paying');
@@ -321,22 +322,35 @@ export async function rentWebhook(event: { id: string; type: string; data: { obj
     // The hold ran out while they were paying: take nothing.
     await prisma.rentalBooking.update({ where: { id: b.id }, data: { paidPaise: obj.amount, payMethod: 'card', intentId: obj.id } });
     await refund(b.id, 'cancel', obj.amount);
+  } else if (b.intentId !== obj.id) {
+    // Already paid another way: this card money goes straight back.
+    await requireStripe().refunds.create({ payment_intent: obj.id }, { idempotencyKey: `refund_twice_${obj.id}` });
+    await log(prisma, b.id, 'second_payment_refunded', 'system', obj.id);
   }
 }
 
-export async function cancel(userId: string, id: string, actor = userId) {
-  const b = actor === userId ? await own(userId, id) : await find(id);
+export async function cancel(userId: string, id: string, asOps = false) {
+  const b = asOps ? await find(id) : await own(userId, id);
   await prisma.$transaction(async (tx) => {
-    await move(tx, b, 'cancelled', actor);
+    await move(tx, b, 'cancelled', userId);
     await unblock(tx, id);
-    await tx.rentalAsset.updateMany({ where: { tag: b.assetTag, status: 'out' }, data: { status: 'in_hub' } });
+    // Only the booking that took the unit out may put it back: a future one must not free it.
+    if (['checked_out', 'delivering', 'delivery_failed'].includes(b.status)) {
+      await tx.rentalAsset.updateMany({ where: { tag: b.assetTag, status: 'out' }, data: { status: 'in_hub' } });
+    }
   });
-  await refund(id, 'cancel', b.paidPaise);
+  // The booking is cancelled either way; the clock retries a refund the provider did not take.
+  await refund(id, 'cancel', b.paidPaise).catch(() => logger.warn({ bookingId: id }, 'cancel refund pending'));
 }
 
-async function applyExtension(b: RentalBooking, to: string, paid: number) {
+async function applyExtension(id: string, to: string, paid: number) {
+  const b = await find(id);
   const item = await itemOr404(b.itemId);
   const q = quoteFor(item, ymd(b.fromDate), to);
+  // Money paid for an older price or for a rental that is no longer in use goes back.
+  if (b.status !== 'in_use' || to <= ymd(b.toDate) || paid !== q.rent - b.rentPaise) {
+    throw new AppError(409, 'EXTEND_BLOCKED', 'The rental changed, ask for the new price');
+  }
   await prisma.$transaction(async (tx) => {
     await lockItem(tx, b.itemId);
     await unblock(tx, b.id);
@@ -349,7 +363,7 @@ async function applyExtension(b: RentalBooking, to: string, paid: number) {
   });
 }
 
-export async function extend(userId: string, id: string, to: string, method: 'card' | 'demo' = 'demo') {
+export const extend = (userId: string, id: string, to: string, method: 'card' | 'demo' = 'demo') => serial(id, async () => {
   const b = await own(userId, id);
   if (b.status !== 'in_use') throw new AppError(409, 'ILLEGAL_STATE', 'Only a rental in use can be extended', { status: b.status });
   if (to <= ymd(b.toDate)) throw new AppError(422, 'BAD_DATES', 'Pick a later date');
@@ -361,9 +375,9 @@ export async function extend(userId: string, id: string, to: string, method: 'ca
       AND blocked && daterange(${ymd(b.fromDate)}::date, ${addDays(to, item.cleaningDays + 1)}::date, '[)') LIMIT 1`;
   if (clash.length) throw new AppError(409, 'EXTEND_BLOCKED', 'Someone else has booked it after you');
   if (method === 'card' && extra > 0) return { extra, ...await intent(extra, { booking_id: id, purpose: 'extend', to }, `ext_${id}_${to}`) };
-  await applyExtension(b, to, extra);
+  await applyExtension(id, to, extra);
   return { paid: true, extra };
-}
+});
 
 export async function extendQuote(userId: string, id: string, to: string) {
   const b = await own(userId, id);
@@ -382,7 +396,9 @@ export function lateFee(b: RentalBooking, dayPaise: number, now = new Date()) {
 
 export async function bookReturn(userId: string, id: string, slot: { from: string; to: string }, now = new Date()) {
   let b = await own(userId, id);
-  const from = new Date(slot.from), to = new Date(slot.to);
+  const asked = new Date(slot.from), to = new Date(slot.to);
+  // A slot cannot start in the past, or booking one would wipe the late fee already owed.
+  const from = asked < now ? now : asked;
   if (!(from < to) || to <= now || from.getTime() > now.getTime() + 30 * DAY) throw new AppError(422, 'BAD_SLOT', 'Pick a time from now');
   if (b.status === 'return_booked') {
     await prisma.rentalBooking.update({ where: { id }, data: { slotFrom: from, slotTo: to, customerAbsent: false } });
@@ -395,6 +411,7 @@ export async function bookReturn(userId: string, id: string, slot: { from: strin
 
 export async function cancelReturn(userId: string, id: string) {
   const b = await own(userId, id);
+  if (b.status !== 'return_booked') throw new AppError(409, 'ILLEGAL_STATE', 'No pickup is booked', { status: b.status });
   await move(prisma, b, 'in_use', userId, 'slot cancelled', { slotFrom: null, slotTo: null });
 }
 
@@ -415,7 +432,10 @@ function allParts(item: RentalItem, parts: string[]) {
 
 /** Faces are blurred before anything is stored; if the check is down, nothing is kept. */
 export async function addPhoto(staff: Staff, id: string, stage: 'out' | 'pickup' | 'in', file: Buffer, now = new Date()) {
-  await forHub(staff, id);
+  const { status } = await forHub(staff, id);
+  // Evidence is only taken while it can still be true: no "before" photo after the item has come back.
+  const open = { out: ['paid', 'checked_out'], pickup: ['in_use', 'return_booked', 'late'], in: ['picked_up', 'delivery_failed', 'damage_review'] }[stage];
+  if (!open.includes(status)) throw new AppError(409, 'ILLEGAL_STATE', 'Too late or too early for that photo', { status });
   const out = await mlFetch<{ content: string }>('/ml/v1/pod/check', {
     method: 'POST',
     body: JSON.stringify({ content: file.toString('base64'), recent: [], gps: { lat: 0, lng: 0 }, drop: { lat: 0, lng: 0 },
@@ -573,6 +593,7 @@ export async function damageReply(userId: string, id: string, input: { agree: bo
 
 export async function pauseFees(userId: string, id: string, paused: boolean, now = new Date()) {
   const b = await find(id);
+  if (['settled', 'closed', 'cancelled'].includes(b.status)) throw new AppError(409, 'ILLEGAL_STATE', 'This rental is finished');
   const item = await itemOr404(b.itemId);
   await prisma.rentalBooking.update({ where: { id }, data: { feesPaused: paused, ...(paused ? { lateFeePaise: lateFee(b, item.dayPaise, now) } : {}) } });
   await log(prisma, id, paused ? 'fees_paused' : 'fees_resumed', userId, undefined, now);
@@ -662,7 +683,8 @@ export async function rentSweep(now = new Date()) {
     if (now > graceEnd(b) && b.status !== 'late') {
       // A slot booked in time and not missed by the customer keeps them out of "late".
       const ours = b.status === 'return_booked' && b.slotFrom && b.slotFrom <= graceEnd(b) && !b.customerAbsent;
-      if (!ours) b = await move(prisma, b, 'late', 'system', undefined, { slotFrom: null, slotTo: null }, now);
+      // A new slot booked after being late stays until it is missed.
+      if (!ours && (b.status === 'in_use' || (b.slotTo && b.slotTo < now))) b = await move(prisma, b, 'late', 'system', undefined, { slotFrom: null, slotTo: null }, now);
     }
     if (fee !== b.lateFeePaise) b = await prisma.rentalBooking.update({ where: { id: b.id }, data: { lateFeePaise: fee } });
     if (b.status !== 'late') continue;
@@ -692,9 +714,13 @@ export async function rentSweep(now = new Date()) {
   for (const b of await prisma.rentalBooking.findMany({ where: { status: 'settled' } })) {
     const item = await itemOr404(b.itemId);
     const keep = Math.min(b.depositPaise, b.lateFeePaise + ((b.decision as { amount?: number } | null)?.amount ?? 0));
-    // Retry a refund the provider did not take, then close after a day.
-    await refund(b.id, 'deposit', item && b.depositPaise - keep).catch(() => undefined);
+    // Retry a refund the provider did not take; close after a day, but never while money is still owed.
+    if (await refund(b.id, 'deposit', item && b.depositPaise - keep).then(() => false, () => true)) continue;
     if (b.settledAt && now.getTime() - b.settledAt.getTime() >= DAY) await move(prisma, b, 'closed', 'system', undefined, {}, now);
+  }
+
+  for (const b of await prisma.rentalBooking.findMany({ where: { status: 'cancelled', paidPaise: { gt: 0 } } })) {
+    if (b.refundedPaise < b.paidPaise) await refund(b.id, 'cancel', b.paidPaise).catch(() => undefined);
   }
 
   const old = await prisma.rentalBooking.findMany({ where: { settledAt: { lt: new Date(now.getTime() - 90 * DAY) } }, select: { id: true } });

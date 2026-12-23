@@ -148,7 +148,7 @@ s9Router.post('/ops/orgs/:id/verify', ...admin, handle((req) => {
 }));
 
 // ---- rent, customer ---------------------------------------------------------------
-const date = z.string().date();
+const date = z.string().date().refine((d) => d >= '2020-01-01' && d < '2100-01-01', 'Choose a realistic date');
 s9Router.get('/rent/items', handle((req) => rent.listItems(
   short(40).optional().parse(req.query.category), short(60).optional().parse(req.query.query))));
 s9Router.get('/rent/items/:id', handle((req) => rent.getItem(req.params.id)));
@@ -241,7 +241,7 @@ s9Router.post('/ops/rentals/:id/damage-decision', ...ops, handle((req) => rent.d
 }).parse(req.body) as rent.Decision)));
 s9Router.post('/ops/rentals/:id/move', ...ops, handle((req) =>
   rent.moveUnit(req.user!.id, req.params.id, z.object({ tag: short(20) }).parse(req.body).tag)));
-s9Router.post('/ops/rentals/:id/cancel', ...ops, handle((req) => rent.cancel(req.user!.id, req.params.id, req.user!.id)));
+s9Router.post('/ops/rentals/:id/cancel', ...ops, handle((req) => rent.cancel(req.user!.id, req.params.id, true)));
 s9Router.post('/ops/rentals/:id/pause-fees', ...ops, handle((req) =>
   rent.pauseFees(req.user!.id, req.params.id, z.object({ paused: z.boolean() }).parse(req.body).paused)));
 
