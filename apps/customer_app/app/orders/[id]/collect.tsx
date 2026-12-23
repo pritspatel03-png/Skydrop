@@ -1,16 +1,19 @@
 import { preview } from '../../../visual/seed';
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'react-native-qrcode-svg';
-import { BackButton, Card, Caption, H2, Screen, Button, DeliveredDrop, theme } from '@skydrop/ui-native';
+import { Screen, theme } from '@skydrop/ui-native';
+import { Art } from '@skydrop/ui-native/src/art';
+import { useT } from '../../../lib/i18n';
+import { CollectCode, RateView } from '../../../components/design/RC08';
 import { getOrder, getHandoff, rateOrder } from '../../../lib/orders';
 import { useOrderSocket, type OrderMsg } from '../../../lib/useOrderSocket';
 
 export default function Collect() {
-  const router=useRouter();
+  const router = useRouter();
+  const t = useT();
   const { id: routeId } = useLocalSearchParams<{ id: string }>();
   const id = preview() ? 'ord_2417' : routeId;
   const order = useQuery({ queryKey: ['order', id], queryFn: () => getOrder(id!), enabled: !!id });
@@ -18,7 +21,8 @@ export default function Collect() {
     queryKey: ['handoff', id],
     // Only fetch once the drone is on the way; earlier the API returns 409.
     queryFn: () => getHandoff(id!),
-    enabled: !!id && !!order.data && ['in_flight', 'arrived', 'delivered'].includes(order.data.status),
+    enabled:
+      !!id && !!order.data && ['in_flight', 'arrived', 'delivered'].includes(order.data.status),
   });
 
   const [delivered, setDelivered] = useState(false);
@@ -27,7 +31,7 @@ export default function Collect() {
 
   const onMessage = (m: OrderMsg) => {
     if (m.type === 'order_status') {
-      if(m.status==='delivered') setDelivered(true);
+      if (m.status === 'delivered') setDelivered(true);
       void order.refetch();
     }
   };
@@ -37,8 +41,18 @@ export default function Collect() {
     if (order.data?.status === 'delivered') setDelivered(true);
   }, [order.data?.status]);
 
-  if (order.isLoading) return <Screen><ActivityIndicator /></Screen>;
-  if (!order.data) return <Screen><Text style={styles.err}>Could not load this order.</Text></Screen>;
+  if (order.isLoading)
+    return (
+      <Screen>
+        <ActivityIndicator />
+      </Screen>
+    );
+  if (!order.data)
+    return (
+      <Screen>
+        <Text style={styles.err}>{t('loadOrderError')}</Text>
+      </Screen>
+    );
 
   const ready = ['in_flight', 'arrived', 'delivered'].includes(order.data.status);
 
@@ -53,110 +67,111 @@ export default function Collect() {
   }
 
   const ground = order.data.mode === 'bike' || order.data.mode === 'walk';
+  const back = () => router.back();
+
   if (delivered) {
     return (
-      <Screen>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <DeliveredDrop>
-            <Text style={styles.sub}>
-              {order.data.delivered_at ? `Collected at ${new Date(order.data.delivered_at).toLocaleTimeString()}` : 'Thank you!'}
-            </Text>
-            {!rated ? (
-              <View style={styles.rateBox}>
-                <Text style={styles.rateLabel}>Rate your delivery</Text>
-                <View style={styles.stars}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Pressable key={n} onPress={() => setStars(n)} hitSlop={6} accessibilityLabel={`${n} stars`}>
-                      <Text style={[styles.star, { color: n <= stars ? theme.colors.accent : '#E3DED4' }]}>★</Text>
-                    </Pressable>
-                  ))}
-                </View>
-                <Button label="Send rating" onPress={submitRating} disabled={stars < 1} />
-              </View>
-            ) : (
-              <Text style={styles.sub}>Thanks for the feedback!</Text>
-            )}
-          </DeliveredDrop>
-        </View>
-        <Text style={styles.simNote}>Simulated data</Text>
-      </Screen>
+      <RateView
+        title={t('howDidItGo')}
+        sub={
+          order.data.delivered_at
+            ? t('collectedAt', { time: hhmm(order.data.delivered_at) })
+            : t('thankYou')
+        }
+        stars={stars}
+        onStars={setStars}
+        starsText={stars ? t('starsOf', { n: stars }) : undefined}
+        thanks={rated ? t('thanksFeedback') : undefined}
+        primary={
+          rated
+            ? undefined
+            : {
+                label: stars ? t('sendStars', { n: stars }) : t('sendRating'),
+                disabled: stars < 1,
+                onPress: submitRating,
+              }
+        }
+        footnote={t('simulated')}
+      />
     );
   }
 
   if (!ready) {
     return (
-      <Screen>
-        <View style={{gap:14}}>
-          <BackButton onPress={()=>router.back()}/>
-          <Text style={styles.title}>Collection code</Text>
-          <Caption>{order.data.drop_point.name}</Caption>
-          <Card style={{alignItems:'center',gap:16,paddingVertical:30}}>
-            <View style={{backgroundColor:theme.colors.surfaceAlt,borderRadius:60,padding:26}}>
-              <Ionicons name="lock-closed-outline" size={54} color={theme.colors.primary}/>
-            </View>
-            <H2 style={{textAlign:'center',maxWidth:280}}>Code will appear when the {ground?'delivery':'drone'} is on the way</H2>
-            <Caption>{order.data.status_label}</Caption>
-            <View style={{flexDirection:'row',gap:10}}>
-              {[0,1,2,3].map(i=><View key={i} style={{backgroundColor:theme.colors.sand,width:46,height:56,borderRadius:14}}/>)}
-            </View>
-          </Card>
-        </View>
-        <View style={{flex:1}}/>
-        <Button variant="secondary" label="Track order" onPress={()=>router.replace({pathname:'/orders/[id]/track',params:{id:id!}})}/>
-        <Text style={styles.simNote}>Simulated data</Text>
-      </Screen>
+      <CollectCode
+        onBack={back}
+        art={
+          <View style={styles.art}>
+            <Art name={ground ? 'bike-rider' : 'locker-front'} width={220} />
+          </View>
+        }
+        title={t('codeTitle')}
+        sub={`${order.data.drop_point.name}. ${t(ground ? 'codeLater' : 'codeLaterDrone')}. ${order.data.status_label}`}
+        action={{
+          label: t('trackOrder'),
+          onPress: () => router.replace({ pathname: '/orders/[id]/track', params: { id: id! } }),
+        }}
+        footnote={t('simulated')}
+      />
     );
   }
 
+  const data = handoff.data;
+  const slot = data?.locker_slot;
   return (
-    <Screen>
-      <Text style={styles.title}>{ground ? 'Show this code to your rider' : 'Show this at the locker'}</Text>
-      <Text style={styles.sub}>{ground ? 'Share only when you receive your order.' : 'Scan the QR or enter the 4-digit code.'}</Text>
-      {handoff.isLoading || !handoff.data ? (
-        <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 40 }} />
-      ) : (
-        <View style={{ alignItems: 'center', gap: 18, marginTop: 24 }}>
-          <View style={styles.codeRow}>
-            {handoff.data.otp.split('').map((d, i) => (
-              <View key={i} style={styles.codeBox}><Text style={styles.codeDigit}>{d}</Text></View>
-            ))}
-          </View>
-          {!ground && <>
-          <View style={styles.qrWrap} testID="qr">
-            <QRCode value={handoff.data.qr_payload} size={180} />
-          </View>
-          {handoff.data.locker_slot && (
-            <View style={styles.slotChip}><Text style={styles.slotText}>Locker {handoff.data.locker_slot}</Text></View>
-          )}
-          <View style={styles.safetyCard}>
-            <Text style={styles.safety}>Stay 5 m away until the drone leaves.</Text>
-          </View>
-          </>}
+    <CollectCode
+      onBack={back}
+      art={
+        <View style={styles.art}>
+          <Art name={ground ? 'bike-rider' : 'locker-front'} width={220} />
+          {slot && !ground ? <Text style={styles.slot}>{slot}</Text> : null}
         </View>
-      )}
-      <View style={{ flex: 1 }} />
-      <Text style={styles.simNote}>Simulated data</Text>
-    </Screen>
+      }
+      title={
+        ground
+          ? t('showRider')
+          : slot && order.data.status === 'arrived'
+            ? t('inDoor', { slot })
+            : t('showAtLocker')
+      }
+      sub={ground ? t('shareOnReceive') : `${t('scanOrEnter')} ${t('stayBack')}`}
+      loading={
+        handoff.isLoading || !data ? (
+          <ActivityIndicator color={theme.colors.primary} style={styles.spinner} />
+        ) : undefined
+      }
+      code={
+        data
+          ? {
+              label: t(ground ? 'yourCode' : 'typeCode'),
+              digits: data.otp,
+              hint: ground ? undefined : t('orSquare'),
+              square: ground ? undefined : (
+                <View testID="qr">
+                  <QRCode value={data.qr_payload} size={156} />
+                </View>
+              ),
+            }
+          : undefined
+      }
+      until={
+        data?.expires_at ? { title: t('worksUntil', { time: hhmm(data.expires_at) }) } : undefined
+      }
+      footnote={t('simulated')}
+    />
   );
 }
 
+const hhmm = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
 const styles = StyleSheet.create({
-  title: { fontFamily: theme.fonts.heading, fontSize: 24, color: theme.colors.ink },
-  sub: { fontFamily: theme.fonts.regular, color: theme.colors.muted, marginTop: 4 },
   err: { color: theme.colors.error },
-  codeRow: { flexDirection: 'row', gap: 10 },
-  codeBox: { width: 56, height: 68, borderRadius: 14, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: '#E3DED4', alignItems: 'center', justifyContent: 'center' },
-  codeDigit: { fontFamily: theme.fonts.bold, fontSize: 30, color: theme.colors.ink },
-  qrWrap: { padding: 16, backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: theme.colors.border },
-  slotChip: { backgroundColor: theme.colors.surfaceAlt, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14 },
-  slotText: { fontFamily: theme.fonts.bold, fontSize: 16, color: theme.colors.primary },
-  safetyCard: { backgroundColor: '#FFF1D6', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, alignSelf: 'stretch' },
-  safety: { textAlign: 'center', color: '#8A5300', fontFamily: theme.fonts.semibold, fontSize: 14 },
-  tick: { width: 76, height: 76, borderRadius: 38, backgroundColor: theme.colors.success, alignItems: 'center', justifyContent: 'center' },
-  success: { fontFamily: theme.fonts.headingX, fontSize: 32, color: theme.colors.ink },
-  rateBox: { marginTop: 24, alignItems: 'center', gap: 12 },
-  rateLabel: { fontFamily: theme.fonts.semibold, color: theme.colors.ink },
-  stars: { flexDirection: 'row', gap: 8 },
-  star: { fontSize: 40 },
-  simNote: { textAlign: 'center', color: theme.colors.muted, marginTop: 16, fontSize: 12 },
+  art: { height: 340, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  slot: { fontFamily: theme.fonts.heading, fontSize: 24, color: theme.colors.primary },
+  spinner: { marginTop: 40 },
 });

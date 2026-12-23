@@ -8,6 +8,8 @@ import { CheckoutChoose, CheckoutConfirming, CheckoutDeclined, OptionRow } from 
 import { scenes as rc06 } from './scenes-rc06';
 import { TrackView, WhySheet, trackText } from './RC07';
 import { scenes as rc07 } from './scenes-rc07';
+import { CollectCode, DoorOpen, RateView } from './RC08';
+import { scenes as rc08 } from './scenes-rc08';
 import { scenes as rc05 } from './scenes-rc05';
 import { Code, Phone, Welcome } from './RC01';
 import { DropPoints, Unavailable } from './RC02';
@@ -545,6 +547,74 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
           />
         </View>
       </BelowStatusBar>
+    ),
+  },
+  'RC-08': {
+    arrived: () => (
+      <CollectCode
+        onBack={none}
+        art={drawn(rc08.arrived, 390, 340)}
+        title="It’s in door B3"
+        sub="Dropped at 18:25. Stay 5 m back until the drone has gone."
+        code={{
+          label: 'Type this code',
+          digits: '4821',
+          hint: 'or show the square\nto the locker',
+          square: <Scene xml={rc08.sampleQr} width={156} height={156} />,
+        }}
+        until={{
+          title: 'Works until 19:25',
+          body: 'After that a rider takes it back to the hub and we call you.',
+        }}
+        action={{ label: 'The door won’t open', onPress: none }}
+      />
+    ),
+    open: () => (
+      <DoorOpen
+        onBack={none}
+        art={drawn(rc08.open, 390, 330)}
+        title="Door B3 is open"
+        sub="Take the parcel, then push the door shut."
+        listTitle="Inside"
+        items={[
+          {
+            art: <Scene xml={rc08.strip} width={40} height={50} />,
+            name: 'Paracetamol 650 mg',
+            qty: '2 strips',
+          },
+          {
+            art: <Scene xml={rc08.sachet} width={50} height={50} />,
+            name: 'ORS',
+            qty: '5 sachets',
+          },
+          {
+            art: <Scene xml={rc08.tube} width={35} height={50} />,
+            name: 'Vitamin C',
+            qty: '1 tube',
+          },
+        ]}
+        primary={{ label: 'I have my parcel', onPress: none }}
+        secondary={{ label: 'Something is wrong', onPress: none }}
+        note="The door locks itself when you push it."
+      />
+    ),
+    rate: () => (
+      <RateView
+        title="How did it go?"
+        sub="SD-2412 took 29 minutes, from 17:56 to 18:25, by drone."
+        stars={4}
+        onStars={none}
+        starsText="4 of 5, good"
+        tags={[
+          { label: 'On time', on: true },
+          { label: 'Easy to collect', on: true },
+          { label: 'Well packed', on: false },
+          { label: 'Clear messages', on: false },
+        ]}
+        field="Add a few words, if you like"
+        primary={{ label: 'Send 4 stars', onPress: none }}
+        secondary={{ label: 'Not now', onPress: none }}
+      />
     ),
   },
   'RC-04': {

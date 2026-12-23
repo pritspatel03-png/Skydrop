@@ -5,5 +5,6 @@
   "RC-04": { "dir": "1-customer-app/RC-04-cart/RC-04-cart", "states": { "cart": ["1-cart"], "too-heavy": ["2-too-heavy"], "drones-paused": ["3-drones-paused"] } },
   "RC-05": { "dir": "1-customer-app/RC-05-prescription/RC-05-prescription", "states": { "needed": ["1-needed"], "reading": ["2-reading"], "read": ["3-read"], "approved": ["4-approved"], "need-info": ["5-need-info"] } },
   "RC-06": { "dir": "1-customer-app/RC-06-checkout/RC-06-checkout", "states": { "choose": ["1-choose"], "confirming": ["2-confirming"], "declined": ["3-declined"] } },
-  "RC-07": { "dir": "1-customer-app/RC-07-tracking/RC-07-tracking", "states": { "drone": ["1-drone"], "around-zone": ["2-around-zone"], "bike": ["3-bike"], "why-changed": ["4-why-changed"] } }
+  "RC-07": { "dir": "1-customer-app/RC-07-tracking/RC-07-tracking", "states": { "drone": ["1-drone"], "around-zone": ["2-around-zone"], "bike": ["3-bike"], "why-changed": ["4-why-changed"] } },
+  "RC-08": { "dir": "1-customer-app/RC-08-collect/RC-08-collect", "states": { "arrived": ["1-arrived"], "open": ["2-open"], "rate": ["3-rate"] } }
 }
