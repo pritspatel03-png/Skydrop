@@ -1,0 +1,20 @@
+# Design upgrade progress (branch design-upgrade)
+
+User instruction (2026-12-23): "continue till all is completed" — do every page in the kit order, each checked on the emulator.
+
+## Method per page
+1. Read `design-assets/pages/<app>/<page>/*-PROMPT.md`, measurements, pictures; `py -3.11 tools/design/outline.py <html>`.
+2. Composed scenes: add the page to `pages` in `tools/art/generate.mjs`, run `node tools/art/generate.mjs`.
+3. Presentational view in `apps/<app>/components/design/`, real route wired to it, states in `components/design/fixtures.tsx`
+   (`/dev/gallery/<id>?state=`), states listed in `tools/design/pages.json`.
+4. `powershell -File tools/design/up.ps1` (do not pipe it), then `node tools/design/shoot.mjs <id>`; limit 2%.
+5. typecheck, lint, test; commit `ART-0n: ...` (no attribution lines). Never add values the API does not return.
+
+## Status
+| Page | States | Result | Not done |
+|---|---|---|---|
+| RC-01 | welcome, phone, code | 0.08 / 0.36 / 0.36 % | motion S1-M6; screen reader and small phone checks |
+| RC-02 | drop-points, unavailable | 0.42 / 1.19 % | add-address, wrong-pin: no screen or API (S6-BE-02, S6-FE-01); motion |
+| RC-03 | search, product, no-result | 1.34 / 0.34 / 1.92 % | back-in-stock bell and pharmacist link hidden on real screens (no endpoint/destination); motion |
+
+Next: RC-04 to RC-09, S7x/S8x/S9x customer pages (S9 already has earlier designs, compare first), hub (RH, S7x-07/08, S8x-05, S9x-08..10), dashboard (RO, S7x, S8x, S9x), IDx.

@@ -1,145 +1,159 @@
-import { preview } from '../visual/seed';
-import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, ActivityIndicator } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { Screen, Body, Caption, Field, BackButton, theme } from '@skydrop/ui-native';
+import { theme } from '@skydrop/ui-native';
 import { useAppStore } from '../lib/store';
 import { getCategories, getProducts, type ProductListItem } from '../lib/catalog';
-import { ProductRow } from '../components/ProductRow';
-import { EmptyScene } from '../components/EmptyScene';
+import { useT } from '../lib/i18n';
+import { toShopItem } from '../lib/shop';
+import { NoResult, Results } from '../components/design/RC03';
 
-type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
-// seed category icon slugs -> Ionicons (fallback keeps unknown ones safe)
-const CAT_ICON: Record<string, IoniconName> = {
-  pill: 'medkit', medicine: 'medkit', baby: 'happy', firstaid: 'bandage', bandage: 'bandage',
-  grocery: 'basket', basket: 'basket', personal: 'sparkles', hygiene: 'sparkles', wellness: 'fitness', household: 'home',
-};
-const TOP_SEARCHES = ['Paracetamol', 'Vitamin C', 'Hand sanitizer', 'Band-aid', 'Cough syrup', 'ORS', 'Thermometer', 'Face mask'];
+const TOP_SEARCHES = [
+  'Paracetamol',
+  'Vitamin C',
+  'Hand sanitizer',
+  'Band-aid',
+  'Cough syrup',
+  'ORS',
+  'Thermometer',
+  'Face mask',
+];
 
-// C-search: debounced typo-tolerant search; browse landing when no query yet.
+// RC-03: debounced typo-tolerant search; popular products while there is no query.
 export default function Search() {
   const router = useRouter();
+  const t = useT();
   const hubId = useAppStore((s) => s.defaultDropPoint?.hub_id);
-  const initial = preview('S1x-03') ? 'Paracetamol' : preview('S1x-06--no-results') ? 'xyzmed' : '';
-  const [text, setText] = useState(initial);
-  const [focused, setFocused] = useState(false);
-  const [query, setQuery] = useState(initial);
+  const addToCart = useAppStore((s) => s.addToCart);
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState('all');
 
   // 400 ms debounce, min 2 chars.
   useEffect(() => {
-    const t = setTimeout(() => setQuery(text.trim()), 400);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => setQuery(text.trim()), 400);
+    return () => clearTimeout(id);
   }, [text]);
 
-  const enabled = !!hubId && query.length >= 2;
+  const searching = query.length >= 2;
   const results = useInfiniteQuery({
-    queryKey: ['search', hubId, query],
-    enabled,
+    queryKey: ['search', hubId, searching ? query : '', kind],
+    enabled: !!hubId,
     initialPageParam: '',
-    queryFn: ({ pageParam }) => getProducts({ hubId: hubId!, query, limit: 20, cursor: pageParam || undefined }),
+    queryFn: ({ pageParam }) =>
+      getProducts({
+        hubId: hubId!,
+        query: searching ? query : undefined,
+        category: kind === 'all' ? undefined : kind,
+        limit: searching ? 20 : 6,
+        cursor: pageParam || undefined,
+      }),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
   const categories = useQuery({ queryKey: ['categories'], queryFn: getCategories });
-  const popular = useQuery({ queryKey: ['popular', hubId], enabled: !!hubId, queryFn: () => getProducts({ hubId: hubId!, limit: 6 }) });
-
   const items: ProductListItem[] = results.data?.pages.flatMap((p) => p.items) ?? [];
 
+  const shared = {
+    query: text,
+    onQuery: setText,
+    kinds: [{ id: 'all', name: t('all') }, ...(categories.data?.items ?? [])],
+    kind,
+    onKind: setKind,
+  };
+
+  if (searching && results.isSuccess && items.length === 0 && kind === 'all') {
+    return (
+      <NoResult
+        {...shared}
+        query={query}
+        onCategory={(id) => {
+          setText('');
+          setKind(id);
+        }}
+      />
+    );
+  }
+
+  // The API gives no total, so a count is only shown when every result is loaded.
+  const count =
+    searching && results.isSuccess && !results.hasNextPage
+      ? items.length === 1
+        ? t('oneResultFor', { q: query })
+        : t('resultsFor', { n: items.length, q: query })
+      : undefined;
+
+  const footer = (
+    <View style={styles.footer}>
+      {results.isLoading || results.isFetchingNextPage ? (
+        <ActivityIndicator color={theme.colors.primary} />
+      ) : null}
+      {results.isError ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void results.refetch()}
+          style={styles.chip}
+        >
+          <Text style={styles.chipText}>{`${t('searchError')} ${t('tryAgain')}`}</Text>
+        </Pressable>
+      ) : null}
+      {searching && results.isSuccess && items.length === 0 ? (
+        <Text style={styles.chipText}>{t('notOnShelves', { q: query })}</Text>
+      ) : null}
+      {results.hasNextPage && !results.isFetchingNextPage ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void results.fetchNextPage()}
+          style={styles.chip}
+        >
+          <Text style={styles.chipText}>{t('showMore')}</Text>
+        </Pressable>
+      ) : null}
+      {!searching &&
+        TOP_SEARCHES.map((s) => (
+          <Pressable
+            key={s}
+            accessibilityRole="button"
+            onPress={() => setText(s)}
+            style={styles.chip}
+          >
+            <Text style={styles.chipText}>{s}</Text>
+          </Pressable>
+        ))}
+    </View>
+  );
+
   return (
-    <Screen padded={false}>
-      <View style={styles.header}>
-        <BackButton onPress={() => router.back()} />
-        <View style={{ flex: 1 }}>
-          <Field
-            label=""
-            value={text}
-            onChangeText={setText}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            focused={focused}
-            placeholder="Search e.g. paracetamol"
-            autoFocus={!initial}
-            returnKeyType="search"
-            left={<Ionicons name="search" size={18} color={theme.colors.muted} />}
-          />
-        </View>
-      </View>
-
-      {!enabled ? (
-        <ScrollView contentContainerStyle={styles.browse} keyboardShouldPersistTaps="handled">
-          <Text style={styles.section}>Top categories</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tileRow}>
-            {categories.data?.items.map((c) => (
-              <Pressable key={c.id} style={styles.tile} onPress={() => router.push({ pathname: '/products', params: { category: c.id, title: c.name } })}>
-                <View style={styles.tileIcon}>
-                  <Ionicons name={(c.icon && CAT_ICON[c.icon]) || 'cube'} size={26} color={theme.colors.primary} />
-                </View>
-                <Caption style={styles.tileLabel} numberOfLines={1}>{c.name}</Caption>
-              </Pressable>
-            ))}
-          </ScrollView>
-
-          <Text style={styles.section}>Top searches</Text>
-          <View style={styles.chips}>
-            {TOP_SEARCHES.map((s) => (
-              <Pressable key={s} style={styles.chip} onPress={() => setText(s)}>
-                <Caption style={{ fontWeight: '600', color: theme.colors.ink }}>{s}</Caption>
-              </Pressable>
-            ))}
-          </View>
-
-          {popular.data?.items.length ? (
-            <>
-              <Text style={styles.section}>Popular right now</Text>
-              <View style={{ gap: 10 }}>
-                {popular.data.items.map((p) => <ProductRow key={p.id} p={p} />)}
-              </View>
-            </>
-          ) : null}
-        </ScrollView>
-      ) : results.isLoading ? (
-        <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 32 }} />
-      ) : results.isError && !items.length ? (
-        <View style={styles.center}><Body>Could not load results.</Body>
-        <Pressable accessibilityRole="button" onPress={()=>void results.refetch()} style={styles.chip}><Body>Try again</Body></Pressable></View>
-      ) : items.length === 0 ? (
-        <View style={styles.center}>
-          <EmptyScene scene="bottle" title={`No results for “${query}”`} body="Check the spelling or browse a category." />
-          <View style={[styles.chips,{maxWidth:255,justifyContent:'center'}]}>
-            {categories.data?.items.map((c) => (
-              <Pressable key={c.id} style={[styles.chip,{backgroundColor:theme.colors.surface,borderWidth:1,borderColor:theme.colors.border}]} onPress={() => router.push({ pathname: '/products', params: { category: c.id, title: c.name } })}>
-                <Caption style={{ fontWeight: '600', color: theme.colors.ink }}>{c.name}</Caption>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(p) => p.id}
-          contentContainerStyle={styles.list}
-          keyboardShouldPersistTaps="handled"
-          renderItem={({ item }) => <ProductRow p={item} />}
-          onEndReachedThreshold={0.4}
-          onEndReached={() => results.hasNextPage && !results.isFetchingNextPage && results.fetchNextPage()}
-          ListFooterComponent={results.isFetchingNextPage ? <ActivityIndicator color={theme.colors.primary} style={{ margin: 16 }} /> : undefined}
-        />
-      )}
-    </Screen>
+    <Results
+      {...shared}
+      count={count}
+      items={items.map(toShopItem)}
+      footer={footer}
+      onOpen={(id) => router.push(`/product/${id}`)}
+      onAdd={(id) => {
+        const p = items.find((x) => x.id === id);
+        if (p) addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise }, 1);
+      }}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
-  browse: { padding: 16, paddingTop: 4, gap: 14, paddingBottom: 40 },
-  section: { fontFamily: theme.fonts.heading, fontSize: 18, color: theme.colors.ink, marginTop: 6 },
-  tileRow: { gap: 12, paddingVertical: 2, paddingRight: 8 },
-  tile: { width: 72, alignItems: 'center', gap: 6 },
-  tileIcon: { width: 64, height: 64, borderRadius: 18, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.colors.border },
-  tileLabel: { fontSize: 12, textAlign: 'center', color: theme.colors.ink },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: theme.colors.surfaceAlt, borderWidth: 1, borderColor: theme.colors.border, justifyContent: 'center' },
-  list: { padding: 16, gap: 10 },
+  footer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: theme.space(1),
+    padding: theme.space(2),
+  },
+  chip: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: theme.colors.borderStrong,
+    backgroundColor: theme.colors.surface,
+  },
+  chipText: { fontFamily: theme.fonts.semibold, fontSize: 15, color: theme.colors.ink },
 });

@@ -1,14 +1,25 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { View } from 'react-native';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Scene } from '@skydrop/ui-native/src/art';
 import { Code, Phone, Welcome } from './RC01';
 import { DropPoints, Unavailable } from './RC02';
 import { scenes as rc02 } from './scenes-rc02';
+import { NoResult, Product, Results } from './RC03';
 
 const none = () => {};
 
 const drawnMap = (xml: string) => (width: number, height: number) => (
   <Scene xml={xml} width={width} height={height} fit="slice" />
 );
+
+const kinds = [
+  ['all', 'All'],
+  ['med', 'Medicines'],
+  ['aid', 'First aid'],
+  ['baby', 'Baby care'],
+  ['gro', 'Groceries'],
+].map(([id, name]) => ({ id: id!, name: name! }));
 
 const screens: Record<string, Record<string, () => ReactElement>> = {
   'RC-01': {
@@ -108,9 +119,95 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       />
     ),
   },
+  'RC-03': {
+    search: () => (
+      <Results
+        query="paracetmol"
+        onQuery={none}
+        kinds={kinds}
+        kind="all"
+        onKind={none}
+        count="4 results for “paracetamol”"
+        items={[
+          {
+            id: '1',
+            name: 'Paracetamol 650 mg',
+            art: 'tablet-strip-15',
+            pack: '15 tablets, 20 g',
+            price: '₹32',
+            mrp: '₹35',
+          },
+          { id: '2', name: 'Paracetamol 500 mg', art: 'strip', pack: '10 tablets', price: '₹14' },
+          {
+            id: '3',
+            name: 'Paracetamol syrup',
+            art: 'syrup-carton',
+            pack: '60 ml',
+            price: '₹38',
+            out: true,
+          },
+          {
+            id: '4',
+            name: 'Aceclofenac and paracetamol',
+            art: 'prescription-page',
+            pack: '10 tablets',
+            price: '₹64',
+            rx: true,
+          },
+        ]}
+        onOpen={none}
+        onAdd={none}
+        onNotify={none}
+        onPharmacist={none}
+      />
+    ),
+    product: () => (
+      <Product
+        name="Paracetamol 650 mg"
+        art="tablet-strip-15"
+        price="₹32"
+        mrp="₹35"
+        rows={[
+          ['In the pack', '15 tablets, 20 g'],
+          ['Prescription', 'Not needed'],
+          ['Most per order', '5 strips'],
+          ['In stock near you', '42 strips'],
+        ]}
+        label="Label: for fever and pain. For how much and how often, read the leaflet or ask a pharmacist."
+        qty={2}
+        onQty={none}
+        cta={{ label: 'Add 2, ₹64', onPress: none }}
+        onPharmacist={none}
+        onBack={none}
+      />
+    ),
+    'no-result': () => (
+      <NoResult
+        query="thermos"
+        onQuery={none}
+        kinds={kinds}
+        kind="all"
+        onKind={none}
+        onCategory={none}
+      />
+    ),
+  },
 };
+
+// The design frame ends where the phone's system bar starts, so the bar acts as the frame's edge.
+function DesignFrame({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+      <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
+        {children}
+      </SafeAreaInsetsContext.Provider>
+    </View>
+  );
+}
 
 export function render(id: string, state?: string) {
   const states = screens[id] ?? {};
-  return (states[state ?? ''] ?? Object.values(states)[0])?.() ?? null;
+  const screen = states[state ?? ''] ?? Object.values(states)[0];
+  return screen ? <DesignFrame>{screen()}</DesignFrame> : null;
 }

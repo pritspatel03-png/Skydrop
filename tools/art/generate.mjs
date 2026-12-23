@@ -74,6 +74,11 @@ const pages = {
     '1-customer-app/RC-02-place/RC-02-place',
     ['dropMap', 'rowLocker', 'rowSociety', 'rowDesk', 'unavailableMap', 'unavailableLocker', 'unavailableSociety', 'addressMap', 'addressLocker', 'pinMap'],
   ],
+  // null = the page uses a shared drawing or icon there instead.
+  rc03: [
+    '1-customer-app/RC-03-shop/RC-03-shop',
+    ['', '', '', '', '', '', '', '', 'productHero', 'shelfGap', '', '', '', '', '', '', '', '', '', ''],
+  ],
 };
 for (const [id, [path, names]] of Object.entries(pages)) {
   // 24 px icons come from the shared icon set instead.
@@ -81,6 +86,6 @@ for (const [id, [path, names]] of Object.entries(pages)) {
   if (found.length !== names.length) throw new Error(`${id}: ${found.length} scenes, ${names.length} names`);
   writeFileSync(
     new URL(`apps/customer_app/components/design/scenes-${id}.ts`, root),
-    `${header}export const scenes = {\n${found.map((svg, i) => entry(names[i], forNative(svg))).join('\n')}\n} as const;\n`,
+    `${header}export const scenes = {\n${found.flatMap((svg, i) => (names[i] ? [entry(names[i], forNative(svg))] : [])).join('\n')}\n} as const;\n`,
   );
 }
