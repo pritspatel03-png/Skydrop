@@ -14,7 +14,7 @@ const token = (id: string, role: string, hubId: string | null = null) => `Bearer
 const customer = token('usr_sec_c', 'customer');
 const stranger = token('usr_sec_x', 'customer');
 
-const HUB = ['post /hub/sos/duty', 'get /hub/sos', ...['acknowledge', 'hand-over', 'packed', 'in-hand', 'close', 'cannot-deliver', 'link', 'call', 'handover'].map((a) => `post /hub/sos/SOS-1/${a}`),
+const HUB = ['post /hub/sos/duty', 'get /hub/sos', 'post /hub/sos/kits/KIT-1/checked', ...['acknowledge', 'hand-over', 'packed', 'in-hand', 'close', 'cannot-deliver', 'link', 'call', 'handover'].map((a) => `post /hub/sos/SOS-1/${a}`),
   'get /hub/rentals', ...['photos', 'check-out', 'dispatch', 'delivered', 'inspect'].map((a) => `post /hub/rentals/RN-1/${a}`),
   'post /rider/rentals/RN-1/pickup', 'post /rider/rentals/RN-1/absent', ...['cleaned', 'safety-check', 'repair'].map((a) => `post /hub/assets/BP-01/${a}`)];
 const OPS = ['get /ops/sos', 'get /ops/sos/reserve', 'post /ops/sos/SOS-1/call', 'post /ops/sos/SOS-1/send-rider', 'post /ops/sos/SOS-1/cannot-deliver', 'get /ops/orgs',

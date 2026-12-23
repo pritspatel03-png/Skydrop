@@ -89,3 +89,26 @@ describe('rental defects', () => {
     expect(res.body.error.code).toBe('BOOKING_NOT_FOUND'); // was the ownership check for every id
   });
 });
+
+describe('remaining defects', () => {
+  it('a hospital item is collected from the sending site by road', async () => {
+    await prisma.$executeRawUnsafe(`INSERT INTO organisations (id,name,status) VALUES ('org_fix','Fix Hospital','verified') ON CONFLICT DO NOTHING`);
+    await prisma.orgSite.createMany({ skipDuplicates: true, data: [
+      { id: 'site_fix_a', orgId: 'org_fix', name: 'A', lat: 12.99, lng: 77.60 }, { id: 'site_fix_b', orgId: 'org_fix', name: 'B', lat: 12.96, lng: 77.59 }] });
+    await prisma.orgMember.createMany({ skipDuplicates: true, data: [{ orgId: 'org_fix', userId: 'usr_fix_asha', role: 'requester' }] });
+    const item = (await import('../src/services/sos.js')).SOS_ITEMS.find((i) => !i.public)!;
+    const { request: r } = await sos.createOrgRequest('usr_fix_asha', { from_site_id: 'site_fix_a', to_site_id: 'site_fix_b', item_id: item.id, qty: 1,
+      cold_box: true, receiver_name: 'Ward 2', reference: 'REF-1' }, 'org-fix-1');
+    await sos.packed(r.id, { id: 'usr_fix_asha', role: 'hub_staff', hubId: 'hub_fix' }, undefined);
+    const vehicles = await prisma.sosVehicle.findMany({ where: { requestId: r.id } });
+    expect(vehicles.map((v) => v.kind)).toEqual(['rider']);
+    const route = vehicles[0].route as { lat: number }[];
+    expect(route.some((p) => Math.abs(p.lat - 12.99) < 1e-3)).toBe(true);
+  });
+  it('a used kit can be checked back in', async () => {
+    await prisma.sosKit.update({ where: { id: 'FIX-aed-1' }, data: { status: 'used' } });
+    expect((await sos.hubRequests({ id: 'usr_fix_asha', role: 'hub_staff', hubId: 'hub_fix' })).used_kits).toEqual(['FIX-aed-1']);
+    expect((await request(app).post('/api/v1/hub/sos/kits/FIX-aed-1/checked').set('Authorization', asha)).status).toBeLessThan(300);
+    expect((await prisma.sosKit.findUniqueOrThrow({ where: { id: 'FIX-aed-1' } })).status).toBe('ready');
+  });
+});

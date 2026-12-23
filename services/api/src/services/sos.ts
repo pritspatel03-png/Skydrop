@@ -213,7 +213,7 @@ export async function createRequest(
   if (!result.created) {
     // A retry after a failed dispatch must still send help.
     const r = result.request;
-    return r.status === 'received' && !r.hubId ? { ...result, request: await start(r.id, now) } : result;
+    return r.status === 'received' && !r.hubId && now.getTime() - r.sentAt.getTime() > 10_000 ? { ...result, request: await start(r.id, now) } : result;
   }
   recent = [...recent.filter((t) => t > now.getTime() - 60_000), now.getTime()];
   if (recent.length === 30) await publish('ops', { type: 'alert', level: 'warning', code: 'SOS_VOLUME', message: 'Unusual number of SOS requests' });
@@ -263,13 +263,13 @@ async function dropPointNear(hubId: string, at: LatLng, maxM: number, db: Db) {
 }
 
 /** A drone for this trip, or why not. SOS never skips a flight check. */
-async function eligibleDrone(db: Db, hubId: string, dpId: string | undefined, weightG: number, hospital: boolean, now: Date) {
+async function eligibleDrone(db: Db, hubId: string, dpId: string | undefined, weightG: number, now: Date) {
   if (!(await modes()).drones_enabled || !(await canFly(db))) return { why: 'DRONES_OFF' };
   if (await isHoldActiveForHub(hubId)) return { why: 'WEATHER_HOLD' };
   if (!dpId) return { why: 'NO_DROP_POINT' };
   if (await kiteBlocks(dpId, now)) return { why: 'KITE_HOURS' };
   const pick = () => chooseDrone(hubId, dpId, weightG, db, true,
-    { keepForSos: hospital, reservePct: config.SOS_BATTERY_RESERVE_PCT });
+    { keepForSos: false, reservePct: config.SOS_BATTERY_RESERVE_PCT });
   let choice = await pick();
   if (!choice.drone && choice.path) {
     // An order still on the ground can wait; a loaded drone in the air is never touched.
@@ -307,7 +307,10 @@ export async function dispatch(id: string, now = new Date()) {
     ? await prisma.orgSite.findMany({ where: { id: { in: [r.fromSiteId!, r.toSiteId!] } } }) : [];
   const origin = hospital ? sites.find((s) => s.id === r.fromSiteId)! : { lat: r.lat!, lng: r.lng! };
   const target = hospital ? sites.find((s) => s.id === r.toSiteId)! : origin;
-  const hubs = await hubsNear(origin, cfg.max_km, now);
+  // A hub with someone on duty comes first; an unstaffed one is only the fallback.
+  const near = await hubsNear(origin, cfg.max_km, now);
+  const staffed = await Promise.all(near.map(async (h) => Boolean(await redis.get(`sos:duty:${h.id}`))));
+  const hubs = [...near.filter((_, i) => staffed[i]), ...near.filter((_, i) => !staffed[i])];
 
   await prisma.$transaction(async (tx) => {
     // One dispatch at a time: oldest first, nobody is ranked.
@@ -321,12 +324,15 @@ export async function dispatch(id: string, now = new Date()) {
         ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED` : [];
       if (it.public && !kits.length) { failure = 'NO_KIT'; continue; }
       const dp = await dropPointNear(hub.id, target, cfg.drop_point_m, tx);
-      const air = await eligibleDrone(tx, hub.id, dp?.id, it.weightG, hospital, now);
       const rider = await idleRider(tx, hub.id, hospital);
       // With one kit, it goes to the vehicle that can reach the person themselves.
       const riderKit = it.public ? kits[0]?.id : null;
       const droneKit = it.public ? kits[1]?.id ?? (rider ? undefined : kits[0]?.id) : null;
-      const drone = air.drone && (hospital || droneKit) ? air.drone : null;
+      // shortcut: a drone cannot land and load at a pickup site yet, so hospital items go by road.
+      // No kit for a drone: do not look for one, which could cancel a waiting order's flight for nothing.
+      const air: { drone?: { id: string; name: string }; why?: string } = hospital ? { why: 'NO_DRONE_PICKUP' }
+        : droneKit ? await eligibleDrone(tx, hub.id, dp?.id, it.weightG, now) : {};
+      const drone = air.drone;
       if (!rider && !drone) {
         failure = ['WEATHER_HOLD', 'KITE_HOURS'].includes(air.why ?? '') ? 'WEATHER_AND_NO_RIDER' : 'NO_VEHICLE';
         reserveOnly ||= hospital && Boolean(await idleRider(tx, hub.id, false));
@@ -376,6 +382,7 @@ async function setVehicle(db: Db, v: SosVehicle, status: 'released' | 'aborted')
 }
 
 async function releaseAll(requestId: string) {
+  await useArrivedKits(requestId);
   const vehicles = await prisma.sosVehicle.findMany({ where: { requestId, status: { in: ['assigned', 'moving'] } } });
   for (const v of vehicles) {
     await setVehicle(prisma, v, 'released');
@@ -383,6 +390,20 @@ async function releaseAll(requestId: string) {
       await driver.command(v.vehicleId, 'return_to_hub').catch(() => logger.warn({ requestId }, 'drone return command failed'));
     }
   }
+}
+
+// A kit that reached someone is used, not waiting: the hub restocks it after checking it.
+async function useArrivedKits(requestId: string) {
+  const gone = await prisma.sosVehicle.findMany({ where: { requestId, status: 'arrived', kitId: { not: null } } });
+  await prisma.sosKit.updateMany({ where: { id: { in: gone.map((v) => v.kitId!) }, status: 'assigned' }, data: { status: 'used' } });
+}
+
+export async function restockKit(kitId: string, staff: Staff) {
+  const kit = await prisma.sosKit.findUnique({ where: { id: kitId } });
+  if (!kit || (staff.role === 'hub_staff' && kit.hubId !== staff.hubId)) throw new AppError(404, 'KIT_NOT_FOUND', 'Kit not found at this hub');
+  if (kit.status === 'assigned') throw new AppError(409, 'ILLEGAL_STATE', 'This kit is out on a request');
+  await prisma.sosKit.update({ where: { id: kitId }, data: { status: 'ready' } });
+  await prisma.auditLog.create({ data: { actorUserId: staff.id, action: 'sos_kit_checked', entity: 'sos_kit', entityId: kitId } });
 }
 
 // ---- requester actions ---------------------------------------------------------------
@@ -504,15 +525,22 @@ export async function droneAborted(flightId: string) {
   if (v) await droneFailed(await find(v.requestId), v, 'RETURNING');
 }
 
-async function launchRider(v: SosVehicle, from: LatLng, now: Date) {
+async function launchRider(v: SosVehicle, from: LatLng, now: Date, via?: LatLng) {
   const to = { lat: v.destLat, lng: v.destLng };
-  const route = await bikeRoute(`sos:${v.requestId}:${from.lat},${from.lng}:${to.lat},${to.lng}`, from, to, metres(from, to));
+  const leg = (a: LatLng, b: LatLng) => bikeRoute(`sos:${v.requestId}:${a.lat},${a.lng}:${b.lat},${b.lng}`, a, b, metres(a, b));
+  const legs = via ? [await leg(from, via), await leg(via, to)] : [await leg(from, to)];
+  const route = { rideMin: legs.reduce((n, l) => n + l.rideMin, 0), points: legs.flatMap((l) => l.points) };
   await prisma.sosVehicle.update({ where: { id: v.id }, data: {
     status: 'moving', startedAt: now, arriveAt: new Date(now.getTime() + Math.max(1, route.rideMin) * 60_000),
     lat: from.lat, lng: from.lng, startLat: from.lat, startLng: from.lng, positionAt: now,
     route: route.points.map((p) => ({ lat: p.lat, lng: p.lng })),
   } });
 }
+
+const pickupSite = async (r: SosRequest): Promise<LatLng> => {
+  const site = await prisma.orgSite.findUniqueOrThrow({ where: { id: r.fromSiteId! } });
+  return { lat: site.lat, lng: site.lng };
+};
 
 export const packed = (id: string, staff: Staff, kitId: string | undefined, now = new Date()) => serial(id, async () => {
   let r = await forHub(id, staff);
@@ -532,12 +560,7 @@ export const packed = (id: string, staff: Staff, kitId: string | undefined, now 
   await log(prisma, id, 'packed', staff.id, { kit: carrier.kitId }, now);
   const [hub] = await prisma.$queryRaw<Point[]>`SELECT id, ST_Y(location::geometry) lat, ST_X(location::geometry) lng FROM hubs WHERE id=${r.hubId}`;
   if (carrier.kind === 'drone') await launchDrone(r, carrier, now);
-  else await launchRider(carrier, hub, now);
-  if (hospital) {
-    // The follower leaves with the box, by road.
-    const follower = vehicles.find((v) => v.kind === 'rider' && !v.kitId && v.status === 'assigned');
-    if (follower) await launchRider(follower, hub, now);
-  }
+  else await launchRider(carrier, hub, now, hospital ? await pickupSite(r) : undefined);
   r = await find(id);
   if (r.status === 'owned' && await prisma.sosVehicle.count({ where: { requestId: id, status: 'moving' } })) {
     await move(prisma, r, 'moving', staff.id, {}, now);
@@ -565,6 +588,7 @@ export async function close(id: string, staff: Staff) {
     throw new AppError(409, 'HANDOVER_MISSING', 'Both handovers are needed before closing');
   }
   await move(prisma, r, 'closed', staff.id);
+  await useArrivedKits(id);
   await notify({ ...r, status: 'closed' });
 }
 
@@ -826,7 +850,8 @@ export async function hubRequests(staff: Staff) {
     where.AND = { OR: [{ hubId: staff.hubId }, { id: { in: escalated.map((e) => e.requestId) } }] };
   }
   const rows = await prisma.sosRequest.findMany({ where, orderBy: { sentAt: 'asc' } });
-  return { items: await Promise.all(rows.map((r) => view(r, 'hub'))) };
+  const used = await prisma.sosKit.findMany({ where: { status: 'used', hubId: staff.hubId ?? undefined }, select: { id: true }, orderBy: { id: 'asc' } });
+  return { items: await Promise.all(rows.map((r) => view(r, 'hub'))), used_kits: used.map((k) => k.id) };
 }
 
 export async function opsRequests(status: 'open' | 'all') {

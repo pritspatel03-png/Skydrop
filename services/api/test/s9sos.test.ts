@@ -299,17 +299,15 @@ describe('S9-BE-04 hospitals', () => {
     expect((await send(nurse, { reference: 'Ravi Kumar' })).body.error.code).toBe('NO_PATIENT_NAMES');
   });
 
-  it('BE-02 AC8 for blood only one vehicle ever holds the box, and the rider takes over', async () => {
+  it('BE-02 AC8 for blood only one vehicle ever holds the box', async () => {
+    // By road for now: a drone cannot yet land and load at the sending site.
     await world({ drones: 2 });
     const res = await send();
     const holders = async () => (await kitsFor(res.body.id)).filter((v) => v.kitId === 'box' && v.status !== 'aborted');
     expect(await holders()).toHaveLength(1);
-    expect((await holders())[0].kind).toBe('drone');
-    await hubPost(res.body.id, 'packed');
-    const drone = (await kitsFor(res.body.id))[0];
-    await sos.droneAborted(drone.flightId!);
-    expect(await holders()).toHaveLength(1);
     expect((await holders())[0].kind).toBe('rider');
+    await hubPost(res.body.id, 'packed');
+    expect(await holders()).toHaveLength(1);
   });
 
   it('AC3 both handovers are required before closing', async () => {

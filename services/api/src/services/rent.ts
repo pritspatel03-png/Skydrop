@@ -254,7 +254,7 @@ async function intent(amount: number, metadata: Record<string, string>, key: str
   const pi = await requireStripe().paymentIntents.create(
     { amount, currency: config.STRIPE_CURRENCY, metadata, automatic_payment_methods: { enabled: true } },
     { idempotencyKey: key },
-  );
+  ).catch(() => { throw new AppError(503, 'STRIPE_UNAVAILABLE', 'Card payments are not working just now'); });
   return { payment_intent_id: pi.id, client_secret: pi.client_secret, publishable_key: config.STRIPE_PUBLISHABLE_KEY, amount, currency: config.STRIPE_CURRENCY };
 }
 const total = (b: RentalBooking) => b.rentPaise + b.deliveryPaise + b.pickupPaise + b.depositPaise;
@@ -523,6 +523,10 @@ export async function customerAbsent(staff: Staff, id: string) {
   await log(prisma, id, 'customer_absent', staff.id);
 }
 
+/** What goes back: everything if we never delivered it, otherwise the deposit less charges. */
+const owed = (b: RentalBooking, keep: number) =>
+  (b.inspection as { failed_delivery?: boolean } | null)?.failed_delivery ? b.paidPaise : b.depositPaise - keep;
+
 /** Refund the deposit less approved charges. Charges can never pass the deposit. */
 async function settle(b: RentalBooking, actor: string, reason: string, now = new Date()) {
   const damage = (b.decision as { amount?: number } | null)?.amount ?? 0;
@@ -530,7 +534,7 @@ async function settle(b: RentalBooking, actor: string, reason: string, now = new
   const item = await itemOr404(b.itemId);
   const next = await move(prisma, b, 'settled', actor, reason, { settledAt: now, replyBy: null }, now);
   await prisma.rentalAsset.update({ where: { tag: b.assetTag }, data: { status: 'cleaning', needsCheck: item.walkingAid } });
-  await refund(b.id, 'deposit', b.depositPaise - keep).catch(() => logger.warn({ bookingId: b.id }, 'deposit refund pending'));
+  await refund(b.id, 'deposit', owed(b, keep)).catch(() => logger.warn({ bookingId: b.id }, 'deposit refund pending'));
   await changed(next);
   return next;
 }
@@ -543,13 +547,15 @@ export async function inspect(
   let b = await forHub(staff, id);
   if (b.inspectedAt) return; // sent twice from offline
   if (!['picked_up', 'delivery_failed'].includes(b.status)) throw new AppError(409, 'ILLEGAL_STATE', 'Nothing to check in', { status: b.status });
+  const failed = b.status === 'delivery_failed';
   if ((input.result === 'damaged' || input.result === 'missing') && !await photoCount(id, 'in')) {
     throw new AppError(422, 'PHOTOS_REQUIRED', 'Take a photo of what changed');
   }
   b = await move(prisma, b, 'inspecting', staff.id, undefined,
-    { receivedAt: now, inspectedAt: now, inspectedBy: staff.id, inspection: input as Prisma.InputJsonValue }, now);
+    { receivedAt: now, inspectedAt: now, inspectedBy: staff.id, inspection: { ...input, failed_delivery: failed } as Prisma.InputJsonValue }, now);
   await prisma.rentalAsset.update({ where: { tag: b.assetTag }, data: { condition: input.result === 'damaged' ? 'damaged' : 'good' } });
-  if (input.result === 'fine' || input.result === 'dirty') await settle(b, staff.id, input.result, now);
+  // The customer never had it, so nothing that is wrong with it is theirs to pay for.
+  if (failed || input.result === 'fine' || input.result === 'dirty') await settle(b, staff.id, input.result, now);
   else await changed(await move(prisma, b, 'damage_review', staff.id, input.result, {}, now));
 }
 
@@ -628,6 +634,7 @@ export async function safetyCheck(staff: Staff, tag: string) {
 export async function repair(staff: Staff, tag: string, until: string, now = new Date()) {
   const a = await unit(staff, tag);
   const from = localToday('Asia/Kolkata', now);
+  if (until < from) throw new AppError(422, 'BAD_DATES', 'Pick a date from today');
   if (!await block(prisma, a.tag, null, from, until, 0, 'repair')) throw new AppError(409, 'UNIT_TAKEN', 'Move its bookings first');
   await prisma.rentalAsset.update({ where: { tag }, data: { status: 'repair' } });
   await audit(staff.id, 'rental_repair', tag);
@@ -712,10 +719,9 @@ export async function rentSweep(now = new Date()) {
     await settle(b, 'system', 'no reply within 48 hours', now);
   }
   for (const b of await prisma.rentalBooking.findMany({ where: { status: 'settled' } })) {
-    const item = await itemOr404(b.itemId);
     const keep = Math.min(b.depositPaise, b.lateFeePaise + ((b.decision as { amount?: number } | null)?.amount ?? 0));
     // Retry a refund the provider did not take; close after a day, but never while money is still owed.
-    if (await refund(b.id, 'deposit', item && b.depositPaise - keep).then(() => false, () => true)) continue;
+    if (await refund(b.id, 'deposit', owed(b, keep)).then(() => false, () => true)) continue;
     if (b.settledAt && now.getTime() - b.settledAt.getTime() >= DAY) await move(prisma, b, 'closed', 'system', undefined, {}, now);
   }
 

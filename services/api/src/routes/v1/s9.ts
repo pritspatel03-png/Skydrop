@@ -13,6 +13,9 @@ import * as rent from '../../services/rent.js';
 import { activity } from '../../services/activity.js';
 
 export const s9Router = Router();
+// The database cannot store a NUL character: refuse it here instead of failing later.
+s9Router.use((req, _res, next) => next(/\\u0000|%00/.test(JSON.stringify(req.body ?? {}) + req.originalUrl)
+  ? new AppError(400, 'VALIDATION_ERROR', 'Invalid characters') : undefined));
 const hub = [requireAuth, requireHubStaff];
 const ops = [requireAuth, requireRoles('dispatcher', 'admin')];
 const admin = [requireAuth, requireRoles('admin')];
@@ -96,6 +99,7 @@ s9Router.post('/hub/sos/duty', ...hub, handle(async (req) => {
   const { on } = z.object({ on: z.boolean() }).parse(req.body);
   if (req.user!.hubId) await sos.setDuty(req.user!.hubId, on);
 }));
+s9Router.post('/hub/sos/kits/:id/checked', ...hub, handle((req) => sos.restockKit(req.params.id, req.user!)));
 s9Router.get('/hub/sos', ...hub, handle((req) => sos.hubRequests(req.user!)));
 const hubSos = (path: string, fn: (req: Request) => Promise<unknown>) =>
   s9Router.post(`/hub/sos/:id/${path}`, ...hub, handle(async (req) => {
@@ -153,7 +157,7 @@ s9Router.get('/rent/items', handle((req) => rent.listItems(
   short(40).optional().parse(req.query.category), short(60).optional().parse(req.query.query))));
 s9Router.get('/rent/items/:id', handle((req) => rent.getItem(req.params.id)));
 s9Router.get('/rent/items/:id/availability', handle((req) => {
-  const q = z.object({ from: date, to: date }).parse(req.query);
+  const q = z.object({ from: date, to: date }).refine((x) => x.from <= x.to, 'From must be before to').parse(req.query);
   return rent.availability(req.params.id, q.from, q.to);
 }));
 s9Router.post('/rent/quote', handle((req) => {
@@ -248,5 +252,5 @@ s9Router.post('/ops/rentals/:id/pause-fees', ...ops, handle((req) =>
 // ---- activity ---------------------------------------------------------------------------
 s9Router.get('/me/activity', requireAuth, handle((req) => activity(req.user!.id, z.object({
   kind: z.enum(['order', 'rental', 'sos']).optional(), limit: z.coerce.number().int().min(1).max(50).default(20),
-  cursor: short(80).optional(),
+  cursor: short(80).refine((c) => !Number.isNaN(Date.parse(c.split('|')[0])), 'Bad cursor').optional(),
 }).parse(req.query))));
