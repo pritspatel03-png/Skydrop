@@ -6,13 +6,13 @@ const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }));
 jest.mock('../lib/auth', () => ({ bootstrap: async () => null }));
 
-it('opens phone sign-in directly after a signed-out splash', async () => {
+it('opens the welcome page after a signed-out splash', async () => {
   render(
     <SafeAreaProvider initialMetrics={{ insets: { top: 0, left: 0, bottom: 0, right: 0 },
       frame: { x: 0, y: 0, width: 390, height: 844 } }}>
       <Splash />
     </SafeAreaProvider>,
   );
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/welcome'));
   expect(mockReplace).toHaveBeenCalledTimes(1);
 });

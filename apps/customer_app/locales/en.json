@@ -361,5 +361,22 @@
   "activitySos": "SOS",
   "activityEmpty": "Nothing here yet.",
   "activityMore": "Show more",
-  "talkSos": "Open SOS"
+  "talkSos": "Open SOS",
+  "welcomeArt": "A city seen from above. A drone flies along a straight line from the hub roof to a home. A rider crosses the bridge by road.",
+  "welcomeTitle": "Medicines,\nacross the city",
+  "welcomeSub": "By drone where allowed, by bike everywhere",
+  "welcomeStart": "Start with your phone",
+  "welcomeDemo": "Demo in Ahmedabad. Deliveries are simulated.",
+  "phoneArt": "The hub roof. A drone waits on its pad and the line hangs slack.",
+  "phoneTitle": "What’s your number?",
+  "phoneHelp1": "We text you a 6-digit code. No password.",
+  "phoneHelp2": "Staff only see the last 4 digits.",
+  "textMeCode": "Text me a code",
+  "countryCode": "Country code {cc}",
+  "codeArt": "The drone is close to your home. The line is tight.",
+  "codeTitle": "Type the code",
+  "testCode": "Test build, no text is sent. Code:",
+  "signIn": "Sign in",
+  "sendAgainIn": "Send again in {time}",
+  "back": "Back"
 }

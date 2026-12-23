@@ -11,7 +11,8 @@
   "peerDependencies": {
     "@expo/vector-icons": "*",
     "react": "*",
-    "react-native": "*"
+    "react-native": "*",
+    "react-native-svg": "*"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

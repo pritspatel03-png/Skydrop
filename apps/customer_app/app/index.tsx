@@ -32,7 +32,7 @@ export default function Splash() {
       const user = await bootstrap().catch(() => null);
       if (cancelled) return;
       if (user) router.replace(user.default_drop_point_id ? '/home' : '/drop-point');
-      else router.replace('/login');
+      else router.replace('/welcome');
     })();
     return () => {
       cancelled = true;

@@ -5,3 +5,5 @@ node_modules
 coverage
 packages/shared/src/api/types.ts
 docs/tickets
+packages/shared/src/art/svg.ts
+apps/customer_app/components/design/scenes-*.ts

@@ -19,6 +19,6 @@ describe('customer app', () => {
         <Phone />
       </SafeAreaProvider>,
     );
-    expect(screen.getByText('Enter your mobile number')).toBeTruthy();
+    expect(screen.getByText('What’s your number?')).toBeTruthy();
   });
 });

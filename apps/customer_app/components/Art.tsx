@@ -1,6 +1,6 @@
-import { SvgXml } from 'react-native-svg';
+import { Scene } from '@skydrop/ui-native/src/art';
 import { ART, type ArtName } from './artSvg';
 
 export function Art({ name, size }: { name: ArtName; size: number }) {
-  return <SvgXml xml={ART[name]} width={size} height={size} accessible={false} />;
+  return <Scene xml={ART[name]} width={size} height={size} />;
 }

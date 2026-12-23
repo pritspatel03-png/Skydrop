@@ -1,27 +1,14 @@
-import { preview } from '../visual/seed';
 import { useEffect, useState } from 'react';
 import { Modal, View, StyleSheet, Pressable } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  Sheet,
-  H2,
-  Screen,
-  H1,
-  Body,
-  Caption,
-  Button,
-  OtpInput,
-  BackButton,
-  theme,
-  Shake,
-  haptics,
-} from '@skydrop/ui-native';
+import { Sheet, H2, Body, Caption, Button, theme, haptics } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
+import { Code } from '../components/design/RC01';
 import { requestOtp, verifyOtp } from '../lib/auth';
 import { useT } from '../lib/i18n';
 
-// C04 Enter code -> POST /auth/otp/verify.
+// RC-01 code state -> POST /auth/otp/verify.
 export default function Verify() {
   const router = useRouter();
   const t = useT();
@@ -31,28 +18,17 @@ export default function Verify() {
     resend_after: string;
     dev_otp: string;
   }>();
-  const phone = params.phone ?? (preview() ? '+91 98250 12345' : '');
+  const phone = params.phone ?? '';
 
   const [requestId, setRequestId] = useState(params.request_id ?? '');
-  const [code, setCode] = useState(
-    preview('C04') ? '4829' : preview('C04b--wrong-code') ? '482910' : '',
-  );
-  const [error, setError] = useState<string | null>(
-    preview('C04b--wrong-code')
-      ? t('wrongCode', { n: 2 })
-      : preview('C04b--expired')
-        ? t('expired')
-        : null,
-  );
-  const [expired, setExpired] = useState(preview('C04b--expired'));
-  const [wrong, setWrong] = useState(preview('C04b--wrong-code'));
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [seconds, setSeconds] = useState(
-    preview('C04b--expired') ? 0 : Number(params.resend_after ?? (preview() ? 24 : 30)),
-  );
+  const [seconds, setSeconds] = useState(Number(params.resend_after ?? 30));
 
   useEffect(() => {
-    if (preview() || seconds <= 0) return;
+    if (seconds <= 0) return;
     const t = setTimeout(() => setSeconds((s) => s - 1), 1000);
     return () => clearTimeout(t);
   }, [seconds]);
@@ -70,7 +46,6 @@ export default function Verify() {
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.code === 'INVALID_OTP') {
-          setWrong(true);
           const left = (e.details?.attempts_left as number | undefined) ?? 0;
           setError(t('wrongCode', { n: left }));
         } else if (e.code === 'OTP_EXPIRED') {
@@ -85,14 +60,13 @@ export default function Verify() {
     }
   };
 
-  const [help, setHelp] = useState(preview('S1x-08--didnt-get-code'));
+  const [help, setHelp] = useState(false);
   const resend = async () => {
     if (busy || seconds > 0) return;
     setBusy(true);
     try {
       const r = await requestOtp(phone);
       setExpired(false);
-      setWrong(false);
       setError(null);
       setRequestId(r.request_id);
       setCode('');
@@ -104,127 +78,27 @@ export default function Verify() {
     }
   };
 
+  const local = phone.replace(/^\+(91|1)/, '');
   return (
-    <Screen avoidKeyboard>
-      <View style={{ gap: 14 }}>
-        <BackButton onPress={() => router.back()} />
-        <H1>{t('enterCode')}</H1>
-        <Body style={{ color: theme.colors.muted }}>
-          {t('sentTo', { phone })}
-          {'  '}
-          <Caption style={styles.edit} onPress={() => router.back()}>
-            {t('edit')}
-          </Caption>
-        </Body>
-        {!(wrong || expired) && <Caption style={styles.label}>{t('sixDigit')}</Caption>}
-        {expired ? (
-          <View style={{ gap: 10, flexDirection: 'row' }}>
-            {Array.from({ length: 6 }, (_, i) => (
-              <View
-                key={i}
-                style={{ flex: 1, height: 60, borderRadius: 14, backgroundColor: '#EFEAE1' }}
-              />
-            ))}
-          </View>
-        ) : (
-          <Shake trigger={error} testID="otp-shake">
-            <OtpInput
-              autoFocus={!preview()}
-              value={code}
-              onChange={(c) => {
-                setWrong(false);
-                setCode(c);
-                setError(null);
-              }}
-              error={!!error}
-            />
-          </Shake>
-        )}
-        {expired && (
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: 12,
-              padding: 16,
-              borderRadius: 18,
-              backgroundColor: '#FFF1D6',
-            }}
-          >
-            <Ionicons name="warning-outline" size={20} color="#985000" />
-            <View style={{ flex: 1, gap: 5 }}>
-              <Body style={{ fontWeight: '700', color: '#985000' }}>{t('codeExpiredTitle')}</Body>
-              <Caption style={{ color: '#985000' }}>{t('codeExpiredHint')}</Caption>
-            </View>
-          </View>
-        )}
-        {expired && error === t('expired') ? null : error ? (
-          <View style={styles.hintRow}>
-            <Ionicons name="alert-circle" size={18} color={theme.colors.error} />
-            <Caption style={{ color: theme.colors.error }}>{error}</Caption>
-          </View>
-        ) : (
-          <View style={styles.hintRow}>
-            <Ionicons name="time-outline" size={18} color={theme.colors.primary} />
-            <Caption>
-              {seconds > 0
-                ? t('resendIn', { time: `0:${String(seconds).padStart(2, '0')}` })
-                : t('canResendNow')}
-            </Caption>
-          </View>
-        )}
-        {params.dev_otp ? (
-          <Caption style={{ color: theme.colors.primary, fontWeight: '600' }}>
-            Dev code: {params.dev_otp}
-          </Caption>
-        ) : null}
-      </View>
-      <View style={{ flex: 1 }} />
-      <View style={{ gap: 10, paddingBottom: 12 }}>
-        {expired ? (
-          <Button
-            disabled={busy || seconds > 0}
-            label={
-              seconds > 0
-                ? t('resendIn', { time: '0:' + String(seconds).padStart(2, '0') })
-                : t('newCode')
-            }
-            onPress={resend}
-          />
-        ) : wrong ? (
-          <Pressable
-            style={{
-              borderRadius: 28,
-              borderWidth: 1,
-              borderColor: '#E3DED4',
-              backgroundColor: '#fff',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: 52,
-            }}
-            onPress={() => {
-              setWrong(false);
-              setCode('');
-              setError(null);
-            }}
-          >
-            <Body style={{ fontWeight: '600' }}>{t('tryAgainCode')}</Body>
-          </Pressable>
-        ) : (
-          <Button
-            label={busy ? t('verifying') : t('verify')}
-            disabled={code.length < 6 || busy}
-            loading={busy}
-            onPress={verify}
-          />
-        )}
-        <Pressable
-          disabled={busy}
-          onPress={() => (expired ? router.back() : setHelp(true))}
-          style={{ minHeight: 48, justifyContent: 'center' }}
-        >
-          <Caption style={styles.resend}>{expired ? t('differentNumber') : t('otpHelp')}</Caption>
-        </Pressable>
-      </View>
+    <>
+      <Code
+        code={code}
+        onCode={(v) => {
+          setCode(v);
+          setError(null);
+        }}
+        sentTo={local.length === 10 ? `${local.slice(0, 5)} ${local.slice(5)}` : local}
+        devCode={params.dev_otp || undefined}
+        error={error}
+        seconds={seconds}
+        busy={busy}
+        cta={expired ? t('newCode') : busy ? t('verifying') : t('signIn')}
+        canSubmit={expired ? !busy && seconds <= 0 : code.length === 6 && !busy}
+        onSubmit={expired ? resend : verify}
+        onResend={resend}
+        onChange={() => router.back()}
+        onHelp={() => setHelp(true)}
+      />
       <Modal visible={help} transparent onRequestClose={() => setHelp(false)}>
         <View style={{ flex: 1, backgroundColor: '#0E1B2C70', justifyContent: 'flex-end' }}>
           <Pressable
@@ -296,13 +170,10 @@ export default function Verify() {
           </Sheet>
         </View>
       </Modal>
-    </Screen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   edit: { color: theme.colors.primary, fontWeight: '600' },
-  label: { fontWeight: '600', color: theme.colors.ink, marginTop: 6 },
-  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  resend: { textAlign: 'center', color: theme.colors.primary },
 });
