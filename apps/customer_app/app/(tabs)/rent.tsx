@@ -93,6 +93,7 @@ export default function Rent() {
           <Text style={[s.title, { padding: 20 }]} accessibilityRole="header">{t('rentTitle')}</Text>
           {items.isLoading && <View style={{ padding: 20, gap: 8 }}>{[0, 1, 2].map((i) => <Shimmer key={i} style={{ height: 150 }} />)}</View>}
           {items.isError && <View style={{ padding: 20, gap: 12 }}><Text style={s.text}>{(items.error as Error).message}</Text><Button label={t('retry')} onPress={() => void items.refetch()} /></View>}
+          {!!error && <Text accessibilityRole="alert" style={[s.text, { paddingHorizontal: 20 }]}>{error}</Text>}
           {items.data && !items.data.items.length && <Text style={[s.text, { padding: 20 }]}>{t('rentEmpty')}</Text>}
           <View style={s.catalogue}>
             {items.data?.items.map((i) => (

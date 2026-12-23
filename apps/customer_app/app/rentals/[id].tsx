@@ -82,6 +82,8 @@ export default function Rental() {
               <View style={s.row}>
                 <Text style={[s.text, { flex: 1 }]}>{t('rentalExtend', { days: EXTEND_DAYS })}</Text>
                 <Button label={t('rentalExtendPay', { amount: formatPaise(extra.data.extra) })} variant="secondary" size="md" disabled={busy}
+                  onPress={() => void run(() => payBooking(b.id, 'card', 'extend', { to: extendTo }))} />
+                <Button label={t('rentPayDemo')} variant="secondary" size="md" disabled={busy}
                   onPress={() => void run(() => payBooking(b.id, 'demo', 'extend', { to: extendTo }))} />
               </View>
             )}

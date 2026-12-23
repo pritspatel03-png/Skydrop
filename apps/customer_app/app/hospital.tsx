@@ -75,19 +75,21 @@ export default function Hospital() {
             <TextInput style={s.input} value={temp} onChangeText={setTemp} keyboardType="numeric" placeholder={t('hospTemp')} accessibilityLabel={t('hospTemp')} />
             {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
           </View>
-          <SosFollow r={r} onCancel={() => setOpenId(null)} onDone={() => setOpenId(null)} />
+          <SosFollow r={r} onDone={() => setOpenId(null)}
+            onCancel={() => void api.post<SosView>(`/api/v1/sos/requests/${openId}/cancel`, {}).then((next) => qc.setQueryData(['org-sos', openId], next)).catch(failed)} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
           <H1>{t('hospTitle')}</H1>
           {org.isLoading && <Body>…</Body>}
-          {org.isError && <Body>{t('hospNotMember')}</Body>}
-          {org.data && org.data.organisation.status !== 'verified' && (
+          {org.isError && <><Body>{t('sosError')}</Body><Button label={t('retry')} onPress={() => void org.refetch()} /></>}
+          {org.data && !org.data.organisation && <Body>{t('hospNotMember')}</Body>}
+          {org.data?.organisation && org.data.organisation.status !== 'verified' && (
             <Body>{t(org.data.organisation.status === 'pending' ? 'hospPending' : 'hospSuspended', { number: '112' })}</Body>
           )}
-          {org.data?.organisation.status === 'verified' && ((d) => (
+          {org.data?.organisation?.status === 'verified' && ((d) => (
             <>
-              <Caption>{d.organisation.name}</Caption>
+              <Caption>{d.organisation!.name}</Caption>
               <View style={s.sentence}>
                 <Text style={s.join}>{t('hospSend')}</Text>
                 <Word label={t('hospQty', { qty: form.qty })} onPress={() => setForm({ ...form, qty: (form.qty % 6) + 1 })} />

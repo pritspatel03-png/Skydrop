@@ -82,7 +82,7 @@ function Map_({ r }: { r: SosRow }) {
   );
 }
 
-type Action = { label: string; path: string; body: object; note: string };
+type Action = { id: string; label: string; path: string; body: object; note: string };
 
 function Orgs() {
   const qc = useQueryClient();
@@ -154,7 +154,8 @@ export function SosBoard() {
     mutationFn: (id: string) => api.request<{ phone: string | null; owner_phone: string | null }>(`/api/v1/ops/sos/${id}/call`, { method: 'POST' }),
     onSuccess: (data, id) => setPhones((p) => ({ ...p, [id]: data })),
   });
-  const ask = (label: string, path: string, body: object, note = '') => { run.reset(); setAction({ label, path, body, note }); };
+  // The box belongs to one request: selecting it pins it, so re-sorting cannot move the action to another.
+  const ask = (label: string, path: string, body: object, note = '') => { run.reset(); setReason(''); setSelected(r!.id); setAction({ id: r!.id, label, path, body, note }); };
 
   return (
     <div className="flex min-h-full flex-col">
@@ -169,7 +170,7 @@ export function SosBoard() {
       {view === 'orgs' ? <Orgs /> : (
         <div className="grid flex-1 gap-4 p-5 xl:grid-cols-[300px_minmax(0,1fr)_320px]">
           <section aria-label="Open requests">
-            <h1 className="font-head text-2xl font-semibold">{waiting.length} SOS {waiting.length === 1 ? 'request' : 'requests'} open</h1>
+            <h1 className="font-head text-2xl font-semibold">{q.data ? `${waiting.length} SOS ${waiting.length === 1 ? 'request' : 'requests'} open` : 'SOS requests'}</h1>
             <p className="text-xs text-d-muted">Simulated data</p>
             <Status loading={q.isLoading} error={q.error} retry={() => void q.refetch()} />
             <ul className="mt-3">
@@ -205,7 +206,7 @@ export function SosBoard() {
           </section>
 
           <section aria-label="Map and reserve" className="min-w-0">
-            {r ? <Map_ r={r} /> : !q.isLoading && <p className="py-16 text-center text-d-muted">No open requests.</p>}
+            {r ? <Map_ r={r} /> : q.data && <p className="py-16 text-center text-d-muted">No open requests.</p>}
             <h2 className="mt-4 font-head text-lg font-semibold">What each hub has left for SOS</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -259,12 +260,12 @@ export function SosBoard() {
                   <p className="mt-2 text-sm text-d-muted">Each one asks you to confirm.</p>
                 </div>
               )}
-              {action && (
+              {action && action.id === r.id && (
                 <div role="alertdialog" aria-label={action.label} className="mt-4 rounded-xl border border-d-link bg-d-panel p-4">
                   <p className="font-semibold">{action.label}?</p>
                   {action.note === 'reason' && (
                     <label className="mt-2 block text-sm">Reason
-                      <input className="mt-1 h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5" value={reason} onChange={(e) => setReason(e.target.value)} />
+                      <input className="mt-1 h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5" maxLength={60} value={reason} onChange={(e) => setReason(e.target.value)} />
                     </label>
                   )}
                   {run.error && <p role="alert" className="mt-2 text-sm text-d-errorText">{(run.error as Error).message}</p>}

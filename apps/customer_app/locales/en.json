@@ -225,6 +225,7 @@
   "sosStillSend": "It has not been sent. Send it now?",
   "sosSendNow": "Send it now",
   "sosDrop": "Don’t send",
+  "sosStartNew": "Start a new request",
   "sosBack": "Back",
   "sosOtherTabs": "Other tabs",
   "sosCancel": "Cancel request",

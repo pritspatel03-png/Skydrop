@@ -38,7 +38,7 @@ function DamageCase({ d, done }: { d: Damage; done: () => void }) {
     mutationFn: (body: object) => api.request(`/api/v1/ops/rentals/${d.id}/damage-decision`, { method: 'POST', body }),
     onSuccess: done,
   });
-  const keep = d.damage?.amount ?? (Math.round(Number(amount) * 100) || 0);
+  const keep = Math.min(d.money.deposit, d.damage?.amount ?? (Math.round(Number(amount) * 100) || 0));
   const rental = d.money.rent + d.money.delivery + d.money.pickup;
   return (
     <article className="border-t border-d-line pt-4">
@@ -79,7 +79,7 @@ function DamageCase({ d, done }: { d: Damage; done: () => void }) {
           </label>
           <div className="flex gap-2">
             <button type="button" className="min-h-12 rounded-full bg-accent px-5 font-semibold text-ink" disabled={decide.isPending || !(Number(amount) > 0) || !reason.trim()}
-              onClick={() => decide.mutate({ decision: d.status === 'lost_review' ? 'lost' : 'repair', amount: Math.round(Number(amount) * 100), reason: reason.trim() })}>Approve charge</button>
+              onClick={() => decide.mutate({ decision: d.status === 'lost_review' ? 'replace' : 'repair', amount: Math.round(Number(amount) * 100), reason: reason.trim() })}>Approve charge</button>
             <button type="button" className={`${pill} min-h-12`} disabled={decide.isPending} onClick={() => decide.mutate({ decision: 'normal_wear' })}>Normal wear, keep nothing</button>
           </div>
         </div>

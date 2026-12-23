@@ -1,6 +1,6 @@
 // S7-FE-02 · S7x-01: talk to order. Motion S7-M1 to S7-M4.
 import { CallButton } from '../components/SosParts';
-import { callNumber } from '../lib/sos';
+import { callNumber, getSosConfig, useSos } from '../lib/sos';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -41,6 +41,7 @@ type Message =
 
 export default function Talk() {
   const router = useRouter();
+  const sosNumber = useSos((x) => x.number) ?? '112';
   const t = useT();
   const { reduced } = useMotion();
   const name = useAppStore((s) => s.user?.name?.split(' ')[0]);
@@ -182,7 +183,8 @@ export default function Talk() {
               </Animated.View>
               {m.emergency ? (
                 <View style={{ gap: 8 }}>
-                  <CallButton number="112" onPress={() => callNumber('112', router)} />
+                  <CallButton number={sosNumber} onPress={() => void getSosConfig()
+                    .then((c) => callNumber(sosNumber, router, c.demo), () => callNumber(sosNumber, router))} />
                   <Button label={t('talkSos')} variant="secondary" onPress={() => router.push('/(tabs)/sos')} />
                 </View>
               ) : m.refused && <PharmacistHandoff />}

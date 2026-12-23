@@ -15,7 +15,7 @@ export const sosAction = <T = unknown>(id: string, path: string, body: object = 
 
 /** The alarm rings for a request nobody has taken, or one offered to me. Never for a finished one. */
 export const ringing = (items: SosAlert[], me: string | undefined) =>
-  items.find((r) => !['closed', 'cancelled', 'cannot_deliver', 'arrived'].includes(r.status) && (!r.owner_id || r.offered_to_id === me));
+  items.find((r) => !['closed', 'cancelled', 'arrived'].includes(r.status) && (!r.owner_id || r.offered_to_id === me));
 
 export interface RentalTask {
   id: string; status: string; tag: string; item: string; parts: string[]; weight_g: number; max_side_mm: number; carrier: string;
@@ -43,27 +43,40 @@ async function send(job: Queued) {
   }
 }
 
+// One change to the stored list at a time, so a job added while sending is never lost.
+let writing: Promise<unknown> = Promise.resolve();
+const change = (fn: (q: Queued[]) => Queued[]) => {
+  const next = writing.then(async () => write(fn(await read())));
+  writing = next.catch(() => {});
+  return next;
+};
+const bookingOf = (job: Queued) => job.path.split('/')[5] ?? job.path;
+
 let flushing: Promise<number> | null = null;
 /** Sends in order. A job leaves the queue only when the server has answered, so nothing is sent twice. */
 export function flush(): Promise<number> {
   flushing ??= (async () => {
+    let refused: unknown;
     for (let q = await read(); q.length; q = await read()) {
+      const job = q[0];
       try {
-        await send(q[0]);
+        await send(job);
+        await change((all) => all.slice(1));
       } catch (e) {
         const status = (e as { status?: number }).status;
-        if (!status || status >= 500) return q.length; // offline or server down: keep it
-        await write([]); // the server said no: later steps depend on this one
-        throw e;
+        // Offline, server down, signed out or too fast: keep everything and try again later.
+        if (!status || status >= 500 || status === 401 || status === 429) return q.length;
+        refused = e; // later steps of this booking depend on this one; other bookings do not
+        await change((all) => all.filter((x) => bookingOf(x) !== bookingOf(job)));
       }
-      await write((await read()).slice(1));
     }
+    if (refused) throw refused;
     return 0;
   })().finally(() => { flushing = null; });
   return flushing;
 }
 
 export async function enqueue(...jobs: Queued[]) {
-  await write([...(await read()), ...jobs]);
+  await change((q) => [...q, ...jobs]);
   return flush();
 }

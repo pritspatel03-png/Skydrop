@@ -47,6 +47,8 @@ function Task({ task, done }: { task: RentalTask; done: (queued: number) => void
   };
   const photo: Queued[] = shot && stage ? [{ path: `${base(task.id)}/photos`, photo: { uri: shot, stage } }] : [];
   const tagOk = sameTag(tag, task.tag);
+  // A photo always; "fine" or "dirty" also means every part is there.
+  const ready = (result: string) => !!shot && (result === 'missing' || result === 'damaged' || ticked.length === task.parts.length);
   const before = task.photos.find((p) => p.stage === 'out');
 
   if (!stage) {
@@ -113,7 +115,8 @@ function Task({ task, done }: { task: RentalTask; done: (queued: number) => void
           {stage === 'in' && (
             <View style={s.results}>
               {RESULTS.map(([result, label, what]) => (
-                <Pressable key={result} accessibilityRole="button" style={s.result} disabled={busy}
+                <Pressable key={result} accessibilityRole="button" disabled={busy || !ready(result)}
+                  accessibilityState={{ disabled: busy || !ready(result) }} style={[s.result, !ready(result) && { opacity: 0.4 }]}
                   onPress={() => void run(...photo, { path: `${base(task.id)}/inspect`, body: { result, parts: ticked } })}>
                   <Text style={s.h2}>{label}</Text>
                   <Text style={s.text}>{what}</Text>

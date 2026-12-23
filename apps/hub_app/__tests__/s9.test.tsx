@@ -35,3 +35,13 @@ describe('S9-FE-10 rentals', () => {
     expect(api.post.mock.calls.map((c: unknown[]) => c[0])).toEqual(['/a', '/b']);
   });
 });
+
+describe('S9-FE-10 refused steps', () => {
+  it('drops only the refused booking, and keeps the others', async () => {
+    api.post.mockReset();
+    api.post.mockRejectedValueOnce(Object.assign(new Error('Wrong tag'), { status: 409 })).mockResolvedValue({});
+    await expect(enqueue({ path: '/api/v1/hub/rentals/RN-1/check-out' }, { path: '/api/v1/hub/rentals/RN-1/dispatch' }, { path: '/api/v1/hub/rentals/RN-2/dispatch' }))
+      .rejects.toThrow('Wrong tag');
+    expect(api.post.mock.calls.map((c: unknown[]) => c[0])).toEqual(['/api/v1/hub/rentals/RN-1/check-out', '/api/v1/hub/rentals/RN-2/dispatch']);
+  });
+});

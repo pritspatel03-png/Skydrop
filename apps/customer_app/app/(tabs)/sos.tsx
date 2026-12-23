@@ -1,4 +1,5 @@
 // S9-FE-03 · S9x-02: call first, choose, confirm the place. No hold, slide or countdown anywhere.
+import { ApiError } from '@skydrop/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -50,9 +51,19 @@ export default function Sos() {
 
   // Offline: keep trying with the same key until it goes, or ask after 10 minutes.
   const [, tick] = useState(0);
+  const [refused, setRefused] = useState('');
   useEffect(() => {
     if (!pending) return;
-    const go = () => { tick((n) => n + 1); void flushPending().catch(() => {}); };
+    const go = () => {
+      tick((n) => n + 1);
+      void flushPending().catch((e: unknown) => {
+        // Offline or a busy server: keep trying. A refusal will never change by repeating it: say why.
+        if (!(e instanceof ApiError) || e.status < 400 || e.status >= 500 || e.status === 401 || e.status === 429) return;
+        clear();
+        setRefused(e.message);
+        setStep('place');
+      });
+    };
     go();
     const timer = setInterval(go, 5000);
     return () => clearInterval(timer);
@@ -77,6 +88,8 @@ export default function Sos() {
         <Text style={s.title}>{t(request.isError ? 'sosError' : 'sosSent')}</Text>
         <CallButton number={number} onPress={call} />
         {request.isError && <Choice label={t('retry')} onPress={() => void request.refetch()} />}
+        {/* An old request this phone can no longer read must not block a new one. */}
+        {request.isError && <Choice label={t('sosStartNew')} onPress={clear} />}
       </View>
     );
   } else if (pending) {
@@ -164,11 +177,13 @@ export default function Sos() {
           <Text style={[s.rowText, { flex: 1 }]}>{item.name}</Text>
           <Pressable accessibilityRole="button" style={s.tap} onPress={() => setStep('item')}><Text style={s.blue}>{t('sosChange')}</Text></Pressable>
         </View>
+        {!!refused && <Text accessibilityRole="alert" style={s.lead}>{refused}</Text>}
         {/* Nothing is sent from a place the person has not seen: wait for the map or the saved point. */}
         <Pressable accessibilityRole="button" style={[s.send, !pin.moved && !home && { opacity: 0.5 }, !user && phone.trim().length < 8 && { opacity: 0.5 }]}
           disabled={(!pin.moved && !home) || (!user && phone.trim().length < 8)}
           onPress={() => {
             const at = pin.moved ? pin : home!;
+            setRefused('');
             queue({ item_id: item.id, call_choice: choice, place: { lat: at.lat, lng: at.lng, label: pin.moved ? t('sosPinned') : (drop?.name ?? t('sosPinned')) },
               landmark: landmark.trim() || undefined, phone: user ? undefined : phone.trim() });
             setStep('call');

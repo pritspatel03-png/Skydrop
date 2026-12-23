@@ -22,6 +22,8 @@ export function SosAlarm() {
   const { width } = useWindowDimensions();
   const staff = user?.role === 'hub_staff' || user?.role === 'admin';
   const [duty, setOnDuty] = useState(false);
+  const [dutyFailed, setDutyFailed] = useState(false);
+  const [confirm, setConfirm] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
@@ -33,12 +35,17 @@ export function SosAlarm() {
   const alarm = duty ? ringing(items, user?.id) : undefined;
   const current: SosAlert | undefined = alarm ?? items.find((r) => r.id === openId);
 
+  const deaf = duty && (dutyFailed || alerts.isError);
+  useEffect(() => { setPhone(''); setError(''); setConfirm(''); }, [current?.id]);
+
   // The server forgets a hub 90 s after its last "on duty".
   useEffect(() => {
     if (!duty || !staff) return;
-    void setDuty(true).catch(() => {});
-    const t = setInterval(() => void setDuty(true).catch(() => {}), 30_000);
-    return () => { clearInterval(t); void setDuty(false).catch(() => {}); };
+    const beat = () => void setDuty(true).then(() => setDutyFailed(false), () => setDutyFailed(true));
+    beat();
+    const t = setInterval(beat, 30_000);
+    // Never sends "off": that would silence the whole hub. A hub with no heartbeat expires by itself.
+    return () => clearInterval(t);
   }, [duty, staff]);
 
   useEffect(() => {
@@ -54,18 +61,25 @@ export function SosAlarm() {
 
   if (!staff) return null;
 
-  const run = (path: string, body: object = {}) => {
+  const run = (path: string, body: object = {}, leave = false) => {
     setError('');
     void sosAction<{ phone?: string }>(current!.id, path, body)
       .then((out) => {
         if (path === 'call') setPhone(out.phone ?? 'No number');
+        if (leave) setOpenId(null);
         return qc.invalidateQueries({ queryKey: ['hub-sos'] });
       })
       .catch((e: Error) => setError(e.message));
   };
 
+  // Ending a request takes two taps, and the screen stays until the server agrees.
+  const end = (path: string, label: string, body: object = {}) => (
+    <Big outline label={confirm === path ? `Tap again: ${label}` : label}
+      onPress={() => { if (confirm !== path) return setConfirm(path); setConfirm(''); run(path, body, true); }} />
+  );
+
   if (!current) {
-    const mine = items.filter((r) => !['closed', 'cancelled', 'cannot_deliver'].includes(r.status));
+    const mine = items.filter((r) => !['closed', 'cancelled'].includes(r.status));
     return (
       <View style={s.strip} pointerEvents="box-none">
         {mine.map((r) => (
@@ -73,9 +87,9 @@ export function SosAlarm() {
             <Text style={s.chipText}>Open {r.id}</Text>
           </Pressable>
         ))}
-        <Pressable accessibilityRole="switch" accessibilityState={{ checked: duty }} style={[s.chip, duty && s.onDuty]}
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: duty }} style={[s.chip, duty && s.onDuty, deaf && { backgroundColor: h.rose }]}
           onPress={() => { if (!duty) { Vibration.vibrate(800); haptics.heavy(); } setOnDuty(!duty); }}>
-          <Text style={s.chipText}>{duty ? 'SOS duty on' : 'SOS duty off: tap to check the alarm'}</Text>
+          <Text style={s.chipText}>{deaf ? 'NOT receiving SOS alerts. Check the connection.' : duty ? 'SOS duty on' : 'SOS duty off: tap to check the alarm'}</Text>
         </Pressable>
       </View>
     );
@@ -89,6 +103,7 @@ export function SosAlarm() {
       <ScrollView contentContainerStyle={{ padding: phoneLayout ? 20 : 40, gap: 16 }}>
         {current.demo && <Text style={s.demo}>Demonstration. No help will be sent.</Text>}
         {alarm && <Text style={[s.seconds, phoneLayout && { fontSize: 96, lineHeight: 108 }]}>{seconds} s</Text>}
+        {current.status === 'cannot_deliver' && <Text style={s.error}>Nothing could be sent. Ring them back.</Text>}
         <Text style={s.title}>{current.first_name ?? 'Someone'} asks for {current.kind === 'hospital' ? `${current.qty} ${current.item.name}` : current.item.name}</Text>
         <Text style={s.where}>{[current.place.label, current.place.landmark].filter(Boolean).join(', ') || current.id}</Text>
         <Text style={s.text}>
@@ -112,7 +127,7 @@ export function SosAlarm() {
         {!!phone && <Text style={s.where}>{phone}</Text>}
         {alarm ? (
           <>
-            <Big label="I’ve got this" onPress={() => { Vibration.cancel(); setOpenId(current.id); run('acknowledge'); }} />
+            <Big label="I’ve got this" onPress={() => { setOpenId(current.id); run('acknowledge'); }} />
             <Big outline label="I can’t. Keep ringing on the others" onPress={() => setOnDuty(false)} />
           </>
         ) : (
@@ -120,8 +135,8 @@ export function SosAlarm() {
             <Text style={s.text}>{unpacked.length ? 'Take the kit from the shelf, scan its code and press Packed.' : 'Everything has left. Ring back to check it is in hand.'}</Text>
             <Big outline label="Ring back" onPress={() => run('call')} />
             <Big outline label="It is in their hand" onPress={() => run('in-hand')} />
-            <Big outline label="Close the request" onPress={() => { run('close'); setOpenId(null); }} />
-            <Big outline label="We can’t bring this" onPress={() => { run('cannot-deliver', { reason: 'HUB_CANNOT' }); setOpenId(null); }} />
+            {end('close', 'Close the request')}
+            {end('cannot-deliver', 'We can’t bring this', { reason: 'HUB_CANNOT' })}
             <Big label="Back to my work" onPress={() => setOpenId(null)} />
           </>
         )}
