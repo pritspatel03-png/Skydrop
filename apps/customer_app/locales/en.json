@@ -298,6 +298,7 @@
   "rentPickEnd": "Tap the return day",
   "rentTaken": "Taken {days}",
   "rentToday": "Today",
+  "sosGps": "Your position, to within about {m} m. Move the pin if it is wrong.",
   "loginSos": "Emergency? Open SOS",
   "rentNearest": "Free instead: {days}",
   "rentalLateFee": "Late fee so far: {amount}",

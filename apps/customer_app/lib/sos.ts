@@ -32,7 +32,7 @@ export interface SosView {
   handovers?: { end: 'from' | 'to'; name: string }[];
 }
 export interface SosBody {
-  item_id: string; call_choice: string; place: { lat: number; lng: number; label: string }; landmark?: string; phone?: string;
+  item_id: string; call_choice: string; place: { lat: number; lng: number; accuracy_m?: number; label: string }; landmark?: string; phone?: string;
 }
 export const DONE = ['closed', 'cancelled', 'cannot_deliver'];
 

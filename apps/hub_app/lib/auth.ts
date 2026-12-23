@@ -1,3 +1,4 @@
+import { unregisterPush } from './push';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
@@ -82,6 +83,7 @@ export async function bootstrap(): Promise<HubUser | null> {
 }
 
 export async function logout() {
+  await unregisterPush();
   const refresh = await SecureStore.getItemAsync(REFRESH_KEY);
   if (refresh) {
     try {

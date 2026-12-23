@@ -33,9 +33,11 @@ const config = {
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['./withStripeRules.js', ['@stripe/stripe-react-native', { enableGooglePay: false }], 'expo-router', 'expo-font', 'expo-secure-store', ['expo-audio', { microphonePermission: 'SkyDrop listens only while you hold the mic, to add what you say to your cart.' }]],
+  plugins: ['./withStripeRules.js', ['@stripe/stripe-react-native', { enableGooglePay: false }], 'expo-router', 'expo-font', 'expo-secure-store', ['expo-notifications', { sounds: ['./assets/alarm.wav'] }], ['expo-location', { locationWhenInUsePermission: 'SkyDrop uses your position so help is sent to where you are.' }], ['expo-audio', { microphonePermission: 'SkyDrop listens only while you hold the mic, to add what you say to your cart.' }]],
   experiments: {
     typedRoutes: true,
+    // tsconfig paths point react at its types for tsc only; Metro must not follow them.
+    tsconfigPaths: false,
   },
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8000',

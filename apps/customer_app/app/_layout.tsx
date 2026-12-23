@@ -1,6 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { registerPush } from '../lib/push';
+import { useAppStore } from '../lib/store';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SplashLiftOff } from '@skydrop/ui-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -28,6 +31,16 @@ export default function RootLayout() {
   const reduced = useReducedMotion();
   const [showSplash, setShowSplash] = useState(true);
   const finishSplash = useCallback(() => setShowSplash(false), []);
+  const userId = useAppStore((s) => s.user?.id);
+  useEffect(() => { if (userId) void registerPush(); }, [userId]);
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      const data = r.notification.request.content.data as { kind?: string; id?: string };
+      if (data.kind === 'sos') router.push('/(tabs)/sos');
+      if (data.kind === 'rental' && data.id) router.push(`/rentals/${data.id}`);
+    });
+    return () => sub.remove();
+  }, []);
   if (!loaded) return null;
   if (__DEV__ && process.env.EXPO_PUBLIC_GALLERY === '1') {
     // Keep the local fixture driver out of production builds.

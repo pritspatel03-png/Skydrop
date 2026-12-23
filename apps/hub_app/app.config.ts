@@ -32,11 +32,15 @@ const config = {
     'expo-router',
     'expo-font',
     'expo-secure-store',
+    ['expo-notifications', { sounds: ['./assets/alarm.wav'] }],
+    ['expo-audio', { microphonePermission: false }],
     ['expo-camera', { cameraPermission: 'SkyDrop Hub uses the camera to scan the box QR code when loading a drone and to photograph delivered packages.' }],
     ['expo-location', { locationWhenInUsePermission: 'SkyDrop Hub records where a delivery photo was taken.' }],
   ],
   experiments: {
     typedRoutes: true,
+    // tsconfig paths point react at its types for tsc only; Metro must not follow them.
+    tsconfigPaths: false,
   },
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8000',

@@ -1,9 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SplashLiftOff } from '@skydrop/ui-native';
 import { SosAlarm } from '../components/SosAlarm';
+import { registerPush } from '../lib/push';
+import { useHubStore } from '../lib/store';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import {
@@ -29,6 +31,8 @@ export default function RootLayout() {
   const reduced = useReducedMotion(); // M1: slide between screens; fade when reduce-motion is on.
   const [showSplash, setShowSplash] = useState(true);
   const finishSplash = useCallback(() => setShowSplash(false), []);
+  const userId = useHubStore((s) => s.user?.id);
+  useEffect(() => { if (userId) void registerPush(); }, [userId]);
   if (!loaded) return null;
   if (__DEV__ && process.env.EXPO_PUBLIC_GALLERY === '1') {
     // Keep the local fixture driver out of production builds.

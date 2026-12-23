@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, Vibration, View, useWindowDimensions } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { theme, haptics } from '@skydrop/ui-native';
 import { useHubStore } from '../lib/store';
 import { getAlerts, kitChecked, loadDuty, ringing, saveDuty, setDuty, sosAction, type SosAlert } from '../lib/s9';
@@ -54,13 +55,17 @@ export function SosAlarm() {
 
   useEffect(() => {
     if (!alarm) return;
-    Vibration.vibrate([0, 500, 500], true); // shortcut: vibration and screen only; add a looping tone when an audio module is approved
+    Vibration.vibrate([0, 500, 500], true);
+    void setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    const tone = createAudioPlayer(require('../assets/alarm.wav'));
+    tone.loop = true;
+    tone.play();
     AccessibilityInfo.announceForAccessibility(`SOS request. ${alarm.item.name}`);
     let reduced = false;
     void AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduced = v; });
     const t = setInterval(() => { setNow(Date.now()); }, 250);
     const blink = setInterval(() => setFrame((f) => reduced || !f), 500); // 1 Hz, well under 3 flashes a second
-    return () => { Vibration.cancel(); clearInterval(t); clearInterval(blink); };
+    return () => { Vibration.cancel(); tone.pause(); tone.remove(); clearInterval(t); clearInterval(blink); };
   }, [alarm?.id]);
 
   if (!staff) return null;

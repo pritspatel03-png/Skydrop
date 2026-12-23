@@ -15,6 +15,7 @@ import { useT } from '../../lib/i18n';
 import { useAppStore } from '../../lib/store';
 import { nearbyDropPoints } from '../../lib/catalog';
 import { ASK_AGAIN_MS, callNumber, cancelRequest, DEMO_BUILD, flushPending, getRequest, getSosConfig, useSos } from '../../lib/sos';
+import { currentPosition } from '../../lib/position';
 
 const ITEMS: { id: string; name: string; sub: 'sosAedSub' | 'sosKitSub' | 'sosBlanketSub' | 'sosShieldSub'; art: ArtName }[] = [
   { id: 'aed', name: 'AED', sub: 'sosAedSub', art: 'aed' },
@@ -38,6 +39,9 @@ export default function Sos() {
   const [landmark, setLandmark] = useState('');
   const [phone, setPhone] = useState('');
   useEffect(() => setStep('call'), [resetCount]); // tapping the tab again goes to its first screen
+
+  // Ask for the position only when a place is needed. Refused or slow: the pin still works by hand.
+  const gps = useQuery({ queryKey: ['sos-gps'], enabled: step === 'place', retry: false, staleTime: 30_000, queryFn: currentPosition }).data;
 
   const config = useQuery({ queryKey: ['sos-config'], queryFn: getSosConfig, retry: false });
   // The saved drop point is only a starting view; the person moves the pin.
@@ -165,11 +169,11 @@ export default function Sos() {
         {top}
         <Text style={s.title} accessibilityRole="header">{t('sosBringHere')}</Text>
         <View style={s.map}>
-          <MapPicker key={home ? 'home' : 'city'} lat={home?.lat ?? AHMEDABAD.lat} lng={home?.lng ?? AHMEDABAD.lng}
-            focus={home && !pin.moved ? home : null} onCenterChange={(lat, lng) => setPin({ lat, lng, moved: true })} />
+          <MapPicker key={gps ? 'gps' : home ? 'home' : 'city'} lat={(gps ?? home ?? AHMEDABAD).lat} lng={(gps ?? home ?? AHMEDABAD).lng}
+            focus={home && !gps && !pin.moved ? home : null} onCenterChange={(lat, lng) => setPin({ lat, lng, moved: true })} />
           <View pointerEvents="none" style={s.pin}><MapPin size={36} color={theme.colors.primary} /></View>
         </View>
-        <Text style={s.muted}>{drop && !pin.moved ? t('sosSavedPlace') : t('sosMovePin')}</Text>
+        <Text style={s.muted}>{gps && !pin.moved ? t('sosGps', { m: gps.accuracy_m ?? '?' }) : drop && !pin.moved ? t('sosSavedPlace') : t('sosMovePin')}</Text>
         <TextInput style={s.input} value={landmark} onChangeText={setLandmark} placeholder={t('sosLandmark')} accessibilityLabel={t('sosLandmark')} maxLength={120} />
         {!user && <TextInput style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t('sosPhone')} accessibilityLabel={t('sosPhone')} maxLength={20} />}
         <View style={[s.row, { borderTopWidth: 0 }]}>
@@ -179,12 +183,13 @@ export default function Sos() {
         </View>
         {!!refused && <Text accessibilityRole="alert" style={s.lead}>{refused}</Text>}
         {/* Nothing is sent from a place the person has not seen: wait for the map or the saved point. */}
-        <Pressable accessibilityRole="button" style={[s.send, !pin.moved && !home && { opacity: 0.5 }, !user && phone.trim().length < 8 && { opacity: 0.5 }]}
-          disabled={(!pin.moved && !home) || (!user && phone.trim().length < 8)}
+        <Pressable accessibilityRole="button" style={[s.send, !pin.moved && !gps && !home && { opacity: 0.5 }, !user && phone.trim().length < 8 && { opacity: 0.5 }]}
+          disabled={(!pin.moved && !gps && !home) || (!user && phone.trim().length < 8)}
           onPress={() => {
-            const at = pin.moved ? pin : home!;
+            const at = pin.moved ? pin : gps ?? home!;
             setRefused('');
-            queue({ item_id: item.id, call_choice: choice, place: { lat: at.lat, lng: at.lng, label: pin.moved ? t('sosPinned') : (drop?.name ?? t('sosPinned')) },
+            queue({ item_id: item.id, call_choice: choice, place: { lat: at.lat, lng: at.lng, accuracy_m: pin.moved ? undefined : gps?.accuracy_m,
+              label: pin.moved || gps ? t('sosPinned') : (drop?.name ?? t('sosPinned')) },
               landmark: landmark.trim() || undefined, phone: user ? undefined : phone.trim() });
             setStep('call');
           }}>
