@@ -437,5 +437,18 @@
   "searchError": "Could not load results.",
   "showMore": "Show more",
   "tryAgain": "Try again",
-  "productError": "Could not load this product."
+  "productError": "Could not load this product.",
+  "oneItem": "1 item",
+  "drone": "Drone",
+  "bike": "Bike",
+  "waitForDrone": "Wait for a drone",
+  "noDroneTime": "No time yet, wind decides",
+  "tooWindy": "Too windy for drones",
+  "tooHeavyTitle": "Too heavy\nto fly",
+  "overBy": "{g} g over\nthe {limit} limit",
+  "ofLimit": "of the {limit}\na drone can lift",
+  "yourParcel": "Your parcel",
+  "yourParcelKg": "Your parcel, {kg}",
+  "takeOut": "Take out {n} {name}",
+  "thenItFlies": "With {n} less it weighs {kg} and can fly."
 }

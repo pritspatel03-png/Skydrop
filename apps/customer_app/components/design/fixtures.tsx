@@ -6,6 +6,7 @@ import { Code, Phone, Welcome } from './RC01';
 import { DropPoints, Unavailable } from './RC02';
 import { scenes as rc02 } from './scenes-rc02';
 import { NoResult, Product, Results } from './RC03';
+import { CartView, type CartRow } from './RC04';
 
 const none = () => {};
 
@@ -20,6 +21,16 @@ const kinds = [
   ['baby', 'Baby care'],
   ['gro', 'Groceries'],
 ].map(([id, name]) => ({ id: id!, name: name! }));
+
+const cartRows: CartRow[] = [
+  { id: 'p', name: 'Paracetamol 650 mg', art: 'tablet-strip-15', price: '₹64', qty: 2 },
+  { id: 'o', name: 'ORS', art: 'sachet', price: '₹105', qty: 5 },
+  { id: 'v', name: 'Vitamin C', art: 'vitamin-tube', price: '₹25', qty: 1 },
+];
+const sums = (items: string): [string, string][] => [
+  ['Items', items],
+  ['Delivery, drone or bike', '₹25'],
+];
 
 const screens: Record<string, Record<string, () => ReactElement>> = {
   'RC-01': {
@@ -189,6 +200,67 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
         kind="all"
         onKind={none}
         onCategory={none}
+      />
+    ),
+  },
+  'RC-04': {
+    cart: () => (
+      <CartView
+        state="cart"
+        count="8 items"
+        onBack={none}
+        headline="215 g"
+        sub={'of the 2.5 kg\na drone can lift'}
+        weight={{ total: 215, limit: 2500, label: 'Your parcel', limitLabel: '2.5 kg' }}
+        rows={cartRows}
+        onQty={none}
+        modes={[
+          { key: 'drone', name: 'Drone', value: '17–26 min', on: true },
+          { key: 'bike', name: 'Bike', value: '32–44 min' },
+        ]}
+        onMode={none}
+        sums={sums('₹194')}
+        total="₹219"
+        primary={{ label: 'Go to payment, ₹219', onPress: none }}
+      />
+    ),
+    'too-heavy': () => (
+      <CartView
+        state="heavy"
+        count="11 items"
+        onBack={none}
+        headline={'Too heavy\nto fly'}
+        sub={'835 g over\nthe 2.5 kg limit'}
+        weight={{ total: 3335, limit: 2500, label: 'Your parcel, 3.3 kg', limitLabel: '2.5 kg' }}
+        rows={[
+          { id: 'w', name: 'Drinking water, 1 L', art: 'water-bottle', price: '₹60', qty: 3 },
+          ...cartRows,
+        ]}
+        onQty={none}
+        modes={[]}
+        sums={sums('₹254')}
+        total="₹279"
+        primary={{ label: 'Take out 1 bottle, ₹259', onPress: none }}
+        secondary={{ label: 'Send it all by bike, 32–44 min', onPress: none }}
+        note="With 1 bottle less it weighs 2.3 kg and can fly."
+      />
+    ),
+    'drones-paused': () => (
+      <CartView
+        state="wind"
+        count="8 items"
+        onBack={none}
+        headline="Too windy for drones"
+        sub="Gusts are 14 m/s and our limit is 13. Riders are still going out, at the same price."
+        rows={cartRows}
+        modes={[
+          { key: 'bike', name: 'Bike now', value: '32–44 min', on: true },
+          { key: 'drone', name: 'Wait for a drone', note: 'No time yet, wind decides' },
+        ]}
+        onMode={none}
+        sums={sums('₹194')}
+        total="₹219"
+        primary={{ label: 'Go to payment, ₹219', onPress: none }}
       />
     ),
   },

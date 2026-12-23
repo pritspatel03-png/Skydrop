@@ -6,7 +6,7 @@ import { theme } from '@skydrop/ui-native';
 import { useAppStore } from '../lib/store';
 import { getCategories, getProducts, type ProductListItem } from '../lib/catalog';
 import { useT } from '../lib/i18n';
-import { toShopItem } from '../lib/shop';
+import { packArt, toShopItem } from '../lib/shop';
 import { NoResult, Results } from '../components/design/RC03';
 
 const TOP_SEARCHES = [
@@ -132,7 +132,7 @@ export default function Search() {
       onOpen={(id) => router.push(`/product/${id}`)}
       onAdd={(id) => {
         const p = items.find((x) => x.id === id);
-        if (p) addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise }, 1);
+        if (p) addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise, art: packArt(p) }, 1);
       }}
     />
   );

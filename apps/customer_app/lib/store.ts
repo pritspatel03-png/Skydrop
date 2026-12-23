@@ -1,3 +1,4 @@
+import type { ArtName } from '@skydrop/shared/art';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import * as SecureStore from 'expo-secure-store';
@@ -29,6 +30,8 @@ export interface CartItem {
   name: string;
   price_paise: number;
   qty: number;
+  /** Pack drawing chosen when the item was added. */
+  art?: ArtName;
 }
 
 interface AppState {

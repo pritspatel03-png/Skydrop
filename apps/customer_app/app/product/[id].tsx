@@ -70,7 +70,7 @@ export default function ProductScreen() {
         disabled: !p.in_stock,
         onPress: () => {
           if (inCart) setQty(p.id, pick);
-          else addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise }, pick);
+          else addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise, art: packArt(p) }, pick);
         },
       }}
       onBack={() => router.back()}

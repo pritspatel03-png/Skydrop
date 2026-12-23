@@ -4,6 +4,7 @@ import { Body, Caption, Card, theme, Pop } from '@skydrop/ui-native';
 import { formatPaise } from '@skydrop/shared';
 import { useAppStore } from '../lib/store';
 import type { ProductListItem } from '../lib/catalog';
+import { packArt } from '../lib/shop';
 import { ProductImage } from './ProductImage';
 
 // List row used by the product list and search results (C07 / S1x-03).
@@ -41,7 +42,7 @@ export function ProductRow({ p }: { p: ProductListItem }) {
             </Pop>
           ) : (
             <Pressable
-              onPress={() => addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise })}
+              onPress={() => addToCart({ product_id: p.id, name: p.name, price_paise: p.price_paise, art: packArt(p) })}
               style={styles.addBtn}
             >
               <Body style={{ fontWeight: '600', color: theme.colors.ink }}>Add</Body>

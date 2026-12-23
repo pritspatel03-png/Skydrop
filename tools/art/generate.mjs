@@ -79,6 +79,7 @@ const pages = {
     '1-customer-app/RC-03-shop/RC-03-shop',
     ['', '', '', '', '', '', '', '', 'productHero', 'shelfGap', '', '', '', '', '', '', '', '', '', ''],
   ],
+  rc04: ['1-customer-app/RC-04-cart/RC-04-cart', ['heroCart', '', '', '', '', '', '', 'heroHeavy', '', '', '', '', '', 'heroWind', '', '', '', '', '']],
 };
 for (const [id, [path, names]] of Object.entries(pages)) {
   // 24 px icons come from the shared icon set instead.
