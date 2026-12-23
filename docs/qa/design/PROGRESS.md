@@ -17,8 +17,9 @@ User instruction (2026-12-23): "continue till all is completed" — do every pag
 | RC-02 | drop-points, unavailable | 0.42 / 1.19 % | add-address, wrong-pin: no screen or API (S6-BE-02, S6-FE-01); motion |
 | RC-03 | search, product, no-result | 1.34 / 0.34 / 1.92 % | back-in-stock bell and pharmacist link hidden on real screens (no endpoint/destination); motion |
 | RC-04 | cart, too-heavy, drones-paused | 1.82 / 0.94 / 1.65 % | mode cannot be chosen and no "send by bike" (no API field); gust values not shown; motion |
+| RC-05 | needed, reading, read, approved, need-info | 0.54 / 1.65 / 0.93 / 1.09 / 1.67 % | camera button, "Ask Kavya", pharmacist name, per-line boxes hidden on the real screen (no API or destination); motion |
 
 Real screens of RC-01..04 are covered by type-check and tests only: not yet run on the emulator against a live API.
 New files need an app restart (`up.ps1`) before `shoot.mjs`, otherwise the capture is blank.
 
-Next: RC-05 to RC-09, S7x/S8x/S9x customer pages (S9 already has earlier designs, compare first), hub (RH, S7x-07/08, S8x-05, S9x-08..10), dashboard (RO, S7x, S8x, S9x), IDx.
+Next: RC-06 to RC-09, S7x/S8x/S9x customer pages (S9 already has earlier designs, compare first), hub (RH, S7x-07/08, S8x-05, S9x-08..10), dashboard (RO, S7x, S8x, S9x), IDx.

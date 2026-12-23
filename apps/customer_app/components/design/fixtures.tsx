@@ -1,7 +1,10 @@
 import type { ReactElement, ReactNode } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { theme } from '@skydrop/ui-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Scene } from '@skydrop/ui-native/src/art';
+import { RxView } from './RC05';
+import { scenes as rc05 } from './scenes-rc05';
 import { Code, Phone, Welcome } from './RC01';
 import { DropPoints, Unavailable } from './RC02';
 import { scenes as rc02 } from './scenes-rc02';
@@ -30,6 +33,20 @@ const cartRows: CartRow[] = [
 const sums = (items: string): [string, string][] => [
   ['Items', items],
   ['Delivery, drone or bike', '₹25'],
+];
+
+const drawn = (xml: string, width: number, height: number) => (
+  <Scene xml={xml} width={width} height={height} fit="slice" />
+);
+// Text stamped on the drawn sample pages.
+const stamp = (label: string, left: number, top: number) => (
+  <Text style={[sample.stamp, { left, top }]}>{label}</Text>
+);
+const rxLines = [
+  ['Telmisartan 40 mg', '30 tablets'],
+  ['Paracetamol 650 mg', '15 tablets'],
+  ['Pantoprazole 40 mg', '14 tablets'],
+  ['We can\u2019t read this', 'Kavya will look at line 4'],
 ];
 
 const screens: Record<string, Record<string, () => ReactElement>> = {
@@ -203,6 +220,140 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       />
     ),
   },
+  'RC-05': {
+    needed: () => (
+      <RxView
+        header="Your cart"
+        headerRight="3 items"
+        onBack={none}
+        title={'Two of these need\na prescription'}
+        rows={[
+          { name: 'Telmisartan 40 mg, 30', art: drawn(rc05.rowTelmi, 44, 44), rx: true },
+          { name: 'Pantoprazole 40 mg, 14', art: drawn(rc05.rowPanto, 44, 44), rx: true },
+          { name: 'Paracetamol 650 mg, 15', art: drawn(rc05.rowPara, 35.2, 44), rx: false },
+        ]}
+        art={
+          <View>
+            {drawn(rc05.needPhoto, 390, 286)}
+            {stamp('Sample, drawn', 14, 12)}
+          </View>
+        }
+        body="Lay the page flat and fit all four corners. A pharmacist checks it before we pack."
+        primary={{ label: 'Take a photo', icon: 'camera', onPress: none }}
+        secondary={[{ label: 'Choose a file', onPress: none }]}
+        note="JPG, PNG or PDF, up to 5 MB"
+      />
+    ),
+    reading: () => (
+      <RxView
+        dark
+        header="Your prescription"
+        onBack={none}
+        art={drawn(rc05.readingPage, 322, 430)}
+        overlay={
+          <View style={{ width: 390, height: 520 }}>
+            {drawn(rc05.readingLine, 390, 520)}
+            {stamp('Sample, drawn', 46, 474)}
+          </View>
+        }
+        title="Reading line 2"
+        sub="This takes about 10 seconds. The app only reads. Kavya, a pharmacist, checks every line."
+        status="Photo sent, 1.2 MB"
+        secondary={[{ label: 'Use another photo', onPress: none }]}
+      />
+    ),
+    read: () => (
+      <RxView
+        header="Your prescription"
+        onBack={none}
+        title="We read 3 of 4 lines"
+        sub="Kavya, a pharmacist, checks them now. This usually takes 5 minutes."
+        art={
+          <View style={sample.page}>
+            {drawn(rc05.readPage, 390, 416)}
+            <View style={sample.fill}>{drawn(rc05.readLines, 390, 416)}</View>
+            {rxLines.map(([name, qty], i) => (
+              <View key={name} style={[sample.line, { top: 22 + i * 100 }]}>
+                <Text style={[sample.lineName, i === 3 && sample.unread]}>{name}</Text>
+                <Text style={sample.lineQty}>{qty}</Text>
+              </View>
+            ))}
+            {stamp('Sample, drawn', 8, 8)}
+          </View>
+        }
+        body={
+          'Nothing is packed before Kavya says yes. We don\u2019t give medical advice. Ask Kavya about doses.'
+        }
+        secondary={[{ label: 'Ask Kavya', icon: 'chat', onPress: none }]}
+        note="You can close the app. We send a message when it is checked."
+      />
+    ),
+    approved: () => (
+      <RxView
+        hero={drawn(rc05.counter, 390, 214)}
+        onBack={none}
+        title="Kavya approved 3 medicines"
+        sub="Line 4 is crossed out on your page, so it is not in the order."
+        offers={[
+          {
+            key: 't',
+            title: 'Telmisartan 40 mg, 30 tablets',
+            hint: 'Same salt and strength. Kavya approved both, you choose.',
+            choices: [
+              {
+                key: 'g',
+                label: 'Generic',
+                price: '₹41',
+                share: 41 / 186,
+                on: true,
+                onPress: none,
+              },
+              {
+                key: 'b',
+                label: 'The brand on your page',
+                price: '₹186',
+                share: 1,
+                on: false,
+                onPress: none,
+              },
+            ],
+          },
+        ]}
+        items={[
+          ['Paracetamol 650 mg, 15', '₹32'],
+          ['Pantoprazole 40 mg, 14', '₹98'],
+        ]}
+        total={{ value: '₹171', saving: '₹145 less than with the brand' }}
+        primary={{ label: 'Add to cart, ₹171', onPress: none }}
+        link={{ label: 'Ask Kavya a question', onPress: none }}
+      />
+    ),
+    'need-info': () => (
+      <RxView
+        header="Your prescription"
+        onBack={none}
+        title="The bottom of the page is missing"
+        art={
+          <View style={sample.table}>
+            {drawn(rc05.missingPage, 390, 354)}
+            <Text style={sample.missing}>{'Date and signature\ngo here'}</Text>
+            {stamp('Sample, drawn', 10, 10)}
+          </View>
+        }
+        quote={{
+          avatar: drawn(rc05.pharmacist, 56, 56),
+          text: '\u201cI can read the medicines, but not the date or who signed. Please send the whole page.\u201d',
+          by: 'Kavya J., pharmacist',
+        }}
+        primary={{ label: 'Take the photo again', icon: 'camera', onPress: none }}
+        secondary={[
+          { label: 'Choose a file', onPress: none },
+          { label: 'Ask Kavya', onPress: none },
+        ]}
+        note="Your other items stay in the cart."
+      />
+    ),
+  },
   'RC-04': {
     cart: () => (
       <CartView
@@ -283,3 +434,38 @@ export function render(id: string, state?: string) {
   const screen = states[state ?? ''] ?? Object.values(states)[0];
   return screen ? <DesignFrame>{screen()}</DesignFrame> : null;
 }
+
+const c = theme.colors;
+const f = theme.fonts;
+const ink = { includeFontPadding: false, color: c.ink, fontFamily: f.regular } as const;
+const sample = StyleSheet.create({
+  stamp: {
+    ...ink,
+    position: 'absolute',
+    fontFamily: f.semibold,
+    fontSize: 14,
+    lineHeight: 22,
+    paddingHorizontal: 8,
+    borderRadius: 4,
+    backgroundColor: c.background,
+  },
+  page: { width: 390, height: 416, overflow: 'hidden', backgroundColor: c.sandSoft },
+  fill: { position: 'absolute', top: 0, left: 0 },
+  table: { backgroundColor: '#E9DCC4' }, // table colour behind the drawn page in the design
+  line: { position: 'absolute', left: 206, width: 176 },
+  lineName: { ...ink, fontFamily: f.bold, fontSize: 17, lineHeight: 23 },
+  unread: { color: c.warningText },
+  lineQty: { ...ink, fontSize: 15, lineHeight: 21 },
+  missing: {
+    ...ink,
+    position: 'absolute',
+    left: 76,
+    top: 286,
+    width: 234,
+    textAlign: 'center',
+    color: c.warningText,
+    fontFamily: f.bold,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+});

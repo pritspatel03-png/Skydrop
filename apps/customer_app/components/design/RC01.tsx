@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@skydrop/ui-native';
 import { Icon, Scene } from '@skydrop/ui-native/src/art';
+import type { IconName } from '@skydrop/shared/art';
 import { useT } from '../../lib/i18n';
 import { scenes } from './scenes-rc01';
 
@@ -36,10 +37,12 @@ export function Cta({
   label,
   onPress,
   disabled,
+  icon,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  icon?: IconName;
 }) {
   return (
     <Pressable
@@ -49,6 +52,7 @@ export function Cta({
       onPress={onPress}
       style={({ pressed }) => [s.cta, disabled && s.off, pressed && s.pressed]}
     >
+      {icon && <Icon name={icon} />}
       <Text style={s.ctaText}>{label}</Text>
     </Pressable>
   );
@@ -69,7 +73,6 @@ export function Back({ onPress }: { onPress: () => void }) {
 }
 
 function Top({ scene, label, onBack }: { scene: string; label: string; onBack: () => void }) {
-  const t = useT();
   const { width } = useWindowDimensions();
   return (
     <View>
@@ -328,6 +331,8 @@ const s = StyleSheet.create({
     marginHorizontal: 20,
     borderRadius: 16,
     backgroundColor: c.accent,
+    flexDirection: 'row',
+    gap: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },

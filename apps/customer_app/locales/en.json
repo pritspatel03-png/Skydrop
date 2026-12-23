@@ -450,5 +450,22 @@
   "yourParcel": "Your parcel",
   "yourParcelKg": "Your parcel, {kg}",
   "takeOut": "Take out {n} {name}",
-  "thenItFlies": "With {n} less it weighs {kg} and can fly."
+  "thenItFlies": "With {n} less it weighs {kg} and can fly.",
+  "rxTitle": "Your prescription",
+  "rxLay": "Lay the page flat and fit all four corners. A pharmacist checks it before we pack.",
+  "rxTypes": "JPG, PNG or PDF, up to 5 MB",
+  "rxFile": "Choose a file",
+  "rxAnother": "Use another file",
+  "rxOnlyReads": "The app only reads. A pharmacist checks every line.",
+  "rxReadLines": "We read {n} lines",
+  "rxNoAdvice": "Nothing is packed before a pharmacist says yes. We don’t give medical advice. Ask your pharmacist about doses.",
+  "rxPharmacist": "Pharmacist",
+  "rxGeneric": "Generic",
+  "rxBrand": "The brand on your page",
+  "rxSameSalt": "Same salt and strength. Choose one.",
+  "rxSaving": "{amount} less than with the brand",
+  "rxAddTotal": "Add to cart, {total}",
+  "rxNeedsOne": "Needs a prescription",
+  "rxNoNeed": "No prescription needed",
+  "rxSent": "File sent, {mb} MB"
 }
