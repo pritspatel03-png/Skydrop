@@ -9,7 +9,11 @@ export interface SosAlert {
   owner_id: string | null; owner: { name: string } | null; offered_to_id: string | null;
   kits: { kit_id: string; vehicle: 'drone' | 'rider'; name: string; status: string }[];
 }
-export const getAlerts = () => api.get<{ items: SosAlert[] }>('/api/v1/hub/sos');
+export const getAlerts = () => api.get<{ items: SosAlert[]; used_kits?: string[] }>('/api/v1/hub/sos');
+export const kitChecked = (id: string) => api.post(`/api/v1/hub/sos/kits/${id}/checked`, {});
+const DUTY = 'skydrop-hub-duty';
+export const loadDuty = async () => (await SecureStore.getItemAsync(DUTY)) === '1';
+export const saveDuty = (on: boolean) => SecureStore.setItemAsync(DUTY, on ? '1' : '0');
 export const setDuty = (on: boolean) => api.post('/api/v1/hub/sos/duty', { on });
 export const sosAction = <T = unknown>(id: string, path: string, body: object = {}) => api.post<T>(`/api/v1/hub/sos/${id}/${path}`, body);
 

@@ -107,7 +107,7 @@ export function RentalBoard() {
   const col = (d: string) => Math.min(DAYS, Math.max(0, between(from, d)));
 
   return (
-    <div className="grid min-h-full gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid min-h-full gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_280px]">
       <section className="min-w-0">
         <h1 className="font-head text-xl font-bold">Rentals <span className="text-xs font-normal text-d-muted">Simulated data</span></h1>
         {q.data && <p className="font-head text-[28px] font-semibold">{late.length ? `${late.length === 1 ? late[0].tag + ' is' : late.length + ' units are'} late` : 'Nothing is late'}</p>}
@@ -117,7 +117,7 @@ export function RentalBoard() {
         <div className="mt-3 overflow-x-auto">
           <div className="min-w-[900px]">
             <div className="flex pl-20 text-xs text-d-muted" aria-hidden="true">
-              {dates.map((d) => <span key={d} className={`flex-1 text-center ${d === q.data?.today ? 'font-bold text-d-link' : ''}`}>{Number(d.slice(8))}</span>)}
+              {dates.map((d) => <span key={d} className={`flex-1 text-center ${d === q.data?.today ? 'font-bold text-d-link' : ''}`}>{d.endsWith('-01') || d === dates[0] ? day(d) : Number(d.slice(8))}</span>)}
             </div>
             {units.map((u) => (
               <div key={u.tag} className="flex items-center border-t border-d-rowLine">

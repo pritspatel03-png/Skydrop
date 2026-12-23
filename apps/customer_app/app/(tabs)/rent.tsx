@@ -1,4 +1,5 @@
 // S9-FE-08 · S9x-05: browse, pick dates on the Line, pay. The deposit is charged and refunded, never "held".
+import { ApiError } from '@skydrop/shared';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -24,6 +25,7 @@ function Calendar({ month, from, to, today, taken, onPick }: {
   const days = [...Array(lead).fill(''), ...Array.from({ length: 31 }, (_, i) => addDays(first, i)).filter((d) => d.startsWith(month))];
   return (
     <View style={s.grid}>
+      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <Text key={d} style={[s.muted, s.weekday]} importantForAccessibility="no">{d}</Text>)}
       {days.map((d, i) => {
         if (!d) return <View key={i} style={s.cell} />;
         const past = d < today, full = !!rangeTaken(d, d, taken);
@@ -60,7 +62,8 @@ export default function Rent() {
   const quote = useQuery({ queryKey: ['rent-quote', item?.id, from, to], enabled: !!item && !!to, queryFn: () => getQuote(item!.id, from, to), retry: false });
   const clash = from && to ? rangeTaken(from, to, taken.data?.taken ?? []) : undefined;
 
-  const open = (i: RentItem | null) => { setItem(i); setStep('dates'); setFrom(''); setTo(''); setError(''); };
+  const [nearest, setNearest] = useState<{ from: string; to: string }[]>([]);
+  const open = (i: RentItem | null) => { setNearest([]); setItem(i); setStep('dates'); setFrom(''); setTo(''); setError(''); };
   const pick = (d: string) => {
     haptics.light();
     if (!from || to || d <= from) { setFrom(d); setTo(''); return; }
@@ -80,6 +83,11 @@ export default function Rent() {
       }
     } catch (e) {
       setError((e as Error).message);
+      if (e instanceof ApiError && e.code === 'DATES_TAKEN') {
+        setNearest((e.details.nearest as { from: string; to: string }[] | undefined) ?? []);
+        setStep('dates');
+        void taken.refetch();
+      }
     } finally {
       setBusy(false);
     }
@@ -130,8 +138,14 @@ export default function Rent() {
               <Text style={s.price}>{new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={t('rentNextMonth')} style={s.tap} onPress={() => move(1)}><ChevronRight size={22} color={theme.colors.ink} /></Pressable>
             </View>
+            {taken.isError && <Button label={`${t('sosError')} ${t('retry')}`} variant="secondary" onPress={() => void taken.refetch()} />}
+            {nearest.map((n) => (
+              <Button key={n.from} variant="secondary" label={t('rentNearest', { days: `${shortDate(n.from)}–${shortDate(n.to)}` })}
+                onPress={() => { setFrom(n.from); setTo(n.to); setMonth(n.from.slice(0, 7)); setNearest([]); setError(''); }} />
+            ))}
             <Calendar month={month} from={from} to={to} today={today} taken={taken.data?.taken ?? []} onPick={pick} />
             {(taken.data?.taken.length ?? 0) > 0 && <Text style={s.muted}>{t('rentTaken', { days: taken.data!.taken.map((x) => `${shortDate(x.from)}–${shortDate(x.to)}`).join(', ') })}</Text>}
+            {!!error && <Text style={s.error} accessibilityRole="alert">{error}</Text>}
             {clash && <Text style={s.error} accessibilityRole="alert">{t('rentTaken', { days: `${shortDate(clash.from)}–${shortDate(clash.to)}` })}</Text>}
             {quote.isError && <Text style={s.error} accessibilityRole="alert">{(quote.error as Error).message}</Text>}
             {q && !clash && <Text style={s.price}>{t('rentDays', { days: q.days, rent: formatPaise(q.rent) })}</Text>}
@@ -182,6 +196,7 @@ const s = StyleSheet.create({
   tap: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  weekday: { width: `${100 / 7}%`, textAlign: 'center' },
   cell: { width: `${100 / 7}%`, height: 54, alignItems: 'center', justifyContent: 'center' },
   inside: { borderBottomWidth: 4, borderColor: theme.colors.ink },
   disc: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },

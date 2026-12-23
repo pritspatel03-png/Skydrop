@@ -14,7 +14,7 @@ export interface Booking {
   id: string; status: string; item: { id: string; name: string; parts: string[] }; from: string; to: string; return_by: string; days_left: number;
   money: { rent: number; delivery: number; pickup: number; deposit: number; paid: number; refunded: number; late_fee: number };
   held_until: string | null; slot: { from: string; to: string } | null; pickup_code: string | null;
-  damage: { amount: number | null; reason: string | null; reply_by: string | null; reply: { agree: boolean | null } | null } | null;
+  damage: { amount: number | null; reason: string | null; reply_by: string | null; reply: { agree: boolean | null } | null; photos?: { stage: string; url: string }[] } | null;
   timeline: { at: string; what: string }[];
 }
 

@@ -115,6 +115,8 @@ export default function Phone() {
       <View style={{ flex: 1 }} />
       <View style={{ gap: 10, paddingBottom: 12 }}>
         <Button label={busy ? t('sending') : t('sendCode')} disabled={!valid || busy} loading={busy} onPress={send} />
+        {/* S9-FE-03: help must not wait for a sign-in. */}
+        <Button label={t('loginSos')} variant="danger" onPress={() => router.push('/(tabs)/sos')} />
         <Caption style={styles.help}>{t('needHelp')}</Caption>
       </View>
     </Screen>

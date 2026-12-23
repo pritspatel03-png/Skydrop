@@ -4,7 +4,7 @@ import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, Vibration, 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { theme, haptics } from '@skydrop/ui-native';
 import { useHubStore } from '../lib/store';
-import { getAlerts, ringing, setDuty, sosAction, type SosAlert } from '../lib/s9';
+import { getAlerts, kitChecked, loadDuty, ringing, saveDuty, setDuty, sosAction, type SosAlert } from '../lib/s9';
 
 const h = theme.hub;
 
@@ -37,6 +37,10 @@ export function SosAlarm() {
 
   const deaf = duty && (dutyFailed || alerts.isError);
   useEffect(() => { setPhone(''); setError(''); setConfirm(''); }, [current?.id]);
+
+  // Opening the app again must not quietly take this hub off duty.
+  useEffect(() => { void loadDuty().then(setOnDuty, () => {}); }, []);
+  const switchDuty = (on: boolean) => { setOnDuty(on); void saveDuty(on).catch(() => {}); };
 
   // The server forgets a hub 90 s after its last "on duty".
   useEffect(() => {
@@ -87,8 +91,14 @@ export function SosAlarm() {
             <Text style={s.chipText}>Open {r.id}</Text>
           </Pressable>
         ))}
+        {alerts.data?.used_kits?.map((kit) => (
+          <Pressable key={kit} accessibilityRole="button" style={s.chip}
+            onPress={() => { if (confirm !== kit) return setConfirm(kit); setConfirm(''); void kitChecked(kit).then(() => qc.invalidateQueries({ queryKey: ['hub-sos'] }), () => {}); }}>
+            <Text style={s.chipText}>{confirm === kit ? `Checked and packed? Tap again: ${kit}` : `Restock ${kit}`}</Text>
+          </Pressable>
+        ))}
         <Pressable accessibilityRole="switch" accessibilityState={{ checked: duty }} style={[s.chip, duty && s.onDuty, deaf && { backgroundColor: h.rose }]}
-          onPress={() => { if (!duty) { Vibration.vibrate(800); haptics.heavy(); } setOnDuty(!duty); }}>
+          onPress={() => { if (!duty) { Vibration.vibrate(800); haptics.heavy(); } switchDuty(!duty); }}>
           <Text style={s.chipText}>{deaf ? 'NOT receiving SOS alerts. Check the connection.' : duty ? 'SOS duty on' : 'SOS duty off: tap to check the alarm'}</Text>
         </Pressable>
       </View>
@@ -128,7 +138,7 @@ export function SosAlarm() {
         {alarm ? (
           <>
             <Big label="I’ve got this" onPress={() => { setOpenId(current.id); run('acknowledge'); }} />
-            <Big outline label="I can’t. Keep ringing on the others" onPress={() => setOnDuty(false)} />
+            <Big outline label="I can’t. Keep ringing on the others" onPress={() => switchDuty(false)} />
           </>
         ) : (
           <>

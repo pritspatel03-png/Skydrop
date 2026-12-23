@@ -50,7 +50,7 @@ export default function Profile() {
         </View>
         <Text style={s.h2}>{t('profileNow')}</Text>
         {recent.isError && <Text style={s.phone}>{(recent.error as Error).message}</Text>}
-        {!now.length && !recent.isLoading && <Text style={s.phone}>{t('profileNothing')}</Text>}
+        {!now.length && !recent.isLoading && !recent.isError && <Text style={s.phone}>{t('profileNothing')}</Text>}
         {now.map((a) => <ActivityRow key={a.kind + a.id} a={a} />)}
         <View>
           <Row Icon={ClipboardList} label={t('profileAll')} onPress={() => router.push('/activity')} />

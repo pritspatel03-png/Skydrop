@@ -35,6 +35,13 @@ const EVENTS: Record<string, string> = {
   supervisor_needed: 'Supervisor needed', told_nobody: 'Requester told nobody has confirmed', stalled: 'No progress', phone_viewed: 'Phone number opened',
   in_hand: 'In hand', closed: 'Closed', cancelled: 'Cancelled', cannot_deliver: 'Could not bring', repeat_tap: 'Tapped again', linked: 'Linked to another request',
 };
+/** What only a supervisor can sort out, read from the request's own history. */
+export const attention = (r: Pick<SosRow, 'events' | 'owner'>) => {
+  const has = (what: string) => r.events.some((e) => e.what === what);
+  if (has('reserve_needed')) return 'Only the reserve rider is left. Decide.';
+  if (has('supervisor_needed')) return 'No progress. A supervisor must act.';
+  return !r.owner && has('escalated') ? 'Unanswered. Passed to the next hub.' : '';
+};
 export const eventText = (what: string) => EVENTS[what] ?? what.replaceAll('_', ' ');
 const ITEM_HEAD: Record<string, string> = { aed: 'AED', first_aid_kit: 'First aid', foil_blanket: 'Blanket', face_shield: 'Shield' };
 
@@ -87,6 +94,7 @@ type Action = { id: string; label: string; path: string; body: object; note: str
 function Orgs() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['orgs'], queryFn: () => api.get<{ items: Org[] }>('/api/v1/ops/orgs') });
+  const [sure, setSure] = useState('');
   const [checks, setChecks] = useState<Record<string, Record<string, boolean>>>({});
   const set = useMutation({
     mutationFn: (v: { id: string; status: string }) => api.request(`/api/v1/ops/orgs/${v.id}/verify`, { method: 'POST', body: { status: v.status, checklist: checks[v.id] } }),
@@ -109,8 +117,12 @@ function Orgs() {
               </label>
             ))}
             <button type="button" className={`${pill} mt-2 min-h-12`} disabled={set.isPending}
-              onClick={() => set.mutate({ id: o.id, status: o.status === 'verified' ? 'suspended' : 'verified' })}>
-              {o.status === 'verified' ? 'Suspend' : 'Verify'}
+              onClick={() => {
+                if (o.status === 'verified' && sure !== o.id) return setSure(o.id);
+                setSure('');
+                set.mutate({ id: o.id, status: o.status === 'verified' ? 'suspended' : 'verified' });
+              }}>
+              {o.status !== 'verified' ? 'Verify' : sure === o.id ? 'Click again to suspend' : 'Suspend'}
             </button>
           </li>
         ))}
@@ -168,7 +180,7 @@ export function SosBoard() {
         ))}
       </div>
       {view === 'orgs' ? <Orgs /> : (
-        <div className="grid flex-1 gap-4 p-5 xl:grid-cols-[300px_minmax(0,1fr)_320px]">
+        <div className="grid flex-1 gap-4 p-5 lg:grid-cols-[260px_minmax(0,1fr)_280px]">
           <section aria-label="Open requests">
             <h1 className="font-head text-2xl font-semibold">{q.data ? `${waiting.length} SOS ${waiting.length === 1 ? 'request' : 'requests'} open` : 'SOS requests'}</h1>
             <p className="text-xs text-d-muted">Simulated data</p>
@@ -182,6 +194,7 @@ export function SosBoard() {
                       className={`w-full border-l-4 p-3 text-left ${r?.id === x.id ? 'border-d-text bg-d-raised' : 'border-transparent'}`}>
                       <b className="block">{x.item.name}{x.kind === 'hospital' ? `, ${x.from_site?.name ?? 'hospital'}` : x.first_name ? `, asked by ${x.first_name}` : ''}</b>
                       <span className="block text-[13px] text-d-muted">{x.id}, {x.place.label ?? 'no place yet'}, {clock(x.sent_at)}</span>
+                      {attention(x) && <span className="block text-sm font-semibold text-d-packing">{attention(x)}</span>}
                       <span className="flex items-end justify-between text-sm">
                         {x.owner ? `${x.owner.name}, ${x.owner.hub ?? ''}` : 'Nobody has confirmed'}
                         <b className={`font-head text-2xl ${idle >= STALL_MS ? 'text-d-packing' : ''}`}>{span(idle)}</b>
@@ -261,11 +274,11 @@ export function SosBoard() {
                 </div>
               )}
               {action && action.id === r.id && (
-                <div role="alertdialog" aria-label={action.label} className="mt-4 rounded-xl border border-d-link bg-d-panel p-4">
+                <div role="alertdialog" aria-label={action.label} onKeyDown={(e) => e.key === 'Escape' && setAction(null)} className="mt-4 rounded-xl border border-d-link bg-d-panel p-4">
                   <p className="font-semibold">{action.label}?</p>
                   {action.note === 'reason' && (
                     <label className="mt-2 block text-sm">Reason
-                      <input className="mt-1 h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5" maxLength={60} value={reason} onChange={(e) => setReason(e.target.value)} />
+                      <input autoFocus className="mt-1 h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5" maxLength={60} value={reason} onChange={(e) => setReason(e.target.value)} />
                     </label>
                   )}
                   {run.error && <p role="alert" className="mt-2 text-sm text-d-errorText">{(run.error as Error).message}</p>}

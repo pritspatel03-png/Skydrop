@@ -1,6 +1,8 @@
+import { useAppStore } from '../../lib/store';
+import { apiBaseUrl } from '../../lib/api';
 // S9-FE-09 · S9x-06: in use, book the return, money back. Only real server events move anything.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, Image } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react-native';
@@ -113,8 +115,16 @@ export default function Rental() {
               </>
             )}
 
+            {b.money.late_fee > 0 && <Text style={s.strong}>{t('rentalLateFee', { amount: formatPaise(b.money.late_fee) })}</Text>}
             {b.damage?.amount != null && !['settled', 'closed'].includes(b.status) && (
               <View style={{ gap: 10 }}>
+                {b.damage.photos?.map((p) => (
+                  <View key={p.url} style={{ gap: 4 }}>
+                    <Text style={s.muted}>{t(p.stage === 'out' ? 'rentalPhotoBefore' : 'rentalPhotoAfter')}</Text>
+                    <Image accessibilityLabel={t(p.stage === 'out' ? 'rentalPhotoBefore' : 'rentalPhotoAfter')} style={{ height: 220, borderRadius: theme.radius.input }}
+                      source={{ uri: p.url.startsWith('/') ? apiBaseUrl + p.url : p.url, headers: { Authorization: `Bearer ${useAppStore.getState().accessToken}` } }} />
+                  </View>
+                ))}
                 <Text style={s.h2}>{t('rentalDamage', { amount: formatPaise(b.damage.amount), reason: b.damage.reason ?? '' })}</Text>
                 {b.damage.reply_by && <Text style={s.muted}>{t('rentalReplyBy', { date: stamp(b.damage.reply_by) })}</Text>}
                 {b.damage.reply?.agree == null && (
