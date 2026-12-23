@@ -6,6 +6,8 @@ import { Scene } from '@skydrop/ui-native/src/art';
 import { RxView } from './RC05';
 import { CheckoutChoose, CheckoutConfirming, CheckoutDeclined, OptionRow } from './RC06';
 import { scenes as rc06 } from './scenes-rc06';
+import { TrackView, WhySheet, trackText } from './RC07';
+import { scenes as rc07 } from './scenes-rc07';
 import { scenes as rc05 } from './scenes-rc05';
 import { Code, Phone, Welcome } from './RC01';
 import { DropPoints, Unavailable } from './RC02';
@@ -70,6 +72,22 @@ const payMethods = [
   },
 ];
 const stripeNote = 'Stripe test mode. No real money moves.';
+
+const trackSteps = [
+  { label: 'Placed', at: '17:56', done: true, now: false },
+  { label: 'Packed', at: '18:02', done: true, now: false },
+  { label: 'In flight', at: '18:12', done: false, now: true },
+  { label: 'Locker', at: 'next', done: false, now: false },
+];
+const trackLinks = [
+  { label: 'Call the hub', onPress: none },
+  { label: 'Report a problem', onPress: none },
+];
+function BelowStatusBar({ children }: { children: ReactNode }) {
+  const { top } = useSafeAreaInsets();
+  return <View style={[sample.sheetPage, { marginTop: top }]}>{children}</View>;
+}
+const clock = (value: string) => <Text style={trackText.time}>{value}</Text>;
 
 const screens: Record<string, Record<string, () => ReactElement>> = {
   'RC-01': {
@@ -442,6 +460,93 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       />
     ),
   },
+  'RC-07': {
+    drone: () => (
+      <TrackView
+        map={drawn(rc07.droneMap, 390, 392)}
+        orderNumber="SD-2412"
+        onBack={none}
+        time={clock('18:21–18:29')}
+        onWhy={none}
+        heading="Garud-2 is flying itself to you"
+        sub="55 m up, 69% battery, seen 2 s ago"
+        muted
+        steps={trackSteps}
+        place={{
+          art: <Scene xml={rc07.locker} width={50} height={55.5} />,
+          name: 'Iskcon Cross Road, door B3',
+          sub: '3 min walk from home',
+        }}
+        primary={{ label: 'See my code', onPress: none }}
+        links={trackLinks}
+      />
+    ),
+    'around-zone': () => (
+      <TrackView
+        map={drawn(rc07.aroundMap, 390, 392)}
+        orderNumber="SD-2412"
+        onBack={none}
+        time={clock('18:21–18:29')}
+        onWhy={none}
+        heading="Going round a no-fly area"
+        sub="The drone planned this itself. It is 290 m further, about 20 seconds, so your time stays the same."
+        steps={trackSteps}
+        note="Approximate. Verify on Digital Sky."
+        primary={{ label: 'See my code', onPress: none }}
+        links={trackLinks}
+      />
+    ),
+    bike: () => (
+      <TrackView
+        map={drawn(rc07.bikeMap, 390, 392)}
+        orderNumber="SD-2412"
+        onBack={none}
+        time={clock('18:36–18:44')}
+        onWhy={none}
+        vehicleArt={
+          <View style={sample.rider}>
+            <Scene xml={rc07.rider} width={72} height={74.3} />
+          </View>
+        }
+        heading="Imran is bringing it by bike"
+        sub="Wind stopped the drones at 18:05. The price stays ₹219."
+        code={{
+          label: 'Your code',
+          value: '4821',
+          hint: 'Meet Imran at the locker. Say the code when you have the parcel.',
+        }}
+        primary={{ label: 'Call Imran', icon: 'call', onPress: none }}
+        links={trackLinks}
+      />
+    ),
+    'why-changed': () => (
+      <BelowStatusBar>
+        {drawn(rc07.whyMap, 390, 392)}
+        <View style={sample.scrim} />
+        <View style={sample.sheetWrap}>
+          <WhySheet
+            title={'We wait 8 minutes\nfor a charged drone'}
+            graph={drawn(rc07.whyGraph, 390, 200)}
+            rows={[
+              { name: 'Packed', sub: 'At the hub, on the pad', value: '18:02' },
+              {
+                name: 'Waiting for charge',
+                sub: 'Garud-2 leaves by itself at 78%',
+                value: '8 min',
+                now: true,
+              },
+              { name: 'Flight', sub: '5.5 km from Navrangpura', value: '7–12 min' },
+              { name: 'Drop and lock', sub: 'Into door B3', value: '2–5 min' },
+            ]}
+            note="8 of 10 orders arrive inside the range we show."
+            primary={{ label: 'Keep the drone', onPress: none }}
+            secondary={{ label: 'Switch to a bike, 18:36–18:44', onPress: none }}
+            footnote="Same price, ₹219"
+          />
+        </View>
+      </BelowStatusBar>
+    ),
+  },
   'RC-04': {
     cart: () => (
       <CartView
@@ -541,6 +646,17 @@ const sample = StyleSheet.create({
   fill: { position: 'absolute', top: 0, left: 0 },
   drone: { ...ink, color: theme.modes.drone, fontSize: 16, lineHeight: 24, marginTop: 2 },
   option: { borderBottomWidth: 1, borderBottomColor: '#E6DFD3' },
+  rider: { marginTop: 4 },
+  sheetPage: { flex: 1, overflow: 'hidden' },
+  scrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 392,
+    backgroundColor: 'rgba(14,27,44,0.42)',
+  },
+  sheetWrap: { position: 'absolute', left: 0, right: 0, top: 96 },
   table: { backgroundColor: '#E9DCC4' }, // table colour behind the drawn page in the design
   line: { position: 'absolute', left: 206, width: 176 },
   lineName: { ...ink, fontFamily: f.bold, fontSize: 17, lineHeight: 23 },

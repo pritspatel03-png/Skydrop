@@ -88,6 +88,10 @@ const pages = {
     '1-customer-app/RC-06-checkout/RC-06-checkout',
     ['receipt', 'divider', 'parcel', 'locker', 'card', 'demoReceipt', 'confirming', 'declined'],
   ],
+  rc07: [
+    '1-customer-app/RC-07-tracking/RC-07-tracking',
+    ['droneMap', 'locker', 'aroundMap', 'bikeMap', 'rider', 'whyMap', 'whyGraph'],
+  ],
 };
 for (const [id, [path, names]] of Object.entries(pages)) {
   // 24 px icons come from the shared icon set instead.

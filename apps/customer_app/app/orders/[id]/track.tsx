@@ -1,7 +1,15 @@
 import { preview } from '../../../visual/seed';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Polyline } from 'react-native-svg';
-import { Modal, Pressable, View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  useWindowDimensions,
+} from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -13,12 +21,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Screen, Button, theme, RollingNumber, useMotion } from '@skydrop/ui-native';
+import { Screen, theme, ModeBadge, RollingNumber, useMotion } from '@skydrop/ui-native';
+import { Art } from '@skydrop/ui-native/src/art';
+import { useT } from '../../../lib/i18n';
+import { TrackView, WhySheet, trackText } from '../../../components/design/RC07';
 import { getOrder } from '../../../lib/orders';
 import { BatteryWaitView } from '../../../components/BatteryWaitView';
 import { useOrderSocket, type OrderMsg } from '../../../lib/useOrderSocket';
 
-const STEPS = ['Placed', 'Packed', 'In flight', 'Arriving', 'Delivered'] as const;
 function stepFor(status: string): number {
   if (['placed', 'paid'].includes(status)) return 0;
   if (['accepted', 'packing', 'ready'].includes(status)) return 1;
@@ -32,6 +42,7 @@ export default function Track() {
   const { id: routeId } = useLocalSearchParams<{ id: string }>();
   const id = preview() ? 'ord_2417' : routeId;
   const router = useRouter();
+  const t = useT();
   const q = useQuery({
     queryKey: ['order', id],
     queryFn: () => getOrder(id!),
@@ -53,7 +64,7 @@ export default function Track() {
   useEffect(() => {
     if (q.data) {
       if (lastMode.current && q.data.mode && lastMode.current !== q.data.mode) {
-        setModeChange('Delivery switched to ' + q.data.mode + '. Your estimate has been updated.');
+        setModeChange(t('modeSwitched', { mode: q.data.mode }));
         setEtaS(null);
         setLiveRange(null);
       }
@@ -97,19 +108,27 @@ export default function Track() {
     return Math.min(0.95, 0.5 + 0.45 * (1 - etaS / initialEta.current));
   }, [step, etaS]);
 
-  // Motion: drone puck glides to its position (S2-M3), step bar fills on advance (S2-M2).
   const reduced = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const mode = q.data?.mode ?? 'drone';
+  const route = useMemo(
+    () => (mode === 'drone' ? q.data?.flight?.route : q.data?.road_route)?.coordinates ?? [],
+    [mode, q.data],
+  );
+  const points = useMemo(() => fit(route, width, 392), [route, width]);
+  // S2-M3: the vehicle glides along the drawn route.
+  const travelled = step >= 3 ? 1 : step < 2 ? 0 : Math.max(0, (progress - 0.5) / 0.45);
+  const at = along(points, travelled);
   const x = useSharedValue(0);
-  const fill = useSharedValue(0);
+  const y = useSharedValue(0);
   useEffect(() => {
-    x.value = withTiming(progress, { duration: reduced ? 0 : 1000, easing: Easing.linear });
-  }, [progress, reduced]);
-  useEffect(() => {
-    fill.value = 0;
-    fill.value = withTiming(1, { duration: reduced ? 0 : 250 });
-  }, [step, reduced]);
-  const puckStyle = useAnimatedStyle(() => ({ left: `${8 + x.value * 84}%` }));
-  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
+    if (!at) return;
+    const options = { duration: reduced ? 0 : 1000, easing: Easing.linear };
+    x.value = withTiming(at[0], options);
+    y.value = withTiming(at[1], options);
+  }, [at?.[0], at?.[1], reduced]);
+  const vehicleStyle = useAnimatedStyle(() => ({ left: x.value - 24, top: y.value - 24 }));
+  const back = () => router.back();
 
   if (q.isLoading)
     return (
@@ -120,276 +139,239 @@ export default function Track() {
   if (q.isError || !q.data)
     return (
       <Screen>
-        <Text style={styles.err}>Could not load this order.</Text>
+        <Text style={styles.err}>{t('loadOrderError')}</Text>
       </Screen>
     );
 
   if (q.data.battery_wait && ['ready', 'packing'].includes(current))
-    return <BatteryWaitView id={q.data.id} wait={q.data.battery_wait} onBack={() => router.back()} />;
+    return <BatteryWaitView id={q.data.id} wait={q.data.battery_wait} onBack={back} />;
 
-  const mode = q.data?.mode ?? 'drone';
-  const route = (mode === 'drone' ? q.data.flight?.route : q.data.road_route)?.coordinates ?? [];
-  const xs = route.map((p) => p[0]);
-  const ys = route.map((p) => p[1]);
-  const scale = Math.max(
-    0.00001,
-    Math.max(...xs) - Math.min(...xs),
-    Math.max(...ys) - Math.min(...ys),
-  );
-  const points = route.map(([lon, lat]) => [
-    150 + ((lon - (Math.min(...xs) + Math.max(...xs)) / 2) * 180) / scale,
-    110 - ((lat - (Math.min(...ys) + Math.max(...ys)) / 2) * 180) / scale,
-  ]);
   const vehicle = mode === 'drone' ? q.data.flight?.drone_name : q.data.rider_name;
-  const range = liveRange ?? q.data?.estimate?.eta_range_min;
+  const range = liveRange ?? q.data.estimate?.eta_range_min;
   const etaMin = etaS != null ? Math.max(0, Math.ceil(etaS / 60)) : null;
+  const low = etaMin == null ? range?.[0] : Math.max(0, etaMin - 1);
+  const high = etaMin == null ? range?.[1] : etaMin + 1;
+  const done = step >= 4;
 
-  return (
-    <Screen>
-      {!!modeChange && <Text style={styles.sub}>{modeChange}</Text>}
-      <Animated.View entering={reduced ? undefined : FadeIn.duration(400)} style={styles.map}>
-        {!!points.length && (
-          <Svg width="100%" height="100%" viewBox="0 0 300 220">
+  const heading = done
+    ? t('trackDelivered')
+    : step === 3
+      ? t('trackArrived')
+      : step === 2
+        ? vehicle
+          ? t(mode === 'drone' ? 'trackFlying' : 'trackBringing', { name: vehicle })
+          : t('trackOnWay')
+        : t('trackPreparing');
+
+  const timeOf = (statuses: string[]) => {
+    const event = q.data.timeline?.find((e) => statuses.includes(e.status));
+    return event
+      ? new Date(event.at).toLocaleTimeString('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '';
+  };
+  const steps = (
+    [
+      ['stepPlaced', ['placed', 'paid']],
+      ['stepPacked', ['ready']],
+      [mode === 'drone' ? 'stepInFlight' : 'stepArriving', ['in_flight']],
+      ['stepArriving', ['arrived']],
+      ['stepDelivered', ['delivered']],
+    ] as const
+  )
+    .filter((_, i) => mode === 'drone' || i !== 2)
+    .map(([key, statuses], i) => {
+      const index = mode === 'drone' || i < 2 ? i : i + 1;
+      return {
+        label: t(key),
+        at: timeOf([...statuses]),
+        done: index < step || done,
+        now: index === step && !done,
+      };
+    });
+
+  const last = points[points.length - 1];
+  const map = (
+    <Animated.View entering={reduced ? undefined : FadeIn.duration(400)} style={styles.map}>
+      {points.length > 0 && (
+        <>
+          <Svg width={width} height={392}>
             <Polyline
               points={points.map((p) => p.join(',')).join(' ')}
-              stroke={theme.colors.primary}
-              strokeWidth={4}
+              stroke={mode === 'drone' ? theme.modes.drone : theme.modes[mode]}
+              strokeWidth={5}
+              strokeLinecap="round"
               fill="none"
             />
           </Svg>
-        )}
-        <Animated.View style={[styles.dronePuck, puckStyle]}>
-          {mode === 'drone' ? (
-            <View style={styles.diamond} />
+          <View style={[styles.marker, { left: points[0]![0] - 32, top: points[0]![1] - 32 }]}>
+            <Art name="hub-roof" width={64} />
+          </View>
+          <View style={[styles.marker, { left: last![0] - 24, top: last![1] - 26 }]}>
+            <Art name="locker-front" width={48} />
+          </View>
+          <Animated.View style={[styles.marker, vehicleStyle]}>
+            <Art name={mode === 'drone' ? 'drone-top' : 'bike-rider'} width={48} />
+          </Animated.View>
+        </>
+      )}
+    </Animated.View>
+  );
+
+  return (
+    <>
+      <TrackView
+        map={map}
+        onBack={back}
+        time={
+          done ? (
+            <Animated.Text
+              entering={reduced ? FadeIn : SlideInDown.duration(150)}
+              style={trackText.time}
+            >
+              {t('trackDelivered')}
+            </Animated.Text>
+          ) : low != null && high != null ? (
+            <RollingNumber style={trackText.time} value={t('minsRange', { low, high })} />
           ) : (
-            <Text style={{ fontSize: 25 }}>{mode === 'bike' ? '🚲' : '🚶'}</Text>
-          )}
-        </Animated.View>
-      </Animated.View>
-
-      <View style={styles.modeRow}>
-        {mode === 'drone' && <View style={styles.diamondSm} />}
-        <Text style={styles.modeText}>
-          {mode === 'bike' ? '🚲 Bike' : mode === 'walk' ? '🚶 Walk' : 'Drone'}
-        </Text>
-        <Text style={styles.autonomous}>
-          {q.data.mode_reason ?? (mode === 'drone' ? ' · autonomous' : '')}
-        </Text>
-        <Text style={styles.live}>{connected ? ' · Live' : ' · Reconnecting…'}</Text>
-      </View>
-
-      {step >= 4 ? (
-        <Animated.Text
-          key="done"
-          entering={reduced ? FadeIn : SlideInDown.duration(150)}
-          style={styles.etaBig}
-        >
-          Delivered
-        </Animated.Text>
-      ) : etaMin != null || range ? (
-        <TimeBand
-          low={etaMin == null ? range![0] : Math.max(0, etaMin - 1)}
-          high={etaMin == null ? range![1] : etaMin + 1}
-          likely={etaMin}
-        />
-      ) : (
-        <Text style={styles.sub}>Preparing your order…</Text>
-      )}
-      {step < 3 && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setWhy(true)}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-        >
-          <Text style={styles.sub}>{etaMin != null ? etaMin + ' min remaining · ' : ''}Why?</Text>
-        </Pressable>
-      )}
+            <Text style={trackText.time}>—</Text>
+          )
+        }
+        updated={<Updated value={etaMin ?? (range ? (range[0]! + range[1]!) / 2 : 0)} />}
+        onWhy={step < 3 ? () => setWhy(true) : undefined}
+        vehicleArt={
+          mode === 'bike' && vehicle && step === 2 ? (
+            <Art name="rider-portrait" width={72} />
+          ) : undefined
+        }
+        heading={heading}
+        mode={
+          <View style={styles.modeRow}>
+            <ModeBadge
+              mode={mode}
+              note={q.data.mode_reason ?? (mode === 'drone' ? t('autonomous') : undefined)}
+            />
+          </View>
+        }
+        sub={[
+          modeChange,
+          etaMin != null && !done ? t('minsLeft', { n: etaMin }) : '',
+          phase?.replace(/_/g, ' ') ?? '',
+          t(connected ? 'trackLive' : 'trackReconnecting'),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        muted
+        steps={steps}
+        place={{
+          art: <Art name="locker-front" width={50} />,
+          name: q.data.drop_point.name,
+        }}
+        primary={
+          current === 'arrived' || current === 'delivered'
+            ? {
+                label: t(current === 'arrived' ? 'seeCode' : 'rateDelivery'),
+                onPress: () => router.push(`/orders/${id}/collect`),
+              }
+            : undefined
+        }
+        footnote={t('simulated')}
+      />
       <Modal
         transparent
         visible={why}
         animationType={reduced ? 'fade' : 'slide'}
         onRequestClose={() => setWhy(false)}
       >
-        <View style={{ flex: 1, backgroundColor: '#071D394D', justifyContent: 'flex-end' }}>
-          <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={() => setWhy(false)} />
-          <View
-            style={{
-              backgroundColor: theme.colors.surface,
-              padding: 24,
-              paddingBottom: 40,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              gap: 16,
-            }}
-          >
-            <Text style={styles.modeText}>About this estimate</Text>
-            <Text style={styles.sub}>
-              {q.data.mode_reason ||
-                (etaMin != null
-                  ? 'Updated from the latest position and speed.'
-                  : 'Includes preparation and travel from your hub to the drop point.')}
-            </Text>
-            <Button label="Got it" onPress={() => setWhy(false)} />
-          </View>
+        <View style={styles.scrim}>
+          <Pressable
+            accessibilityLabel={t('close')}
+            style={styles.fill}
+            onPress={() => setWhy(false)}
+          />
+          <WhySheet
+            title={t('aboutEstimate')}
+            body={q.data.mode_reason || t(etaMin != null ? 'estimateLive' : 'estimatePlan')}
+            primary={{ label: t('gotIt'), onPress: () => setWhy(false) }}
+          />
         </View>
       </Modal>
-      {!!vehicle && step === 2 && <Text style={styles.sub}>{vehicle} is on the way</Text>}
-      <Text style={styles.sub}>
-        to {q.data.drop_point.name}
-        {phase ? ` · ${phase.replace(/_/g, ' ')}` : ''}
-      </Text>
-
-      {/* 5-step status stepper */}
-      <View style={styles.stepper}>
-        {STEPS.map((label, i) => (
-          <View key={label} style={{ flex: 1, gap: 6 }}>
-            <View style={styles.barTrack}>
-              {i < step ? (
-                <View style={[styles.barFill, styles.barDone, { width: '100%' }]} />
-              ) : i === step ? (
-                <Animated.View style={[styles.barFill, styles.barNow, fillStyle]} />
-              ) : null}
-            </View>
-            <Text style={[styles.stepText, i <= step && styles.stepOn]} numberOfLines={1}>
-              {i < step ? '✓ ' : ''}
-              {label}
-            </Text>
-          </View>
-        ))}
-      </View>
-
-      <View style={{ flex: 1 }} />
-      {current === 'arrived' && (
-        <Button label="Show collection code" onPress={() => router.push(`/orders/${id}/collect`)} />
-      )}
-      {current === 'delivered' && (
-        <Button label="Rate this delivery" onPress={() => router.push(`/orders/${id}/collect`)} />
-      )}
-      <Text style={styles.simNote}>Simulated data</Text>
-    </Screen>
+    </>
   );
+}
+
+// "Updated" shows for 4 s when the estimate moves by 2 minutes or more.
+function Updated({ value }: { value: number }) {
+  const t = useT();
+  const { reduced } = useMotion();
+  const previous = useRef(value);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (previous.current && Math.abs(previous.current - value) >= 2) setShown(true);
+    previous.current = value;
+  }, [value]);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => setShown(false), 4000);
+    return () => clearTimeout(timer);
+  }, [shown]);
+  return shown ? (
+    <Animated.Text entering={reduced ? undefined : FadeIn.duration(250)} style={styles.updated}>
+      {t('trackUpdated')}
+    </Animated.Text>
+  ) : null;
+}
+
+// Route coordinates to screen points, keeping the shape, with room for the markers.
+function fit(route: number[][], width: number, height: number): [number, number][] {
+  if (!route.length) return [];
+  const xs = route.map((p) => p[0]!);
+  const ys = route.map((p) => p[1]!);
+  const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const scale = Math.min(
+    (width - 100) / Math.max(0.00001, Math.max(...xs) - Math.min(...xs)),
+    (height - 160) / Math.max(0.00001, Math.max(...ys) - Math.min(...ys)),
+  );
+  return route.map(([lon, lat]) => [
+    width / 2 + (lon! - midX) * scale,
+    height / 2 - (lat! - midY) * scale,
+  ]);
+}
+
+/** The point a fraction of the way along the drawn line. */
+function along(points: [number, number][], fraction: number): [number, number] | undefined {
+  const lengths = points
+    .slice(1)
+    .map((p, i) => Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1]));
+  let left = lengths.reduce((a, b) => a + b, 0) * Math.min(1, fraction);
+  for (let i = 0; i < lengths.length; i++) {
+    const length = lengths[i]!;
+    if (left <= length && length > 0) {
+      const [a, b] = [points[i]!, points[i + 1]!];
+      return [a[0] + ((b[0] - a[0]) * left) / length, a[1] + ((b[1] - a[1]) * left) / length];
+    }
+    left -= length;
+  }
+  return points[points.length - 1];
 }
 
 const styles = StyleSheet.create({
-  map: {
-    height: 260,
-    borderRadius: 20,
-    backgroundColor: theme.colors.surfaceAlt,
-    marginBottom: 18,
-    justifyContent: 'center',
+  map: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  marker: { position: 'absolute' },
+  modeRow: { alignSelf: 'flex-start', marginTop: 4 },
+  updated: {
+    color: theme.colors.success,
+    backgroundColor: theme.hub.leafTint,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    overflow: 'hidden',
   },
-  dronePuck: { position: 'absolute', top: '45%' },
-  diamond: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    backgroundColor: theme.modes.drone,
-    transform: [{ rotate: '45deg' }],
-  },
-  diamondSm: {
-    width: 14,
-    height: 14,
-    borderRadius: 4,
-    backgroundColor: theme.modes.drone,
-    transform: [{ rotate: '45deg' }],
-  },
-  modeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  modeText: { fontFamily: theme.fonts.bold, fontSize: 15, color: theme.modes.drone },
-  autonomous: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.modes.drone },
-  live: { fontFamily: theme.fonts.regular, fontSize: 14, color: theme.colors.muted },
-  sub: { fontFamily: theme.fonts.regular, color: theme.colors.muted, marginTop: 2 },
+  scrim: { flex: 1, backgroundColor: 'rgba(14,27,44,0.42)', justifyContent: 'flex-end' },
+  fill: { flex: 1 },
   err: { color: theme.colors.error },
-  etaBig: {
-    fontFamily: theme.fonts.headingX,
-    fontSize: 34,
-    color: theme.colors.ink,
-    marginTop: 10,
-  },
-  stepper: { flexDirection: 'row', gap: 5, marginTop: 24 },
-  barTrack: { height: 6, borderRadius: 3, backgroundColor: '#EFEAE1', overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3 },
-  barDone: { backgroundColor: theme.colors.success },
-  barNow: { backgroundColor: theme.modes.drone },
-  stepText: { fontFamily: theme.fonts.semibold, fontSize: 11, color: theme.colors.muted },
-  stepOn: { color: theme.colors.ink },
-  simNote: { textAlign: 'center', color: theme.colors.muted, marginTop: 16, fontSize: 12 },
 });
-
-function TimeBand({ low, high, likely }: { low: number; high: number; likely: number | null }) {
-  const { reduced, easing } = useMotion();
-  const mid = likely ?? (low + high) / 2;
-  const previous = useRef(mid);
-  const [updated, setUpdated] = useState(false);
-  const [revision, setRevision] = useState(0);
-  const [width, setWidth] = useState(0);
-  const scale = width / Math.max(30, Math.ceil(high / 10) * 10);
-  const start = useSharedValue(0),
-    end = useSharedValue(0),
-    marker = useSharedValue(0);
-  const curve = easing();
-  useEffect(() => {
-    const options = { duration: reduced ? 0 : 400, easing: curve };
-    start.value = withTiming(low * scale, options);
-    end.value = withTiming(high * scale, options);
-    marker.value = withTiming(mid * scale, options);
-    if (Math.abs(previous.current - mid) >= 2) {
-      setUpdated(true);
-      setRevision((n) => n + 1);
-    }
-    previous.current = mid;
-  }, [start, end, marker, curve, reduced, low, high, mid, scale]);
-  useEffect(() => {
-    if (!revision) return;
-    const timer = setTimeout(() => setUpdated(false), 4000);
-    return () => clearTimeout(timer);
-  }, [revision]);
-  const band = useAnimatedStyle(() => ({
-    left: start.value,
-    width: Math.max(2, end.value - start.value),
-  }));
-  const dot = useAnimatedStyle(() => ({ transform: [{ translateX: marker.value }] }));
-  return (
-    <View style={{ alignSelf: 'stretch', gap: 10 }}>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <RollingNumber style={styles.etaBig} value={low + '–' + high + ' min'} />
-        {updated && (
-          <Animated.Text
-            key={revision}
-            entering={reduced ? undefined : FadeIn.duration(250)}
-            style={{
-              color: theme.colors.success,
-              backgroundColor: theme.hub.leafTint,
-              borderRadius: 12,
-              padding: 6,
-              overflow: 'hidden',
-            }}
-          >
-            Updated
-          </Animated.Text>
-        )}
-      </View>
-      <View
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={{ height: 8, borderRadius: 4, backgroundColor: theme.colors.sand }}
-      >
-        <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: '#91BEFF' }, band]} />
-        <Animated.View
-          style={[
-            {
-              position: 'absolute',
-              top: -4,
-              left: -8,
-              width: 16,
-              height: 16,
-              borderRadius: 8,
-              borderWidth: 2,
-              borderColor: 'white',
-              backgroundColor: theme.colors.primary,
-            },
-            dot,
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
