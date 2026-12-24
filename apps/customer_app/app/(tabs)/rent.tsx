@@ -1,48 +1,18 @@
 // S9-FE-08 · S9x-05: browse, pick dates on the Line, pay. The deposit is charged and refunded, never "held".
 import { ApiError } from '@skydrop/shared';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Button, Screen, theme, Shimmer, haptics } from '@skydrop/ui-native';
-import { formatPaise } from '@skydrop/shared';
-import { Art } from '../../components/Art';
-import type { ArtName } from '../../components/artSvg';
+import { ItemArt, RentBrowse, RentCta, RentDates, RentHeader, RentPay } from '../../components/design/S9x05';
+import { rupees } from '../../lib/shop';
 import { useT } from '../../lib/i18n';
 import { useAppStore } from '../../lib/store';
 import { addDays, availability, bookRental, getQuote, listItems, payBooking, rangeTaken, shortDate, todayIST, type RentItem } from '../../lib/rent';
 
-const ART: Record<string, ArtName> = { bp: 'bp-monitor', crutches: 'crutches', calculator: 'calculator', projector: 'projector', toolkit: 'hand-tool-kit', tent2: 'tent' };
-const TINT: Record<string, string> = { health: theme.hub.leafTint, study: theme.colors.surfaceAlt, events: theme.colors.sand, tools: theme.hub.marigoldTint };
-
-function Calendar({ month, from, to, today, taken, onPick }: {
-  month: string; from: string; to: string; today: string; taken: { from: string; to: string }[]; onPick: (d: string) => void;
-}) {
-  const t = useT();
-  const first = `${month}-01`;
-  const lead = (new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7; // weeks start on Monday
-  const days = [...Array(lead).fill(''), ...Array.from({ length: 31 }, (_, i) => addDays(first, i)).filter((d) => d.startsWith(month))];
-  return (
-    <View style={s.grid}>
-      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <Text key={d} style={[s.muted, s.weekday]} importantForAccessibility="no">{d}</Text>)}
-      {days.map((d, i) => {
-        if (!d) return <View key={i} style={s.cell} />;
-        const past = d < today, full = !!rangeTaken(d, d, taken);
-        const end = d === from || d === to, inside = !!from && !!to && d > from && d < to;
-        return (
-          <Pressable key={d} disabled={past || full} style={[s.cell, inside && s.inside]} onPress={() => onPick(d)}
-            accessibilityRole="button" accessibilityState={{ selected: end || inside, disabled: past || full }}
-            accessibilityLabel={`${shortDate(d)}${full ? ', ' + t('rentTaken', { days: '' }) : ''}${d === today ? ', ' + t('rentToday') : ''}`}>
-            <View style={[s.disc, end && s.end]}>
-              <Text style={[s.day, end && { color: theme.colors.surface }, (past || full) && { color: theme.colors.muted }, full && { textDecorationLine: 'line-through' }]}>{Number(d.slice(8))}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
+const CATEGORIES = [['all', 'rentCatAll'], ['health', 'rentCatHealth'], ['study', 'rentCatStudy'], ['tools', 'rentCatTools'], ['events', 'rentCatTrips']] as const;
+const mondayOf = (d: string) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
 
 export default function Rent() {
   const t = useT();
@@ -55,10 +25,14 @@ export default function Rent() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const today = todayIST();
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const monday = mondayOf(today);
+  const [start, setStart] = useState(monday);
+  const [category, setCategory] = useState<(typeof CATEGORIES)[number][0]>('all');
+  const [searching, setSearching] = useState(false);
+  const [search, setSearch] = useState('');
 
   const items = useQuery({ queryKey: ['rent-items'], queryFn: listItems });
-  const taken = useQuery({ queryKey: ['rent-taken', item?.id, month], enabled: !!item, queryFn: () => availability(item!.id, `${month}-01`, addDays(`${month}-01`, 62)) });
+  const taken = useQuery({ queryKey: ['rent-taken', item?.id, start], enabled: !!item, queryFn: () => availability(item!.id, start, addDays(start, 62)) });
   const quote = useQuery({ queryKey: ['rent-quote', item?.id, from, to], enabled: !!item && !!to, queryFn: () => getQuote(item!.id, from, to), retry: false });
   const clash = from && to ? rangeTaken(from, to, taken.data?.taken ?? []) : undefined;
 
@@ -92,116 +66,139 @@ export default function Rent() {
       setBusy(false);
     }
   };
-  const move = (n: number) => setMonth(addDays(`${month}-15`, n * 30).slice(0, 7));
 
   if (!item) {
+    const all = items.data?.items ?? [];
+    const found = all.filter((i) => (category === 'all' || i.category === category) && i.name.toLowerCase().includes(search.trim().toLowerCase()));
     return (
       <Screen padded={false}>
-        <ScrollView>
-          <Text style={[s.title, { padding: 20 }]} accessibilityRole="header">{t('rentTitle')}</Text>
-          {items.isLoading && <View style={{ padding: 20, gap: 8 }}>{[0, 1, 2].map((i) => <Shimmer key={i} style={{ height: 150 }} />)}</View>}
-          {items.isError && <View style={{ padding: 20, gap: 12 }}><Text style={s.text}>{(items.error as Error).message}</Text><Button label={t('retry')} onPress={() => void items.refetch()} /></View>}
-          {!!error && <Text accessibilityRole="alert" style={[s.text, { paddingHorizontal: 20 }]}>{error}</Text>}
-          {items.data && !items.data.items.length && <Text style={[s.text, { padding: 20 }]}>{t('rentEmpty')}</Text>}
-          <View style={s.catalogue}>
-            {items.data?.items.map((i) => (
-              <Pressable key={i.id} accessibilityRole="button" style={[s.block, i.id === 'tent2' && { width: '100%' }, { backgroundColor: TINT[i.category] ?? theme.colors.sand }]} onPress={() => open(i)}>
-                <Art name={ART[i.id] ?? 'carry-bag'} size={i.id === 'tent2' ? 140 : 96} />
-                <Text style={s.name}>{i.name}</Text>
-                <Text style={s.price}>{t('rentWeek', { price: formatPaise(i.prices.week) })}</Text>
-                <Text style={s.muted}>{t('rentDay', { price: formatPaise(i.prices.day) })}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
+        <RentBrowse
+          title={t('rentTitle')}
+          search={{ label: t('rentSearch'), onPress: () => { setSearching(!searching); setSearch(''); } }}
+          searchBox={searching ? <TextInput autoFocus style={s.input} value={search} onChangeText={setSearch} placeholder={t('rentSearch')} accessibilityLabel={t('rentSearch')} /> : null}
+          tabs={CATEGORIES.map(([key, label]) => ({ key, label: t(label), on: key === category, onPress: () => setCategory(key) }))}
+          status={
+            <>
+              {items.isLoading && <View style={{ padding: 20, gap: 8 }}>{[0, 1, 2].map((i) => <Shimmer key={i} style={{ height: 150 }} />)}</View>}
+              {items.isError && <View style={{ padding: 20, gap: 12 }}><Text style={s.text}>{(items.error as Error).message}</Text><Button label={t('retry')} onPress={() => void items.refetch()} /></View>}
+              {!!error && <Text accessibilityRole="alert" style={[s.text, { padding: 20 }]}>{error}</Text>}
+              {items.data && !found.length && <Text style={[s.text, { padding: 20 }]}>{t('rentEmpty')}</Text>}
+            </>
+          }
+          tiles={found.map((i) => {
+            const week = t('rentWeek', { price: rupees(i.prices.week) });
+            const day = t('rentDay', { price: rupees(i.prices.day) });
+            return { id: i.id, name: i.name, week, day, label: `${i.name}, ${day}, ${week}`, onPress: () => open(i) };
+          })}
+          minimum={t('rentMinimum')}
+        />
       </Screen>
     );
   }
 
   const q = quote.data;
+  const back = { label: t('rentBack'), onPress: () => (step === 'checkout' ? setStep('dates') : open(null)) };
+  const long = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
+  // The same sum the server quotes: days at the day price, never over a week, never under the minimum.
+  const rentOf = (days: number) => rupees(Math.max(days >= 7 ? item.prices.week : Math.min(days * item.prices.day, item.prices.week), 9900));
+  const lastDay = from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 86400_000) : 0;
+  const quick = (days: number, label: 'rentThreeDays' | 'rentOneWeek') => ({
+    label: t(label, { price: rentOf(days) }),
+    on: lastDay === days,
+    onPress: () => {
+      const first = from || addDays(today, 1);
+      setFrom(first);
+      setTo(addDays(first, days));
+    },
+  });
   return (
     <Screen padded={false}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('rentBack')} style={s.tap} onPress={() => (step === 'checkout' ? setStep('dates') : open(null))}>
-          <ChevronLeft size={26} color={theme.colors.ink} />
-        </Pressable>
-        <View style={s.head}>
-          <Art name={ART[item.id] ?? 'carry-bag'} size={72} />
-          <Text style={[s.name, { flex: 1 }]}>{item.name}</Text>
-        </View>
-        {step === 'dates' ? (
-          <>
-            <Text style={s.title} accessibilityRole="header">{t('rentPickDates')}</Text>
-            <Text style={s.muted}>{!from || to ? t('rentPickStart') : t('rentPickEnd')}</Text>
-            <View style={s.monthRow}>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('rentPrevMonth')} style={s.tap} disabled={month <= today.slice(0, 7)} onPress={() => move(-1)}><ChevronLeft size={22} color={theme.colors.ink} /></Pressable>
-              <Text style={s.price}>{new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('rentNextMonth')} style={s.tap} onPress={() => move(1)}><ChevronRight size={22} color={theme.colors.ink} /></Pressable>
+      {step === 'checkout' && q ? (
+        <RentPay
+          header={<RentHeader back={back} title={t('rentCheckout')} />}
+          art={<ItemArt id={item.id} width={134} />}
+          payLabel={t('rentPayToday')}
+          payToday={rupees(q.pay_today)}
+          split={{ cost: q.rental_cost, back: q.deposit }}
+          cost={{ label: t('rentCostLabel'), value: rupees(q.rental_cost) }}
+          back={{ label: t('rentBackLabel'), value: rupees(q.deposit) }}
+          lines={[
+            { label: t('rentLineRent', { from: long(from), to: long(to) }), value: rupees(q.rent) },
+            { label: t('rentLineDelivery'), value: rupees(q.delivery) },
+            { label: t('rentLinePickup'), value: rupees(q.pickup) },
+            { label: t('rentLineDeposit'), value: rupees(q.deposit) },
+          ]}
+          depositTitle={t('rentYourDeposit')}
+          deposit={`${t('rentComesBack', { deposit: rupees(q.deposit) })} ${t('rentWear')}`}
+          late={t('rentLate', { day: rupees(q.late_fee_per_day), cap: rupees(q.late_fee_cap) })}
+          cancel={t('rentCancelRule')}
+        >
+          {!!error && <Text style={s.error} accessibilityRole="alert">{error}</Text>}
+          {user ? (
+            <>
+              <RentCta label={t('rentPay', { amount: rupees(q.pay_today) })} disabled={busy} onPress={() => void pay('card')} />
+              <Pressable accessibilityRole="button" disabled={busy} style={s.demo} onPress={() => void pay('demo')}>
+                <Text style={s.link}>{t('rentPayDemo')}</Text>
+              </Pressable>
+            </>
+          ) : <RentCta label={t('rentSignIn')} onPress={() => router.push('/login')} />}
+        </RentPay>
+      ) : (
+        <RentDates
+          header={<RentHeader back={back} title={item.name} />}
+          art={<ItemArt id={item.id} width={128} />}
+          title={from && to ? t('rentRange', { from: long(from), to: long(to) }) : t('rentPickDates')}
+          sub={from && to ? t('rentBackBy', { days: lastDay }) : from ? t('rentPickEnd') : t('rentPickStart')}
+          calendar={{
+            start, from, to, today, todayLabel: t('rentToday'),
+            weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            taken: taken.data?.taken ?? [],
+            takenLabel: (run) => t('rentTaken', { days: `${shortDate(run.from)}–${shortDate(run.to)}` }),
+            dayLabel: (d) => `${shortDate(d)}${rangeTaken(d, d, taken.data?.taken ?? []) ? ', ' + t('rentTaken', { days: '' }) : ''}${d === today ? ', ' + t('rentToday') : ''}`,
+            onPick: pick,
+          }}
+          paging={
+            <View style={s.paging}>
+              <Pressable accessibilityRole="button" style={s.tap} disabled={start <= monday} onPress={() => setStart(addDays(start, -35))}>
+                <Text style={[s.link, start <= monday && { opacity: 0.4 }]}>{t('rentPrevMonth')}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" style={s.tap} onPress={() => setStart(addDays(start, 35))}>
+                <Text style={s.link}>{t('rentNextMonth')}</Text>
+              </Pressable>
             </View>
-            {taken.isError && <Button label={`${t('sosError')} ${t('retry')}`} variant="secondary" onPress={() => void taken.refetch()} />}
-            {nearest.map((n) => (
-              <Button key={n.from} variant="secondary" label={t('rentNearest', { days: `${shortDate(n.from)}–${shortDate(n.to)}` })}
-                onPress={() => { setFrom(n.from); setTo(n.to); setMonth(n.from.slice(0, 7)); setNearest([]); setError(''); }} />
-            ))}
-            <Calendar month={month} from={from} to={to} today={today} taken={taken.data?.taken ?? []} onPick={pick} />
-            {(taken.data?.taken.length ?? 0) > 0 && <Text style={s.muted}>{t('rentTaken', { days: taken.data!.taken.map((x) => `${shortDate(x.from)}–${shortDate(x.to)}`).join(', ') })}</Text>}
-            {!!error && <Text style={s.error} accessibilityRole="alert">{error}</Text>}
-            {clash && <Text style={s.error} accessibilityRole="alert">{t('rentTaken', { days: `${shortDate(clash.from)}–${shortDate(clash.to)}` })}</Text>}
-            {quote.isError && <Text style={s.error} accessibilityRole="alert">{(quote.error as Error).message}</Text>}
-            {q && !clash && <Text style={s.price}>{t('rentDays', { days: q.days, rent: formatPaise(q.rent) })}</Text>}
-            <Button label={t('rentContinue')} disabled={!q || !!clash} onPress={() => setStep('checkout')} />
-            <Text style={s.h2}>{t('rentParts')}</Text>
-            <Text style={s.text}>{item.parts.join(', ')}. {item.cleaning}</Text>
-          </>
-        ) : q ? (
-          <>
-            <Text style={s.muted}>{t('rentPayToday')}</Text>
-            <Text style={s.big}>{formatPaise(q.pay_today)}</Text>
-            <View style={s.split} accessible={false}>
-              <View style={{ flex: q.rental_cost, backgroundColor: theme.colors.ink }} />
-              <View style={{ flex: q.deposit, backgroundColor: theme.colors.success }} />
+          }
+          quick={[quick(3, 'rentThreeDays'), quick(7, 'rentOneWeek')]}
+          messages={
+            <View style={s.messages}>
+              {taken.isError && <Button label={`${t('sosError')} ${t('retry')}`} variant="secondary" onPress={() => void taken.refetch()} />}
+              {nearest.map((n) => (
+                <Button key={n.from} variant="secondary" label={t('rentNearest', { days: `${shortDate(n.from)}–${shortDate(n.to)}` })}
+                  onPress={() => { setFrom(n.from); setTo(n.to); setStart(mondayOf(n.from)); setNearest([]); setError(''); }} />
+              ))}
+              {!!error && <Text style={s.error} accessibilityRole="alert">{error}</Text>}
+              {clash && <Text style={s.error} accessibilityRole="alert">{t('rentTaken', { days: `${shortDate(clash.from)}–${shortDate(clash.to)}` })}</Text>}
+              {quote.isError && <Text style={s.error} accessibilityRole="alert">{(quote.error as Error).message}</Text>}
             </View>
-            <Text style={s.price}>{t('rentCost', { cost: formatPaise(q.rental_cost) })}</Text>
-            <Text style={[s.price, { color: theme.colors.success }]}>{t('rentComesBack', { deposit: formatPaise(q.deposit) })}</Text>
-            {([['rentLineRent', q.rent], ['rentLineDelivery', q.delivery], ['rentLinePickup', q.pickup], ['rentLineDeposit', q.deposit]] as const).map(([key, v]) => (
-              <View key={key} style={s.line}><Text style={s.text}>{t(key, { days: q.days })}</Text><Text style={s.text}>{formatPaise(v)}</Text></View>
-            ))}
-            <Text style={s.muted}>{t('rentLate', { day: formatPaise(q.late_fee_per_day), cap: formatPaise(q.late_fee_cap) })} {t('rentWear')}</Text>
-            {!!error && <Text style={s.error} accessibilityRole="alert">{error}</Text>}
-            {user ? (
-              <>
-                <Button label={t('rentPayCard', { amount: formatPaise(q.pay_today) })} loading={busy} disabled={busy} onPress={() => void pay('card')} />
-                <Button label={t('rentPayDemo')} variant="secondary" disabled={busy} onPress={() => void pay('demo')} />
-              </>
-            ) : <Button label={t('rentSignIn')} onPress={() => router.push('/login')} />}
-          </>
-        ) : null}
-      </ScrollView>
+          }
+          about={t('rentAbout', { parts: item.parts.join(', '), deposit: rupees(item.prices.deposit), cleaning: item.cleaning })}
+          cta={{
+            label: q && !clash ? t('rentContinueFor', { price: rupees(q.rent) }) : t('rentContinue'),
+            disabled: !q || !!clash,
+            onPress: () => setStep('checkout'),
+          }}
+        />
+      )}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  title: { fontFamily: theme.fonts.headingX, fontSize: 32, lineHeight: 38, color: theme.colors.ink },
-  h2: { fontFamily: theme.fonts.heading, fontSize: 20, color: theme.colors.ink },
-  name: { fontFamily: theme.fonts.bold, fontSize: 17, color: theme.colors.ink },
-  price: { fontFamily: theme.fonts.bold, fontSize: 18, color: theme.colors.ink },
   text: { fontFamily: theme.fonts.regular, fontSize: 16, lineHeight: 22, color: theme.colors.ink },
-  muted: { fontFamily: theme.fonts.regular, fontSize: 15, color: theme.colors.muted },
   error: { fontFamily: theme.fonts.semibold, fontSize: 15, color: theme.colors.error },
-  big: { fontFamily: theme.fonts.headingX, fontSize: 64, lineHeight: 74, color: theme.colors.ink },
-  catalogue: { flexDirection: 'row', flexWrap: 'wrap' },
-  block: { width: '50%', padding: 16, gap: 2, minHeight: 190, justifyContent: 'flex-end' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tap: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  weekday: { width: `${100 / 7}%`, textAlign: 'center' },
-  cell: { width: `${100 / 7}%`, height: 54, alignItems: 'center', justifyContent: 'center' },
-  inside: { borderBottomWidth: 4, borderColor: theme.colors.ink },
-  disc: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  end: { backgroundColor: theme.colors.ink },
-  day: { fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.ink },
-  split: { flexDirection: 'row', height: 6 },
-  line: { flexDirection: 'row', justifyContent: 'space-between' },
+  link: { fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.primary },
+  input: { minHeight: 48, margin: 20, marginTop: 8, borderWidth: 1, borderColor: theme.colors.borderInput, borderRadius: theme.radius.input, paddingHorizontal: 14, fontFamily: theme.fonts.regular, fontSize: 16, color: theme.colors.ink, backgroundColor: theme.colors.surface },
+  tap: { minHeight: 48, minWidth: 48, justifyContent: 'center' },
+  paging: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 20 },
+  messages: { gap: 8, marginHorizontal: 20 },
+  demo: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: -12 },
 });

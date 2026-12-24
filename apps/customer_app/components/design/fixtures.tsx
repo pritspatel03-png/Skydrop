@@ -15,6 +15,8 @@ import { HoldBar, Listening, Ordering, Refusal, SmallMic, TalkPage } from './S7x
 import { scenes as s7x01 } from './scenes-s7x01';
 import { CantView, FollowFrame, OwnerHeader, SentHeader, StayBlock, Status, WaitingArt } from './S9x03';
 import { scenes as s9x03 } from './scenes-s9x03';
+import { RentBrowse, RentCta, RentDates, RentHeader, RentPay } from './S9x05';
+import { scenes as s9x05 } from './scenes-s9x05';
 import { HospitalRequest, HospitalTracking, TripMap } from './S9x04';
 import { SosCallFirst, SosItems, SosPlace, SosTop } from './S9x02';
 import { scenes as s9x02 } from './scenes-s9x02';
@@ -992,6 +994,64 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       </SosShell>
     ),
   },
+  'S9x-05': {
+    browse: () => (
+      <RentShell>
+        <RentBrowse
+          title="Rent"
+          search={{ label: 'Search rentals', onPress: none }}
+          tabs={['All', 'Health', 'Study and tech', 'Tools', 'Trips'].map((label, i) => ({ key: label, label, on: i === 0, onPress: none }))}
+          tiles={[
+            ['tent2', 'Two-person tent', '₹450', '₹100'], ['crutches', 'Crutches', '₹200', '₹50'], ['bp', 'BP monitor', '₹150', '₹40'],
+            ['calculator', 'Calculator', '₹80', '₹20'], ['projector', 'Projector', '₹1,200', '₹300'], ['toolkit', 'Hand-tool kit', '₹200', '₹50'],
+          ].map(([id, name, week, day]) => ({ id: id!, name: name!, week: `${week} a week`, day: `${day} a day`, label: name!, onPress: none }))}
+          minimum="₹99 minimum, plus a deposit you get back"
+        />
+      </RentShell>
+    ),
+    dates: () => (
+      <RentShell>
+        <RentDates
+          header={<RentHeader back={{ label: 'Back', onPress: none }} title="Two-person tent" />}
+          art={<Scene xml={s9x05.tentSmall} width={128} height={101.6} />}
+          title={'Fri 26 Feb\nto Fri 5 Mar'}
+          sub="7 days, back by 20:00"
+          calendar={{
+            start: '2027-02-15', from: '2027-02-26', to: '2027-03-05', today: '2027-02-20', todayLabel: 'Today',
+            weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            taken: [{ from: '2027-03-10', to: '2027-03-14' }],
+            takenLabel: () => 'Taken, 10 to 14 Mar', dayLabel: (d) => d, onPick: none,
+          }}
+          quick={[{ label: '3 days, ₹300', on: false, onPress: none }, { label: '1 week, ₹450', on: true, onPress: none }]}
+          about="A rider brings it, dry and checked, with poles, pegs and bag. Deposit ₹1,800, refunded after a check."
+          cta={{ label: 'Continue, rent ₹450', onPress: none }}
+        />
+      </RentShell>
+    ),
+    checkout: () => (
+      <RentShell>
+        <RentPay
+          header={<RentHeader back={{ label: 'Back', onPress: none }} title="Checkout" />}
+          art={<Scene xml={s9x05.tentPay} width={134} height={106.4} />}
+          payLabel="Pay today"
+          payToday="₹2,308"
+          split={{ cost: 508, back: 1800 }}
+          cost={{ label: 'Rental cost', value: '₹508' }}
+          back={{ label: 'You get back', value: '₹1,800' }}
+          lines={[
+            { label: 'Rent, Fri 26 Feb to Fri 5 Mar', value: '₹450' }, { label: 'A rider brings it', value: '₹29' },
+            { label: 'A rider collects it', value: '₹29' }, { label: 'Deposit', value: '₹1,800' },
+          ]}
+          depositTitle="Your deposit"
+          deposit="We check the tent, then refund ₹1,800, within 24 hours if all is fine. Normal wear is free."
+          late="Late: ₹100 a day after noon the next day, for 5 days at most. Late and damage charges together never pass the deposit."
+          cancel="Free to cancel until it leaves the hub. If you return early, the rent stays the same."
+        >
+          <RentCta label="Pay ₹2,308" onPress={none} />
+        </RentPay>
+      </RentShell>
+    ),
+  },
   'RC-09': {
     'saved-addresses': () => (
       <Addresses
@@ -1171,6 +1231,16 @@ function SosShell({ children, bare }: { children: ReactNode; bare?: boolean }) {
       <DemoNotice />
       {children}
       {!bare && <Tabs active="sos" width={390} bottom={0} onPress={none} />}
+    </View>
+  );
+}
+
+function RentShell({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.background }}>
+      {children}
+      <Tabs active="rent" width={390} bottom={0} onPress={none} />
     </View>
   );
 }
