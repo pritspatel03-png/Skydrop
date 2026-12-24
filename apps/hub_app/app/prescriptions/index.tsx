@@ -1,17 +1,19 @@
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useMotion } from '@skydrop/ui-native';
 import { useState } from 'react';
-import { ScrollView, Text, View, Pressable } from 'react-native';
+import { Image, ScrollView, Text, View, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { HubRxQueue } from '../../components/design/RH10';
+import { shortOrderId } from '../../lib/hubOrders';
 import { theme } from '@skydrop/ui-native';
 import { StatusCounter, HubTabBar, HubEmptyState, useHubLayout, type HubTab } from '../../components/hub';
 import { useHubStore } from '../../lib/store';
 
 const h = theme.hub;
 
-import { api } from '../../lib/api';
+import { api, apiBaseUrl } from '../../lib/api';
 import { useQuery } from '@tanstack/react-query';
 
 type Entry = {
@@ -21,7 +23,12 @@ type Entry = {
   lines: number;
   lowest_confidence: number;
   has_blocked: boolean;
+  order_id?: string | null;
 };
+
+export const rxCode = (id: string) => 'RX-' + id.slice(-4).toUpperCase();
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+const list = (status: string) => api.get<{ items: Entry[] }>('/api/v1/hub/prescriptions?status=' + status);
 
 export function confTag(c: number) {
   if (c < 60) return { fg: h.rose, bg: h.roseTint };
@@ -60,10 +67,73 @@ export default function Prescriptions() {
     ago: new Date(r.uploaded_at).toLocaleTimeString(),
     blocked: r.has_blocked,
   }));
+  const wide = layout.wide && isPharmacist;
+  const [showApproved, setShowApproved] = useState(false);
+  const waiting = useQuery({ queryKey: ['rx', 'waiting'], enabled: wide, refetchInterval: 5000, queryFn: () => list('waiting') });
+  const asked = useQuery({ queryKey: ['rx', 'need'], enabled: wide, refetchInterval: 15000, queryFn: () => list('needs_info') });
+  const approved = useQuery({ queryKey: ['rx', 'approved'], enabled: wide, refetchInterval: 15000, queryFn: () => list('approved') });
+  const first = waiting.data?.items[0];
+  const detail = useQuery({
+    queryKey: ['review', first?.id],
+    enabled: wide && !!first,
+    queryFn: () => api.get<{ image_url: string; mime: string }>('/api/v1/hub/prescriptions/' + first!.id),
+  });
   const onTab = (k: HubTab) => {
     if (k === 'rx') return;
     router.replace(k === 'stock' ? '/inventory' : '/orders');
   };
+
+  if (wide) {
+    const items = waiting.data?.items ?? [];
+    const pct = (r: Entry) => Math.round(100 * r.lowest_confidence);
+    const phone = (r: Entry) => `Phone ends ${r.customer_masked_phone.slice(-4)}`;
+    const image = detail.data && !detail.data.mime.includes('pdf') ? detail.data.image_url : null;
+    const open = (rxId: string) => () => router.push(`/prescriptions/${rxId}`);
+    return (
+      <View style={layout.page}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+          <HubRxQueue
+            photo={
+              image ? (
+                <Image accessibilityLabel="Prescription to check first" source={{ uri: image.startsWith('/') ? apiBaseUrl + image : image }} resizeMode="cover" style={{ width: '100%', height: 512 }} />
+              ) : (
+                <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: h.bgScreen }}>
+                  <HubEmptyState
+                    scene="strip"
+                    title={waiting.error ? 'Could not load the queue' : waiting.isLoading ? 'Loading\u2026' : first ? 'Open it to see the file' : 'Nothing to check'}
+                    body={waiting.error ? waiting.error.message : 'New uploads show here, lowest certainty first.'}
+                  />
+                </View>
+              )
+            }
+            first={first ? {
+              code: rxCode(first.id),
+              sub: `${phone(first)}.${first.order_id ? ` Order ${shortOrderId(first.order_id)},` : ''} sent ${clock(first.uploaded_at)}.`,
+              sure: `${pct(first)}% sure`, rest: `on its weakest of ${first.lines} lines.`,
+              onCheck: open(first.id),
+            } : undefined}
+            title={`${items.length} to check`}
+            who={name}
+            rows={(showApproved ? approved.data?.items ?? [] : items.slice(1)).map((r) => ({
+              id: rxCode(r.id),
+              sub: `${phone(r)}, sent ${clock(r.uploaded_at)}`,
+              thumb: <Ionicons name="document-text-outline" size={40} color={h.slate} />,
+              confidence: pct(r),
+              blocked: r.has_blocked,
+              onOpen: showApproved ? undefined : open(r.id),
+            }))}
+            waiting={(asked.data?.items ?? []).map((r) => ({ id: rxCode(r.id), note: `Asked for more, sent ${clock(r.uploaded_at)}`, onOpen: open(r.id) }))}
+            done={{
+              count: approved.data?.items.length ?? 0, line: 'approved\nby this hub',
+              action: showApproved ? 'Back to the queue' : 'See the approved list',
+              onPress: () => setShowApproved(!showApproved),
+            }}
+          />
+        </SafeAreaView>
+        <HubTabBar active="rx" onPress={onTab} badges={{ rx: items.length }} isPharmacist={isPharmacist} />
+      </View>
+    );
+  }
 
   return (
     <View style={layout.page}>

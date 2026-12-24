@@ -26,5 +26,7 @@
   "RH-06": { "dir": "2-hub-app/RH-06-load-scan/RH-06-load-scan", "states": { "default": [""] } },
   "RH-07": { "dir": "2-hub-app/RH-07-launched/RH-07-launched", "states": { "default": [""] } },
   "RH-08": { "dir": "2-hub-app/RH-08-stock/RH-08-stock", "states": { "default": [""] } },
-  "RH-09": { "dir": "2-hub-app/RH-09-restock/RH-09-restock", "states": { "default": [""] } }
+  "RH-09": { "dir": "2-hub-app/RH-09-restock/RH-09-restock", "states": { "default": [""] } },
+  "RH-10": { "dir": "2-hub-app/RH-10-rx-queue/RH-10-rx-queue", "states": { "default": [""] } },
+  "RH-11": { "dir": "2-hub-app/RH-11-rx-review/RH-11-rx-review", "states": { "default": [""] } }
 }

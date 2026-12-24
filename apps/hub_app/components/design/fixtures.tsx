@@ -1,12 +1,15 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- dev-only sample pictures */
 // Sample states for /dev/gallery/<page>?state=, used by tools/design/shoot.mjs.
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Text, Image, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@skydrop/ui-native';
 import { HubTabBar, type HubTab } from '../hub';
 import { HubLogin } from './RH01';
 import { BoxArt, DroneBack, HubBoard } from './RH02';
 import { HubQuiet } from './RH04';
+import { HubRxQueue } from './RH10';
+import { HubRxReview } from './RH11';
 import { HubStock } from './RH08';
 import { HubRestock } from './RH09';
 import { BoxArt as LoadBox, HubLaunched, HubLoad, LaunchArt, PadArt } from './RH06';
@@ -31,6 +34,12 @@ function Wide({ active, children }: { active: HubTab; children: ReactNode }) {
     </View>
   );
 }
+const Pic = ({ source, width, height }: { source: number; width: number; height: number }) => <Image source={source} fadeDuration={0} style={{ width, height }} />;
+const Placeholder = ({ left, top }: { left: number; top: number }) => (
+  <View style={{ position: 'absolute', left, top, backgroundColor: 'rgba(14,27,44,.88)', borderRadius: 6, paddingHorizontal: 12, paddingVertical: 4 }}>
+    <Text style={{ includeFontPadding: false, color: '#FFFFFF', fontFamily: theme.fonts.semibold, fontSize: 16, lineHeight: 22 }}>Placeholder picture</Text>
+  </View>
+);
 const btn = (label: string) => ({ label, onPress: none });
 const drone = (leave: number, promised: number, promisedAt: string, leaveAt?: string) => ({ leave, promised, promisedAt, leaveAt, mode: 'drone' as const });
 
@@ -172,6 +181,52 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
             { id: 'RR-0031', items: 'Vitamin C 30', when: 'Dev, Sun 14 Feb 09:40', status: 'cancelled' },
           ]}
           onReceived={none} onCancel={none}
+        />
+      </Wide>
+    ),
+  },
+  'RH-10': {
+    default: () => (
+      <Wide active="rx">
+        <HubRxQueue
+          photo={<><Pic source={require('../../assets/design/rx-queue.png')} width={496} height={834} /><Placeholder left={268} top={470} /></>}
+          first={{ code: 'RX-1042', sub: 'Phone ends 5108. Order SD-2416, sent 18:18.', sure: '52% sure', rest: 'of line 3. The other three read well.', onCheck: none }}
+          title="3 to check"
+          who="Kavya J., reg. G-12345"
+          rows={[
+            { id: 'RX-1041', sub: 'Phone ends 7044, sent 18:14', confidence: 71, onOpen: none, thumb: <Pic source={require('../../assets/design/rx-thumb1.png')} width={104} height={132} /> },
+            { id: 'RX-1039', sub: 'Phone ends 4410, sent 18:09', blocked: true, onOpen: none, thumb: <Pic source={require('../../assets/design/rx-thumb2.png')} width={104} height={132} /> },
+          ]}
+          waiting={[{ id: 'RX-1038', note: 'Asked for a clearer photo at 17:52', onOpen: none }]}
+          done={{ count: 14, line: 'approved today,\n1 rejected', action: 'See today\u2019s list', onPress: none }}
+        />
+      </Wide>
+    ),
+  },
+  'RH-11': {
+    default: () => (
+      <Wide active="rx">
+        <HubRxReview
+          photo={
+            <View>
+              <Pic source={require('../../assets/design/rx-review.png')} width={500} height={834} />
+              <View style={{ position: 'absolute', left: 48, top: 318, width: 404, height: 56, borderRadius: 10, borderWidth: 4, borderColor: '#0E1B2C', backgroundColor: 'rgba(255,194,77,0.4)' }} />
+              <View style={{ position: 'absolute', left: 452, top: 344, width: 48, height: 4, backgroundColor: '#0E1B2C' }} />
+              <Placeholder left={296} top={780} />
+            </View>
+          }
+          tools={{ onOut: none, onIn: none, onTurn: none }}
+          code="RX-1042" phone="Phone ends 5108" onBack={none}
+          lines={[
+            { name: 'Telmisartan 40 mg', qty: '30 tablets', confidence: 94, onEdit: none, generic: { label: 'Offer generic,', bold: 'saves 78%', on: true, onToggle: none } },
+            { name: 'Paracetamol 650 mg', qty: '9 tablets', confidence: 91, onEdit: none },
+            { name: 'Ambroxol 100 ml', qty: '1 bottle', confidence: 52, question: { crop: <Pic source={require('../../assets/design/rx-line.png')} width={502} height={84} />, guess: 'The AI guesses Ambroxol syrup, 1 bottle. Look, then choose.', confirm: { label: 'Ambroxol 100 ml', onPress: none }, other: none } },
+            { name: 'Pantoprazole 40 mg', qty: '14 tablets', confidence: 88, onEdit: none },
+          ]}
+          who={<Text style={{ fontFamily: theme.fonts.bold, fontSize: 18, color: theme.colors.ink }}>Kavya J., reg. G-12345</Text>}
+          status="Line 3 is still open"
+          approve={{ label: 'Approve 4', disabled: true, onPress: none }}
+          onAsk={none} onReject={none}
         />
       </Wide>
     ),
