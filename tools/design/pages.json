@@ -34,5 +34,8 @@
   "RH-14": { "dir": "2-hub-app/RH-14-phone-stock-rx/RH-14-phone-stock-rx", "states": { "stock": ["1-stock"], "restock": ["2-restock"], "rx": ["3-rx-review"] } },
   "S7x-07": { "dir": "2-hub-app/S7x-07-expiry-tablet/S7x-07-expiry-tablet", "states": { "default": [""] } },
   "S7x-08": { "dir": "2-hub-app/S7x-08-expiry-phone/S7x-08-expiry-phone", "states": { "list": ["1-list"], "add": ["2-add-batch"] } },
-  "S8x-05": { "dir": "2-hub-app/S8x-05-cold-box/S8x-05-cold-box", "states": { "default": [""] } }
+  "S8x-05": { "dir": "2-hub-app/S8x-05-cold-box/S8x-05-cold-box", "states": { "default": [""] } },
+  "S9x-08": { "dir": "2-hub-app/S9x-08-hub-sos/S9x-08-hub-sos", "states": { "default": [""] } },
+  "S9x-09": { "dir": "2-hub-app/S9x-09-hub-phone/S9x-09-hub-phone", "states": { "alert": ["1-sos-alert"], "pickup": ["2-rider-pickup"] } },
+  "S9x-10": { "dir": "2-hub-app/S9x-10-hub-check-in/S9x-10-hub-check-in", "states": { "default": [""] } }
 }

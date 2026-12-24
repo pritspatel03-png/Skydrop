@@ -3,11 +3,16 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, Vibration, View, useWindowDimensions } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme, haptics } from '@skydrop/ui-native';
+import { HubSosAlert, PhoneSosAlert } from './design/S9x08';
 import { useHubStore } from '../lib/store';
 import { getAlerts, kitChecked, loadDuty, ringing, saveDuty, setDuty, sosAction, type SosAlert } from '../lib/s9';
 
 const h = theme.hub;
+
+const calling = (r: SosAlert) =>
+  r.call_choice === 'cannot_call' ? 'They cannot call 112. Ring them now.' : r.call_choice === 'someone_calling' ? 'Someone there is calling 112.' : r.call_choice === 'called' ? 'They say they have called 112.' : '';
 
 function Big({ label, onPress, outline }: { label: string; onPress: () => void; outline?: boolean }) {
   return (
@@ -113,48 +118,67 @@ export function SosAlarm() {
   const seconds = Math.max(0, Math.floor((now - Date.parse(current.sent_at)) / 1000));
   const unpacked = current.kits.filter((k) => k.status === 'assigned');
   const phoneLayout = width < 700;
+  if (alarm) {
+    const codes = current.kits.map((k) => (k.kit_id === 'box' ? 'Cold box' : k.kit_id));
+    const names = current.kits.map((k) => k.name);
+    const view = {
+      demo: current.demo,
+      id: current.id,
+      seconds,
+      title: `${current.first_name ?? 'Someone'} asks for ${current.kind === 'hospital' ? `${current.qty} ${current.item.name}` : current.item.name}`,
+      place: [current.place.label, current.place.landmark].filter(Boolean).join(', ') || current.id,
+      call: calling(current),
+      aed: /\bAED\b/i.test(current.item.name),
+      codes,
+      error: current.status === 'cannot_deliver' ? 'Nothing could be sent. Ring them back.' : error,
+      take: { label: 'I’ve got this', who: user?.name ?? undefined, onPress: () => { setOpenId(current.id); run('acknowledge'); } },
+      cannot: { label: 'I can’t. Keep ringing on the others', onPress: () => switchDuty(false) },
+    };
+    return (
+      <View style={s.alert} accessibilityViewIsModal>
+        <SafeAreaView style={{ flex: 1 }}>
+          {width >= 900 ? (
+            <HubSosAlert
+              {...view}
+              since={new Date(current.sent_at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' })}
+              carriers={current.kits.map((k) => ({ key: k.kit_id, vehicle: k.vehicle, name: k.name, ready: `Gets ${k.kit_id === 'box' ? 'the cold box' : k.kit_id}` }))}
+              foot={current.kits.length ? 'Assigned already. Tap first, then pack.' : 'Nothing is assigned yet.'}
+            />
+          ) : (
+            <PhoneSosAlert {...view} kits={codes.length ? `Take ${codes.join(' and ')}. ${names.join(' and ')} will carry ${codes.length > 1 ? 'them' : 'it'}.` : 'Nothing is assigned yet.'} />
+          )}
+        </SafeAreaView>
+        {frame && <View pointerEvents="none" style={s.frame} />}
+      </View>
+    );
+  }
   return (
-    <View style={[s.alert, { borderWidth: alarm && frame ? 12 : 0 }]} accessibilityViewIsModal>
+    <View style={s.alert} accessibilityViewIsModal>
       <ScrollView contentContainerStyle={{ padding: phoneLayout ? 20 : 40, gap: 16 }}>
         {current.demo && <Text style={s.demo}>Demonstration. No help will be sent.</Text>}
-        {alarm && <Text style={[s.seconds, phoneLayout && { fontSize: 96, lineHeight: 108 }]}>{seconds} s</Text>}
         {current.status === 'cannot_deliver' && <Text style={s.error}>Nothing could be sent. Ring them back.</Text>}
         <Text style={s.title}>{current.first_name ?? 'Someone'} asks for {current.kind === 'hospital' ? `${current.qty} ${current.item.name}` : current.item.name}</Text>
         <Text style={s.where}>{[current.place.label, current.place.landmark].filter(Boolean).join(', ') || current.id}</Text>
         <Text style={s.text}>
-          {current.call_choice === 'cannot_call' ? 'They cannot call 112. Ring them now.' : current.call_choice === 'someone_calling' ? 'Someone there is calling 112.' : current.call_choice === 'called' ? 'They say they have called 112.' : ''}
+          {calling(current)}
         </Text>
-        {alarm && (
-          <View style={s.track} accessible={false}>
-            <View style={[s.fill, { width: `${Math.min(100, (seconds / 30) * 100)}%` }]} />
-          </View>
-        )}
         {current.kits.map((k) => (
           <View key={k.kit_id} style={s.kit}>
             <Text style={s.code}>{k.kit_id === 'box' ? 'Cold box' : k.kit_id}</Text>
             <Text style={[s.text, { flex: 1 }]}>{k.vehicle === 'drone' ? 'Drone' : 'Rider'} {k.name}</Text>
-            {!alarm && k.status === 'assigned'
+            {k.status === 'assigned'
               ? <Pressable accessibilityRole="button" style={s.kitButton} onPress={() => run('packed', k.kit_id === 'box' ? {} : { kit_id: k.kit_id })}><Text style={s.buttonText}>Packed</Text></Pressable>
               : <Text style={s.text}>{k.status === 'assigned' ? 'to pack' : k.status}</Text>}
           </View>
         ))}
         {!!error && <Text style={s.error} accessibilityRole="alert">{error}</Text>}
         {!!phone && <Text style={s.where}>{phone}</Text>}
-        {alarm ? (
-          <>
-            <Big label="I’ve got this" onPress={() => { setOpenId(current.id); run('acknowledge'); }} />
-            <Big outline label="I can’t. Keep ringing on the others" onPress={() => switchDuty(false)} />
-          </>
-        ) : (
-          <>
-            <Text style={s.text}>{unpacked.length ? 'Take the kit from the shelf, scan its code and press Packed.' : 'Everything has left. Ring back to check it is in hand.'}</Text>
-            <Big outline label="Ring back" onPress={() => run('call')} />
-            <Big outline label="It is in their hand" onPress={() => run('in-hand')} />
-            {end('close', 'Close the request')}
-            {end('cannot-deliver', 'We can’t bring this', { reason: 'HUB_CANNOT' })}
-            <Big label="Back to my work" onPress={() => setOpenId(null)} />
-          </>
-        )}
+        <Text style={s.text}>{unpacked.length ? 'Take the kit from the shelf, scan its code and press Packed.' : 'Everything has left. Ring back to check it is in hand.'}</Text>
+        <Big outline label="Ring back" onPress={() => run('call')} />
+        <Big outline label="It is in their hand" onPress={() => run('in-hand')} />
+        {end('close', 'Close the request')}
+        {end('cannot-deliver', 'We can’t bring this', { reason: 'HUB_CANNOT' })}
+        <Big label="Back to my work" onPress={() => setOpenId(null)} />
       </ScrollView>
     </View>
   );
@@ -165,15 +189,13 @@ const s = StyleSheet.create({
   chip: { minHeight: 56, justifyContent: 'center', paddingHorizontal: 16, borderRadius: theme.radius.pill, backgroundColor: h.ink },
   onDuty: { backgroundColor: h.leaf },
   chipText: { fontFamily: theme.fonts.bold, fontSize: 15, color: theme.colors.surface },
-  alert: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: h.ink, borderColor: theme.colors.surface },
+  alert: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: h.ink },
+  frame: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 12, borderColor: theme.colors.surface },
   demo: { backgroundColor: h.navInactive, color: h.ink, textAlign: 'center', padding: 10, fontFamily: theme.fonts.semibold, fontSize: 16 },
-  seconds: { fontFamily: theme.fonts.headingX, fontSize: 168, lineHeight: 184, color: theme.colors.surface },
   title: { fontFamily: theme.fonts.heading, fontSize: 40, lineHeight: 48, color: theme.colors.surface },
   where: { fontFamily: theme.fonts.semibold, fontSize: 26, color: theme.colors.surface },
   text: { fontFamily: theme.fonts.regular, fontSize: 18, color: theme.colors.surface },
   error: { fontFamily: theme.fonts.bold, fontSize: 18, color: theme.colors.surface, backgroundColor: h.rose, padding: 12 },
-  track: { height: 12, borderRadius: 6, backgroundColor: h.slate },
-  fill: { height: 12, borderRadius: 6, backgroundColor: h.marigold },
   kit: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72 },
   code: { fontFamily: theme.fonts.headingX, fontSize: 40, color: theme.colors.surface },
   kitButton: { minHeight: 56, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 16, backgroundColor: h.marigold },

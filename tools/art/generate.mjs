@@ -127,6 +127,9 @@ const pages = {
   rh14: ['2-hub-app/RH-14-phone-stock-rx/RH-14-phone-stock-rx', ['bin', '', '', '', '', 'crate', '', '']],
   s7x07: ['2-hub-app/S7x-07-expiry-tablet/S7x-07-expiry-tablet', ['', '', 'syrup', '', '', '', 'strips', '', 'sachet', '', '', '', '', '']],
   s7x08: ['2-hub-app/S7x-08-expiry-phone/S7x-08-expiry-phone', ['big', 'syrup', '', 'strips', '', 'sachet', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'batch', 'stripEnd']],
+  s8x05: ['2-hub-app/S8x-05-cold-box/S8x-05-cold-box', ['', 'bottle', 'rider', '', 'coldbox', '', '']],
+  s9x08: ['2-hub-app/S9x-08-hub-sos/S9x-08-hub-sos', ['', '', 'aed', 'drone', 'rider', 'map']],
+  s9x09: ['2-hub-app/S9x-09-hub-phone/S9x-09-hub-phone', ['', '', '', 'door', 'crutches', '']],
   s7x01: [
     '1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order',
     ['wave', 'bar', 'rowTelmi', 'rowOrs', 'pharmacist', 'thread', 'keptTelmi', 'keptOrs', ''],

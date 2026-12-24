@@ -41,6 +41,8 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: async () => ({ coords: { latitude: 23.02, longitude: 72.51 } }),
 }));
 
+// The first test loads the whole pack screen: about 4 s alone, more in the full run.
+jest.setTimeout(20000);
 const metrics = { insets: { top: 0, left: 0, right: 0, bottom: 0 }, frame: { x: 0, y: 0, width: 800, height: 1200 } };
 const show = async (node: React.ReactElement) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });

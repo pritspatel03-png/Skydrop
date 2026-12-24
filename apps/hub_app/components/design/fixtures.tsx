@@ -13,6 +13,8 @@ import { CameraArt, GelS, NextBox, PadSmall, PhoneLaunchArt, PhoneLaunched, Phon
 import { BinArt, PhoneRestock, PhoneRx, PhoneStock } from './RH14';
 import { BatchSheet, ExpiryBoard, ExpiryPhone, type ExpiryRow } from './S7x07';
 import { HubColdPack, TabletsArt } from './S8x05';
+import { HubSosAlert, PhoneSosAlert, SosMap } from './S9x08';
+import { CameraPlaceholder, HubCheckIn, PhonePickup, WearMark } from './S9x10';
 import { HubRxQueue } from './RH10';
 import { HubRxReview } from './RH11';
 import { HubStock } from './RH08';
@@ -282,6 +284,57 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
           risks={[{ label: 'Normal bag', n: 18, good: false }, { label: 'This box', n: 3, good: true }]}
           note="Estimate from simulated runs, not a certification. Pharmacist rules come first."
           confirm={btn('Box packed with 2 ice packs')}
+        />
+      </Wide>
+    ),
+  },
+  'S9x-08': {
+    default: () => (
+      <HubSosAlert
+        demo id="SOS-0031" seconds={9} since="11:42:08" title="Meena asks for an AED" place="Law Garden, Ellisbridge"
+        call="Someone there is calling 112. GPS is within 12 m." aed codes={['S1', 'S2']}
+        take={{ ...btn('I’ve got this'), who: 'Asha, Navrangpura hub' }}
+        shelf="Shelves by the front door, packed and checked this morning."
+        carriers={[
+          { key: 'S1', vehicle: 'drone', name: 'Garud-3, pad 1', detail: '88% charged. Lands back with more than 25%.', ready: 'Ready, gets S1' },
+          { key: 'S2', vehicle: 'rider', name: 'Imran, at the bench', detail: 'Rides straight to Meena.', ready: 'Ready, gets S2' },
+        ]}
+        foot="Both are assigned already. The drone plans its own flight once S1 is loaded."
+        map={<SosMap />}
+      />
+    ),
+  },
+  'S9x-09': {
+    alert: () => (
+      <View style={PHONE}>
+        <PhoneSosAlert
+          demo id="SOS-0031" seconds={9} title="Meena asks for an AED" place="Law Garden, Ellisbridge" call="Someone there is calling 112." aed codes={['S1', 'S2']}
+          kits="Take both AEDs, S1 and S2, by the front door. Garud-3 and Imran are ready."
+          take={{ ...btn('I’ve got this'), who: 'Asha' }} cannot={btn('I can’t. Ring the next person')}
+        />
+      </View>
+    ),
+    pickup: () => (
+      <View style={PHONE}>
+        <PhonePickup
+          title="Pickup RN-0112" onBack={none} corner={btn('Problem')} note="Crutches only. No people, no rooms." tag={{ value: 'CR-07', ok: true }}
+          parts={['2 crutches', '2 rubber tips', 'Bag'].map((label) => ({ label, on: true, onToggle: none }))}
+          photo={<CameraPlaceholder />} code="" primary={{ ...btn('Take photo'), camera: true }}
+        />
+      </View>
+    ),
+  },
+  'S9x-10': {
+    default: () => (
+      <Wide active="rent">
+        <HubCheckIn
+          title="Check in CR-07" sub="Crutches, booking RN-0112, collected today by Imran" corner={btn('Rescan')}
+          before={{ label: 'Before, 9 Feb', view: <Image source={require('../../assets/design/crutch-before.jpg')} style={{ width: '100%', height: '100%' }} /> }}
+          now={{ label: 'Now, 20 Feb', view: <><Image source={require('../../assets/design/crutch-now.jpg')} style={{ width: '100%', height: '100%' }} /><WearMark /></> }}
+          parts={['2 of 2 crutches', '2 of 2 rubber tips', '1 of 1 bag'].map((label) => ({ label, on: true, onToggle: none }))}
+          change={btn('Change the count')} result="fine" blocked={() => false} onResult={none}
+          note="The tip is normal wear, so there is no charge." more="CR-07 waits for a new tip and a check by a trained person before the next rental."
+          save={btn('Save and refund ₹800')}
         />
       </Wide>
     ),

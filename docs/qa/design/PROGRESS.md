@@ -32,10 +32,24 @@ User instruction (2026-12-23): "continue till all is completed" — do every pag
 | S9x-05 | browse, dates, checkout | 1.91 / 0.98 / 1.23 % | real screen adds search, earlier/later dates and demo pay; motion |
 | S9x-06 | in-use, book-return, money-back | 0.50 / 0.80 / 0.51 % | "Get help" and "Receipt" hidden (no destination); no "full" slots (no API); motion |
 | S9x-07 | profile, orders | 0.95 / 1.74 % | emergency contact, privacy, edit name, help rows hidden (no feature); history has no ETA; motion |
+| RH-01..04 | sign in, orders, reject, quiet | 0.37 / 1.44 / 1.67 / 1.11 % | "open" switch, All tab, leave and promised times, riders; stock and refund amount in reject (not in the API); motion |
+| RH-05..07 | pack, load, launched | 1.61 / 1.17 / 0.70 % | pad, charge and latch checks partly left out (not in the API); motion |
+| RH-08..09 | stock, restock | 1.01 / 0.18 % | "Add a note" replaced by earlier requests (no API); motion |
+| RH-10..11 | prescription queue, review | 1.07 / 1.73 % | queue thumbnails are icons; the line crop shows the raw text; motion |
+| RH-12 | login, orders, reject | 0.32 / 1.83 / 0.91 % | motion |
+| RH-13 | pack, scan, launched | 0.32 / 0.11 / 0.29 % | minutes to leave, drone limit, arrival range: gallery only (not in the API); motion |
+| RH-14 | stock, restock, prescription | 0.90 / 0.24 / 0.72 % | motion |
+| S7x-07, S7x-08 | tablet, phone list, add batch | 0.27 / 0.89 / 0.32 % | "Scan another pack" is "Choose another medicine" (no endpoint); motion |
+| S8x-05 | cold box | 0.26 % | phone keeps the earlier cold-box card (no phone design); motion |
+| S9x-08 | SOS on the tablet | 0.85 % | map, distance, charge and shelf text: gallery only (not in the API); after "I've got this" the earlier list is used (no design); motion |
+| S9x-09 | SOS alert, rider pickup | 0.19 / 0.62 % | "Problem" is "Customer not there"; motion |
+| S9x-10 | check-in | 0.47 % | refund amount and rider name not in the API; check-out and the phone check-in keep the earlier card (no design); motion |
 
 Real screens of RC-01..04 are covered by type-check and tests only: not yet run on the emulator against a live API.
 New files need an app restart (`up.ps1`) before `shoot.mjs`, otherwise the capture is blank.
 
 All customer app pages are done. The real screens of the customer pages are covered by type-check and tests only: not yet run on the emulator against a live API.
 
-The kit has no RC-10. Left: hub (RH, S7x-07/08, S8x-05, S9x-08..10), dashboard (RO, S7x, S8x, S9x), IDx.
+The kit has no RC-10. All hub app pages are done; their real screens are covered by type-check and tests only, like the customer app. The tablet designs show no Rent tab except S9x-10; the app keeps it.
+
+Left: dashboard (RO, S7x, S8x, S9x), IDx.
