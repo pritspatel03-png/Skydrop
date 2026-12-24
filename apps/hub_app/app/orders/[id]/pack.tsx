@@ -12,6 +12,9 @@ import {
 import { apiBaseUrl } from '../../../lib/api';
 import { getPickList, packHubOrder, rejectHubOrder, shortOrderId } from '../../../lib/hubOrders';
 import { useHubStore } from '../../../lib/store';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { HubPack } from '../../../components/design/RH05';
+import { ProductArt } from '../../../components/design/ProductArt';
 import { ColdBoxCard } from '../../../components/hub/coldbox';
 import { getColdBox, confirmColdBox } from '../../../lib/coldbox';
 
@@ -158,6 +161,81 @@ export default function Pack() {
     router.replace(k === 'stock' ? '/inventory' : k === 'rx' ? '/prescriptions' : '/orders');
   };
 
+  const rxDialog = (
+    <CenterDialog visible={viewRx} title="Prescription" onClose={() => setViewRx(false)}>
+      {data?.prescription_url ? (
+        <Pressable onPress={() => setViewRx(false)}>
+          <Image
+            source={{ uri: `${apiBaseUrl}${data.prescription_url}` }}
+            style={{ width: '100%', height: 420, borderRadius: 12, backgroundColor: h.bgSand }}
+            resizeMode="contain"
+          />
+        </Pressable>
+      ) : null}
+      <Text style={{ fontSize: 14, color: h.slate }}>
+        A pharmacist must approve prescription items before packing. AI never approves.
+      </Text>
+      <HubButton label="Close" variant="outline" onPress={() => setViewRx(false)} />
+    </CenterDialog>
+  );
+
+  if (layout.wide && data?.items.length) {
+    // One of an item weighs what the box is off by: point at it.
+    const off = status === 'ok' || measuredG === null ? undefined : data.items.find((it) => Math.abs(it.weight_g - Math.abs(diffG)) <= toleranceG);
+    const headline = measuredG === null ? 'Weigh the box' : status === 'ok' ? `${measuredG.toLocaleString('en-IN')} g, that is right` : `${Math.abs(diffG).toLocaleString('en-IN')} g too ${diffG > 0 ? 'heavy' : 'light'}`;
+    const clear = () => { setWeight(''); setError(null); };
+    return (
+      <View style={layout.page}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+          <HubPack
+            title={`Pack ${shortId}`}
+            rows={data.items.map((it) => ({
+              key: it.product_id,
+              art: <ProductArt name={it.name} size={56} />,
+              name: it.name,
+              detail: `${it.qty} \u00d7 ${it.weight_g} g`,
+              shelf: it.shelf,
+              ticked: picked.has(it.product_id),
+              onToggle: () => toggle(it.product_id),
+              recount: off?.product_id === it.product_id && picked.has(it.product_id) ? { bigArt: <ProductArt name={it.name} size={120} />, count: it.qty } : undefined,
+            }))}
+            extra={
+              <View style={{ paddingHorizontal: 24, paddingTop: 16, gap: 12 }}>
+                {data.prescription_url ? (
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ flex: 1 }}><HubButton label="View prescription" variant="outline" onPress={() => setViewRx(true)} /></View>
+                    <View style={{ flex: 1 }}><HubButton label="Reject, invalid" variant="destructive" onPress={() => reject.mutate()} /></View>
+                  </View>
+                ) : null}
+                {coldColumn}
+              </View>
+            }
+            status={error ?? (!allPicked ? 'Tap each item as it goes in the box.' : status !== 'ok' ? 'Items are in. The weight is not right yet.' : !coldDone ? 'Confirm the cold box first.' : 'Ready to hand over.')}
+            packed={{ label: pack.isPending ? 'Saving\u2026' : 'Packed, load it', ready: canSubmit && !pack.isPending, onPress: () => pack.mutate() }}
+            problem={() => router.back()}
+            scale={{
+              tone: measuredG === null ? 'idle' : status === 'ok' ? 'good' : 'bad',
+              headline,
+              hint: off ? `That is the weight of one ${off.name}. Count them again.` : measuredG === null ? 'Put it on the scale and type what it reads.' : undefined,
+              body: (
+                <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 96, gap: 8 }}>
+                  <WeightField label="Measured weight" value={weight} expectedG={expectedG} />
+                  <NumPad value={weight} onChange={(v) => { setWeight(v); setError(null); }} />
+                </View>
+              ),
+              measuredG,
+              expectedG,
+              toleranceG,
+            }}
+            actions={{ primary: { label: 'Weigh again', onPress: clear } }}
+          />
+        </SafeAreaView>
+        <HubTabBar active="pack" onPress={onTab} isPharmacist={isPharmacist} />
+        {rxDialog}
+      </View>
+    );
+  }
+
   return (
     <View style={layout.page}>
       <HubScreenTopBar
@@ -207,21 +285,7 @@ export default function Pack() {
 
       <HubTabBar active="pack" onPress={onTab} isPharmacist={isPharmacist} />
 
-      <CenterDialog visible={viewRx} title="Prescription" onClose={() => setViewRx(false)}>
-        {data?.prescription_url ? (
-          <Pressable onPress={() => setViewRx(false)}>
-            <Image
-              source={{ uri: `${apiBaseUrl}${data.prescription_url}` }}
-              style={{ width: '100%', height: 420, borderRadius: 12, backgroundColor: h.bgSand }}
-              resizeMode="contain"
-            />
-          </Pressable>
-        ) : null}
-        <Text style={{ fontSize: 14, color: h.slate }}>
-          A pharmacist must approve prescription items before packing. AI never approves.
-        </Text>
-        <HubButton label="Close" variant="outline" onPress={() => setViewRx(false)} />
-      </CenterDialog>
+      {rxDialog}
     </View>
   );
 }

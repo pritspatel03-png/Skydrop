@@ -116,6 +116,7 @@ const pages = {
   rh02: ['2-hub-app/RH-02-orders/RH-02-orders', ['', 'portrait', '', '', 'box', '', '', '', 'drone', 'droneLoaded', 'walker', 'bike']],
   rh03: ['2-hub-app/RH-03-reject/RH-03-reject', ['', '', '', '', '', '', '', '', '', '', '', '', 'shelf', 'item1', 'item2', 'item3', 'item4']],
   rh04: ['2-hub-app/RH-04-quiet/RH-04-quiet', ['', 'counter']],
+  rh05: ['2-hub-app/RH-05-pack/RH-05-pack', ['', 'strips', 'sachets', 'syrup', 'gel', 'drone', 'scale', '']],
   s7x01: [
     '1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order',
     ['wave', 'bar', 'rowTelmi', 'rowOrs', 'pharmacist', 'thread', 'keptTelmi', 'keptOrs', ''],

@@ -7,6 +7,7 @@ import { HubTabBar, type HubTab } from '../hub';
 import { HubLogin } from './RH01';
 import { BoxArt, DroneBack, HubBoard } from './RH02';
 import { HubQuiet } from './RH04';
+import { DroneReady, GelArt, HubPack, SachetsArt, ScaleArt, StripsArt, SyrupArt } from './RH05';
 import { GoingBack, RefundAmount, RejectView, ShelfCount } from './RH03';
 
 const none = () => {};
@@ -67,6 +68,27 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
             { title: 'When it is back', text: 'Waiting orders ring here. Everything you tapped is saved.' },
             { title: 'Can\u2019t wait?', text: 'Open the hub app on a phone with mobile data.' },
           ]}
+        />
+      </Wide>
+    ),
+  },
+  'RH-05': {
+    default: () => (
+      <Wide active="pack">
+        <HubPack
+          title="Pack SD-2413"
+          rows={[
+            { key: 'para', art: <StripsArt />, name: 'Paracetamol 650 mg', detail: '2 strips', shelf: 'A3', ticked: true, onToggle: none },
+            { key: 'ors', art: <SachetsArt />, name: 'ORS sachet', detail: '10 sachets', shelf: 'B1', ticked: true, onToggle: none },
+            { key: 'syrup', art: null, name: 'Cough syrup', detail: '100 ml', shelf: 'C2', ticked: true, onToggle: none, recount: { bigArt: <SyrupArt />, count: 2 } },
+            { key: 'gel', art: <GelArt />, name: 'Antacid gel 170 ml', detail: '2 bottles', shelf: 'C3', ticked: true, onToggle: none },
+          ]}
+          extra={<DroneReady time="4 min" note={'to leave with Garud-1.\nIt is back on its pad.'} />}
+          status="Items are in. The weight is not right yet."
+          packed={{ label: 'Packed, load it', ready: false, onPress: none }}
+          problem={none}
+          scale={{ tone: 'bad', headline: '165 g too heavy', hint: 'That is the weight of one cough syrup. Count them again.', body: <View style={{ position: 'absolute', left: 36, top: -81 }}><ScaleArt /></View>, measuredG: 1585, expectedG: 1420, toleranceG: 50, limitG: 2500 }}
+          actions={{ primary: btn('Weigh again'), secondary: btn('Type weight') }}
         />
       </Wide>
     ),

@@ -21,5 +21,6 @@
   "RH-01": { "dir": "2-hub-app/RH-01-login/RH-01-login", "states": { "default": [""] } },
   "RH-02": { "dir": "2-hub-app/RH-02-orders/RH-02-orders", "states": { "default": [""] } },
   "RH-03": { "dir": "2-hub-app/RH-03-reject/RH-03-reject", "states": { "default": [""] } },
-  "RH-04": { "dir": "2-hub-app/RH-04-quiet/RH-04-quiet", "states": { "default": [""] } }
+  "RH-04": { "dir": "2-hub-app/RH-04-quiet/RH-04-quiet", "states": { "default": [""] } },
+  "RH-05": { "dir": "2-hub-app/RH-05-pack/RH-05-pack", "states": { "default": [""] } }
 }
