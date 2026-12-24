@@ -96,6 +96,14 @@ const pages = {
     '1-customer-app/RC-08-collect/RC-08-collect',
     ['arrived', 'sampleQr', 'open', 'strip', 'sachet', 'tube', 'rate', 'starOn', '', '', '', 'starOff'],
   ],
+  rc09: [
+    '1-customer-app/RC-09-account/RC-09-account',
+    [
+      'home', 'walkHome', 'office', 'walkWork', 'lake', 'walkBike', '', '', '', '',
+      'keptPhoto', 'keptSos', 'keptOrders', 'keptAddresses', 'keptPhone', 'keptCard',
+      '', '', '', '', 'parted', '', '', '', '',
+    ],
+  ],
 };
 for (const [id, [path, names]] of Object.entries(pages)) {
   // 24 px icons come from the shared icon set instead.

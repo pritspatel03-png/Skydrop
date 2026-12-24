@@ -10,6 +10,8 @@ import { TrackView, WhySheet, trackText } from './RC07';
 import { scenes as rc07 } from './scenes-rc07';
 import { CollectCode, DoorOpen, RateView } from './RC08';
 import { scenes as rc08 } from './scenes-rc08';
+import { Addresses, Offline, Privacy } from './RC09';
+import { scenes as rc09 } from './scenes-rc09';
 import { scenes as rc05 } from './scenes-rc05';
 import { Code, Phone, Welcome } from './RC01';
 import { DropPoints, Unavailable } from './RC02';
@@ -614,6 +616,113 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
         field="Add a few words, if you like"
         primary={{ label: 'Send 4 stars', onPress: none }}
         secondary={{ label: 'Not now', onPress: none }}
+      />
+    ),
+  },
+  'RC-09': {
+    'saved-addresses': () => (
+      <Addresses
+        title="Addresses"
+        count="3 of 10"
+        heading={'Where you live,\nand how far you walk'}
+        add="Add an address"
+        rows={[
+          {
+            name: 'Home',
+            tag: 'Used first',
+            address: 'B-402, Shivalik Heights, near Iskcon temple',
+            art: <Scene xml={rc09.home} width={104} height={118.625} />,
+            artTop: 42.4,
+            height: 176,
+            walk: <Scene xml={rc09.walkHome} width={230} height={14} />,
+            walkText: '210 m to Iskcon locker',
+          },
+          {
+            name: 'Work',
+            address: '3rd floor, Crescent House, Prahlad Nagar',
+            art: <Scene xml={rc09.office} width={98} height={134.185} />,
+            artTop: 26.8,
+            height: 176,
+            walk: <Scene xml={rc09.walkWork} width={230} height={14} />,
+            walkText: '350 m to the garden desk',
+          },
+          {
+            name: 'Mum',
+            address: 'Opposite Vastrapur Lake',
+            art: <Scene xml={rc09.lake} width={112} height={103.289} />,
+            artTop: 45.7,
+            height: 164,
+            walk: <Scene xml={rc09.walkBike} width={230} height={16} />,
+            walkText: 'To the door by bike, no drone',
+            byBike: true,
+          },
+        ]}
+      />
+    ),
+    privacy: () => (
+      <Privacy
+        title="Privacy"
+        heading={'What we keep,\nand for how long'}
+        rows={[
+          {
+            name: 'Prescription photo',
+            why: 'Only a pharmacist sees it',
+            keep: '30 days',
+            bar: <Scene xml={rc09.keptPhoto} width={350} height={12} />,
+          },
+          {
+            name: 'SOS place and phone',
+            why: 'So help can find you',
+            keep: '30 days',
+            bar: <Scene xml={rc09.keptSos} width={350} height={12} />,
+          },
+          {
+            name: 'Orders and ratings',
+            why: 'Refunds and better times',
+            keep: '2 years',
+            bar: <Scene xml={rc09.keptOrders} width={350} height={12} />,
+          },
+          {
+            name: 'Addresses',
+            why: 'Until you delete them',
+            keep: 'Your choice',
+            tone: 'choice',
+            bar: <Scene xml={rc09.keptAddresses} width={350} height={12} />,
+          },
+          {
+            name: 'Phone number',
+            why: 'Staff see the last 4 digits',
+            keep: 'Your choice',
+            tone: 'choice',
+            bar: <Scene xml={rc09.keptPhone} width={350} height={12} />,
+          },
+          {
+            name: 'Card number',
+            why: 'Stripe keeps it, we never do',
+            keep: 'Never here',
+            tone: 'never',
+            bar: <Scene xml={rc09.keptCard} width={350} height={12} />,
+          },
+        ]}
+        download="Download my data"
+        remove="Delete my account"
+        ask="Ask us"
+      />
+    ),
+    offline: () => (
+      <Offline
+        art={drawn(rc09.parted, 390, 262)}
+        title="No internet"
+        body="Your drone doesn’t need your phone. SD‑2412 keeps flying to the locker."
+        still="This still works"
+        rows={[
+          { icon: 'lock', name: 'Your code for door B3', sub: 'Saved on this phone', code: '4821' },
+          { icon: 'call', name: 'Call the hub', sub: 'Uses the phone network', action: 'Call' },
+          { icon: 'cart', name: 'Your cart', sub: '2 items, prices from 18:16' },
+        ]}
+        last="Last update 18:17, arriving 18:21–18:29."
+        retry="Try again"
+        auto="We also try again by ourselves."
       />
     ),
   },
