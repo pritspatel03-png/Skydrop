@@ -107,6 +107,7 @@ const pages = {
   s7x02: ['1-customer-app/S7x-02-battery-kite/S7x-02-battery-kite', ['charging', 'gauge', 'bike', 'rail', 'bikeRow', 'droneRow', 'para', 'ors']],
   s8x03: ['1-customer-app/S8x-03-refill/S8x-03-refill', ['strips', 'timeline', 'bottle', 'rx', 'bag', 'talk', 'today', 'telmi', 'metformin', 'vitamin']],
   s9x01: ['1-customer-app/S9x-01-home/S9x-01-home', ['hero', 'bottle', 'strip', 'rx', 'bag', 'cartTelmi', 'cartOrs', '', '', '', '', 'shelf', 'bigBottle', 'bigStrip', 'pen', 'bigRx', 'bigBag', 'bigSachet', 'bar', '', '', '', '']],
+  s9x02: ['1-customer-app/S9x-02-sos-ask/S9x-02-sos-ask', ['', '', '', '', 'aed', 'kit', 'blanket', 'shield', '', '', '', '', 'map', 'aedSmall', '', '', '', '']],
   s7x01: [
     '1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order',
     ['wave', 'bar', 'rowTelmi', 'rowOrs', 'pharmacist', 'thread', 'keptTelmi', 'keptOrs', ''],

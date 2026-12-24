@@ -13,6 +13,9 @@ import { scenes as rc08 } from './scenes-rc08';
 import { Addresses, Offline, Privacy } from './RC09';
 import { HoldBar, Listening, Ordering, Refusal, SmallMic, TalkPage } from './S7x01';
 import { scenes as s7x01 } from './scenes-s7x01';
+import { SosCallFirst, SosItems, SosPlace, SosTop } from './S9x02';
+import { scenes as s9x02 } from './scenes-s9x02';
+import { DemoNotice } from '../SosParts';
 import { HomeView } from './S9x01';
 import { scenes as s9x01 } from './scenes-s9x01';
 import { CartStrip, Tabs } from '../TabBar';
@@ -869,6 +872,51 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       </View>
     ),
   },
+  'S9x-02': {
+    'call-first': () => (
+      <SosShell>
+        <SosCallFirst
+          title="Call 112 first"
+          sub="SkyDrop is not an ambulance. We only bring things."
+          call={{ label: 'Call 112', onPress: none }}
+          demoNote="Demo: opens a practice screen, never dials."
+          then="Then tell us"
+          answers={['I’ve called', 'Someone is calling', 'I can’t call'].map((label) => ({ label, onPress: none }))}
+          hospital={{ label: 'Hospital staff', onPress: none }}
+          number={{ label: 'Number for India', change: 'Change', onPress: none }}
+        />
+      </SosShell>
+    ),
+    'choose-item': () => (
+      <SosShell>
+        <SosItems
+          top={<SosTop back={{ label: 'Back', onPress: none }} call={{ label: 'Call 112', onPress: none }} />}
+          title="What do you need?"
+          items={[
+            { id: 'aed', name: 'AED', sub: 'Heart defibrillator', label: 'AED', onPress: none },
+            { id: 'kit', name: 'First-aid kit', sub: 'Dressings, bandages, gloves, tape', label: 'First-aid kit', onPress: none },
+            { id: 'blanket', name: 'Foil blanket', sub: 'Thin metal-coated sheet', label: 'Foil blanket', onPress: none },
+            { id: 'shield', name: 'CPR face shield', sub: 'Small plastic barrier', label: 'CPR face shield', onPress: none },
+          ]}
+          free={'Free. No payment, no prescription.\nWe can’t bring medicines here.'}
+        />
+      </SosShell>
+    ),
+    'confirm-place': () => (
+      <SosShell>
+        <SosPlace
+          top={<SosTop back={{ label: 'Back', onPress: none }} call={{ label: 'Call 112', onPress: none }} />}
+          title="Bring it here?"
+          map={<Scene xml={s9x02.map} width={390} height={268} />}
+          place="Law Garden, Ellisbridge"
+          accuracy="Your phone is accurate to 12 m"
+          elsewhere={{ label: 'I’m somewhere else', onPress: none }}
+          item={{ art: <Scene xml={s9x02.aedSmall} width={70} height={65.53} />, name: 'AED', change: 'Change', onPress: none }}
+          send={{ label: 'Send request', onPress: none }}
+        />
+      </SosShell>
+    ),
+  },
   'RC-09': {
     'saved-addresses': () => (
       <Addresses
@@ -1038,6 +1086,17 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
     ),
   },
 };
+
+function SosShell({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.background }}>
+      <DemoNotice />
+      {children}
+      <Tabs active="sos" width={390} bottom={0} onPress={none} />
+    </View>
+  );
+}
 
 // The design frame ends where the phone's system bar starts, so the bar acts as the frame's edge.
 function DesignFrame({ children }: { children: ReactNode }) {

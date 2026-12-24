@@ -38,7 +38,7 @@ export function Stay({ number }: { number: string }) {
 }
 
 const s = StyleSheet.create({
-  demo: { backgroundColor: theme.colors.ink, color: theme.colors.surface, textAlign: 'center', paddingVertical: 8, paddingHorizontal: 12, fontFamily: theme.fonts.semibold, fontSize: 15 },
+  demo: { includeFontPadding: false, backgroundColor: theme.colors.ink, color: theme.colors.surface, textAlign: 'center', lineHeight: 20, paddingVertical: 8, paddingHorizontal: 12, fontFamily: theme.fonts.semibold, fontSize: 15 },
   call: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: theme.radius.card },
   big: { minHeight: 104, backgroundColor: theme.colors.accent },
   dock: { minHeight: 76, flex: 2, backgroundColor: theme.colors.accent },

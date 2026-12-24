@@ -1,28 +1,29 @@
 // S9-FE-03 · S9x-02: call first, choose, confirm the place. No hold, slide or countdown anywhere.
 import { ApiError } from '@skydrop/shared';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react-native';
+import { MapPin } from 'lucide-react-native';
 import { Screen, theme } from '@skydrop/ui-native';
 import { MapPicker } from '../../components/MapPicker';
-import { Art } from '../../components/Art';
+import { Scene } from '@skydrop/ui-native/src/art';
+import { SosCallFirst, SosItems, SosPlace, SosTop } from '../../components/design/S9x02';
+import { scenes } from '../../components/design/scenes-s9x02';
 import { SosFollow } from '../../components/SosFollow';
 import { CallButton, Choice, DemoNotice } from '../../components/SosParts';
-import type { ArtName } from '../../components/artSvg';
 import { useT } from '../../lib/i18n';
 import { useAppStore } from '../../lib/store';
 import { nearbyDropPoints } from '../../lib/catalog';
 import { ASK_AGAIN_MS, callNumber, cancelRequest, DEMO_BUILD, flushPending, getRequest, getSosConfig, useSos } from '../../lib/sos';
 import { currentPosition } from '../../lib/position';
 
-const ITEMS: { id: string; name: string; sub: 'sosAedSub' | 'sosKitSub' | 'sosBlanketSub' | 'sosShieldSub'; art: ArtName }[] = [
+const ITEMS = [
   { id: 'aed', name: 'AED', sub: 'sosAedSub', art: 'aed' },
-  { id: 'first_aid_kit', name: 'First-aid kit', sub: 'sosKitSub', art: 'first-aid-kit' },
-  { id: 'foil_blanket', name: 'Foil blanket', sub: 'sosBlanketSub', art: 'foil-blanket' },
-  { id: 'face_shield', name: 'CPR face shield', sub: 'sosShieldSub', art: 'face-shield' },
-];
+  { id: 'first_aid_kit', name: 'First-aid kit', sub: 'sosKitSub', art: 'kit' },
+  { id: 'foil_blanket', name: 'Foil blanket', sub: 'sosBlanketSub', art: 'blanket' },
+  { id: 'face_shield', name: 'CPR face shield', sub: 'sosShieldSub', art: 'shield' },
+] as const;
 const AHMEDABAD = { lat: 23.03, lng: 72.56 };
 
 export default function Sos() {
@@ -34,7 +35,7 @@ export default function Sos() {
   const { number: chosen, open, pending, resetCount, setNumber, setOwner, queue, renew, clear } = useSos();
   const [step, setStep] = useState<'call' | 'item' | 'place'>('call');
   const [choice, setChoice] = useState('called');
-  const [item, setItem] = useState(ITEMS[0]);
+  const [item, setItem] = useState<(typeof ITEMS)[number]>(ITEMS[0]);
   const [pin, setPin] = useState<{ lat: number; lng: number; moved: boolean }>({ ...AHMEDABAD, moved: false });
   const [landmark, setLandmark] = useState('');
   const [phone, setPhone] = useState('');
@@ -118,84 +119,75 @@ export default function Sos() {
   } else if (step === 'call') {
     const answer = (value: string) => () => { setChoice(value); setStep('item'); };
     body = (
-      <ScrollView contentContainerStyle={s.body}>
-        <Text style={s.title} accessibilityRole="header">{t('sosCallFirst', { number })}</Text>
-        <Text style={s.muted}>{t('sosNotAmbulance')}</Text>
-        <CallButton number={number} onPress={call} />
-        {demo && <Text style={s.muted}>{t('sosDemoCall')}</Text>}
-        <Text style={s.h2}>{t('sosThenTell')}</Text>
-        <Choice label={t('sosCalled')} onPress={answer('called')} />
-        <Choice label={t('sosSomeoneCalling')} onPress={answer('someone_calling')} />
-        <Choice label={t('sosCantCall')} onPress={answer('cannot_call')} />
-        <Pressable accessibilityRole="button" style={s.row} onPress={() => router.push('/hospital')}>
-          <Text style={s.rowText}>{t('sosHospital')}</Text>
-          <ChevronRight size={20} color={theme.colors.ink} />
-        </Pressable>
-        <View style={s.row}>
-          <Text style={s.muted}>{t(number === '911' ? 'sosNumberCanada' : 'sosNumberIndia')}</Text>
-          <Pressable accessibilityRole="button" style={s.tap} onPress={() => setNumber(number === '112' ? '911' : '112')}>
-            <Text style={s.blue}>{t('sosChange')}</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
+      <SosCallFirst
+        title={t('sosCallFirst', { number })}
+        sub={t('sosNotAmbulance')}
+        call={{ label: t('sosCall', { number }), onPress: call }}
+        demoNote={demo ? t('sosDemoCall') : undefined}
+        then={t('sosThenTell')}
+        answers={[
+          { label: t('sosCalled'), onPress: answer('called') },
+          { label: t('sosSomeoneCalling'), onPress: answer('someone_calling') },
+          { label: t('sosCantCall'), onPress: answer('cannot_call') },
+        ]}
+        hospital={{ label: t('sosHospital'), onPress: () => router.push('/hospital') }}
+        number={{
+          label: t(number === '911' ? 'sosNumberCanada' : 'sosNumberIndia'),
+          change: t('sosChange'),
+          onPress: () => setNumber(number === '112' ? '911' : '112'),
+        }}
+      />
     );
   } else {
     const top = (
-      <View style={[s.row, { borderTopWidth: 0 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('sosBack')} style={s.tap} onPress={() => setStep(step === 'place' ? 'item' : 'call')}>
-          <ChevronLeft size={26} color={theme.colors.ink} />
-        </Pressable>
-        <CallButton size="small" number={number} onPress={call} />
-      </View>
+      <SosTop
+        back={{ label: t('sosBack'), onPress: () => setStep(step === 'place' ? 'item' : 'call') }}
+        call={{ label: t('sosCall', { number }), onPress: call }}
+      />
     );
+    const ready = (pin.moved || !!gps || !!home) && (!!user || phone.trim().length >= 8);
     body = step === 'item' ? (
-      <ScrollView contentContainerStyle={s.body}>
-        {top}
-        <Text style={s.title} accessibilityRole="header">{t('sosWhat')}</Text>
-        {ITEMS.map((it, i) => (
-          <Pressable key={it.id} accessibilityRole="button" style={[s.item, i === 0 && s.first]} onPress={() => { setItem(it); setStep('place'); }}>
-            <Art name={it.art} size={i === 0 ? 160 : 88} />
-            <View style={{ flex: 1 }}>
-              <Text style={[s.itemName, i === 0 && { fontSize: 44, fontFamily: theme.fonts.headingX }]}>{it.name}</Text>
-              <Text style={s.muted}>{t(it.sub)}</Text>
-            </View>
-            <ChevronRight size={20} color={theme.colors.ink} />
-          </Pressable>
-        ))}
-        <Text style={s.muted}>{t('sosFree')}</Text>
-      </ScrollView>
+      <SosItems
+        top={top}
+        title={t('sosWhat')}
+        items={ITEMS.map((it) => ({ id: it.art, name: it.name, sub: t(it.sub), label: it.name, onPress: () => { setItem(it); setStep('place'); } }))}
+        free={t('sosFree')}
+      />
     ) : (
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        {top}
-        <Text style={s.title} accessibilityRole="header">{t('sosBringHere')}</Text>
-        <View style={s.map}>
-          <MapPicker key={gps ? 'gps' : home ? 'home' : 'city'} lat={(gps ?? home ?? AHMEDABAD).lat} lng={(gps ?? home ?? AHMEDABAD).lng}
-            focus={home && !gps && !pin.moved ? home : null} onCenterChange={(lat, lng) => setPin({ lat, lng, moved: true })} />
-          <View pointerEvents="none" style={s.pin}><MapPin size={36} color={theme.colors.primary} /></View>
-        </View>
-        <Text style={s.muted}>{gps && !pin.moved ? t('sosGps', { m: gps.accuracy_m ?? '?' }) : drop && !pin.moved ? t('sosSavedPlace') : t('sosMovePin')}</Text>
-        <TextInput style={s.input} value={landmark} onChangeText={setLandmark} placeholder={t('sosLandmark')} accessibilityLabel={t('sosLandmark')} maxLength={120} />
-        {!user && <TextInput style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t('sosPhone')} accessibilityLabel={t('sosPhone')} maxLength={20} />}
-        <View style={[s.row, { borderTopWidth: 0 }]}>
-          <Art name={item.art} size={56} />
-          <Text style={[s.rowText, { flex: 1 }]}>{item.name}</Text>
-          <Pressable accessibilityRole="button" style={s.tap} onPress={() => setStep('item')}><Text style={s.blue}>{t('sosChange')}</Text></Pressable>
-        </View>
-        {!!refused && <Text accessibilityRole="alert" style={s.lead}>{refused}</Text>}
-        {/* Nothing is sent from a place the person has not seen: wait for the map or the saved point. */}
-        <Pressable accessibilityRole="button" style={[s.send, !pin.moved && !gps && !home && { opacity: 0.5 }, !user && phone.trim().length < 8 && { opacity: 0.5 }]}
-          disabled={(!pin.moved && !gps && !home) || (!user && phone.trim().length < 8)}
-          onPress={() => {
+      <SosPlace
+        top={top}
+        title={t('sosBringHere')}
+        map={
+          <>
+            <MapPicker key={gps ? 'gps' : home ? 'home' : 'city'} lat={(gps ?? home ?? AHMEDABAD).lat} lng={(gps ?? home ?? AHMEDABAD).lng}
+              focus={home && !gps && !pin.moved ? home : null} onCenterChange={(lat, lng) => setPin({ lat, lng, moved: true })} />
+            <View pointerEvents="none" style={s.pin}><MapPin size={36} color={theme.colors.primary} /></View>
+          </>
+        }
+        place={pin.moved || gps ? t('sosPinned') : (drop?.name ?? t('sosPinned'))}
+        accuracy={gps && !pin.moved ? t('sosGps', { m: gps.accuracy_m ?? '?' }) : drop && !pin.moved ? t('sosSavedPlace') : t('sosMovePin')}
+        extra={
+          <View style={s.fields}>
+            <TextInput style={s.input} value={landmark} onChangeText={setLandmark} placeholder={t('sosLandmark')} accessibilityLabel={t('sosLandmark')} maxLength={120} />
+            {!user && <TextInput style={s.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t('sosPhone')} accessibilityLabel={t('sosPhone')} maxLength={20} />}
+            {!!refused && <Text accessibilityRole="alert" style={s.lead}>{refused}</Text>}
+          </View>
+        }
+        item={{ art: <Scene xml={item.art === 'aed' ? scenes.aedSmall : scenes[item.art]} width={70} height={65.53} />, name: item.name, change: t('sosChange'), onPress: () => setStep('item') }}
+        send={{
+          label: t('sosSend'),
+          // Nothing is sent from a place the person has not seen: wait for the map or the saved point.
+          disabled: !ready,
+          onPress: () => {
             const at = pin.moved ? pin : gps ?? home!;
             setRefused('');
             queue({ item_id: item.id, call_choice: choice, place: { lat: at.lat, lng: at.lng, accuracy_m: pin.moved ? undefined : gps?.accuracy_m,
               label: pin.moved || gps ? t('sosPinned') : (drop?.name ?? t('sosPinned')) },
               landmark: landmark.trim() || undefined, phone: user ? undefined : phone.trim() });
             setStep('call');
-          }}>
-          <Text style={s.sendText}>{t('sosSend')}</Text>
-        </Pressable>
-      </ScrollView>
+          },
+        }}
+      />
     );
   }
   return (
@@ -209,19 +201,8 @@ export default function Sos() {
 const s = StyleSheet.create({
   body: { padding: 20, gap: 16 },
   title: { fontFamily: theme.fonts.headingX, fontSize: 36, lineHeight: 42, color: theme.colors.ink },
-  h2: { fontFamily: theme.fonts.heading, fontSize: 22, color: theme.colors.ink },
   lead: { fontFamily: theme.fonts.bold, fontSize: 20, lineHeight: 28, color: theme.colors.ink },
-  muted: { fontFamily: theme.fonts.regular, fontSize: 16, lineHeight: 22, color: theme.colors.muted },
-  blue: { fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.primary },
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTopWidth: 1, borderColor: theme.colors.border },
-  rowText: { fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.ink },
-  tap: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  item: { minHeight: 108, flexDirection: 'row', alignItems: 'center', gap: 16, borderBottomWidth: 1, borderColor: theme.colors.border },
-  first: { minHeight: 206, backgroundColor: theme.hub.leafTint, marginHorizontal: -20, paddingHorizontal: 20 },
-  itemName: { fontFamily: theme.fonts.bold, fontSize: 20, color: theme.colors.ink },
-  map: { height: 268, marginHorizontal: -20, overflow: 'hidden' },
   pin: { position: 'absolute', top: '50%', left: '50%', marginLeft: -18, marginTop: -36 },
+  fields: { gap: 8, marginTop: 12, marginHorizontal: 20 },
   input: { minHeight: 52, borderWidth: 1, borderColor: theme.colors.borderInput, borderRadius: theme.radius.input, paddingHorizontal: 14, fontFamily: theme.fonts.regular, fontSize: 16, color: theme.colors.ink, backgroundColor: theme.colors.surface },
-  send: { minHeight: 80, borderRadius: theme.radius.card, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' },
-  sendText: { fontFamily: theme.fonts.headingX, fontSize: 24, color: theme.colors.ink },
 });
