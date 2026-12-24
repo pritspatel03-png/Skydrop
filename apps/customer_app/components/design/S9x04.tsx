@@ -33,7 +33,7 @@ export function Sentence({ parts }: { parts: Phrase[] }) {
           if (j > 0 || !part.lead) return token;
           return (
             <View key={`${i}-lead`} style={s.glued}>
-              <View style={[s.token, s.gap]}><Text style={[s.word, s.join]}>{part.lead}</Text></View>
+              {part.lead.split(' ').map((w, _, all) => <View key={w} style={[s.token, all.length > 1 ? s.leadGap : s.gap]}><Text style={[s.word, s.join]}>{w}</Text></View>)}
               {token}
             </View>
           );
@@ -187,10 +187,11 @@ const s = StyleSheet.create({
   callLink: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48 },
   callText: { ...semibold, fontSize: 16 },
 
-  sentence: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: 10, marginLeft: 20, marginRight: 14, rowGap: 5 },
-  token: { height: 41, justifyContent: 'center' },
+  sentence: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: 10, marginLeft: 20, marginRight: 14, rowGap: 6.5 },
+  token: { height: 39.5, justifyContent: 'center' },
   under: { borderBottomWidth: 3, borderColor: c.primary },
-  gap: { marginRight: 5 },
+  gap: { marginRight: 6 },
+  leadGap: { marginRight: 4 },
   glued: { flexDirection: 'row' },
   word: { ...display, fontSize: 26, letterSpacing: -0.26 },
   join: { fontFamily: f.semibold, color: c.muted },
@@ -205,7 +206,7 @@ const s = StyleSheet.create({
   fact: { width: 186 },
   factLabel: { ...text, color: c.muted, fontSize: 16, lineHeight: 22 },
   factValue: { ...display, fontSize: 24, lineHeight: 30, letterSpacing: -0.48 },
-  edit: { position: 'absolute', right: 0, minWidth: 56, height: 48, alignItems: 'flex-end', justifyContent: 'center' },
+  edit: { position: 'absolute', right: 0, top: 5, minWidth: 56, height: 48, alignItems: 'flex-end', justifyContent: 'center' },
   editText: { ...semibold, color: c.primary, fontSize: 16 },
   send: { height: 72, marginTop: 12, marginBottom: 12, marginHorizontal: 20, borderRadius: 20, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
   sendText: { ...bold, fontSize: 22 },
