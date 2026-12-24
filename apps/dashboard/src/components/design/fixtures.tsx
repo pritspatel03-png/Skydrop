@@ -11,7 +11,11 @@ import { scenes as order } from './scenes-ro04';
 import { scenes as risk } from './scenes-s7x05';
 import { DemandView } from './RO05';
 import { PeakFailedView, PeakView, type Block, type HourRange } from './RO06';
-import { HOURS, OLDER, TODAY, WEEK } from './samples';
+import { StockSide, StockView } from './RO08';
+import { ConfirmPanel, DroneSide, FleetView, type DroneRow } from './RO09';
+import { scenes as stock } from './scenes-ro08';
+import { scenes as fleet } from './scenes-ro09';
+import { FLIGHTS, HOURS, OLDER, STOCK, TODAY, WEEK } from './samples';
 import { scenes as demand } from './scenes-ro05';
 import { scenes as failed } from './scenes-ro07';
 
@@ -57,6 +61,28 @@ const row = (id: string, time: string, who: string, place: string, n: number, mo
 const ranges = (rows: number[][]): HourRange[] => rows.map(([low, mid, high, came], i) => ({ hour: i + 6, low, mid, high, came }));
 const block = (from: number, to: number, drones: number, operators: number, more: Partial<Block> = {}): Block => ({ from, to, drones, operators, ...more });
 const area = (name: string, share: number, orders: number, low: number, mid: number, high: number) => ({ name, share: `${share}% of all`, orders, low, mid, high });
+
+const drone = (n: number, sub: string, mark: DroneRow['mark'], battery: number, days: number, i: number, more: Partial<DroneRow> = {}): DroneRow => ({
+  id: `Garud-${n}`,
+  name: `Garud-${n}`,
+  sub,
+  mark,
+  battery,
+  service: `${days} days`,
+  serviceSoon: days < 3,
+  flights: FLIGHTS[i],
+  ...more,
+});
+const drones = [
+  drone(1, 'Navrangpura, flying', 'flying', 66, 9, 0, { flyingNow: true }),
+  drone(2, 'Navrangpura, charging', 'charging', 62, 16, 1, { charging: [17.77, 18.2] }),
+  drone(3, 'Navrangpura, coming home', 'home', 44, 4, 2, { flyingNow: true, servicedAt: 11.78 }),
+  drone(5, 'Navrangpura, ready', 'ready', 100, 21, 3),
+  drone(4, 'Satellite, flying', 'flying', 71, 12, 4, { flyingNow: true }),
+  drone(7, 'Satellite, ready', 'ready', 94, 2, 5),
+  drone(6, 'Maninagar, held', 'held', 88, 30, 6, { hold: [17.667, 19] }),
+  drone(8, 'Maninagar, held', 'held', 91, 18, 7, { hold: [17.667, 19] }),
+];
 
 const PAGES: Record<string, () => JSX.Element> = {
   'RO-01': () => (
@@ -221,6 +247,105 @@ const PAGES: Record<string, () => JSX.Element> = {
           { title: 'Leaves', sub: 'Garud-2, by itself', time: '18:12' },
           { title: 'Arrives', sub: 'until 18:29', time: '18:21' },
         ]}
+      />
+    </Shell>
+  ),
+  'RO-08': () => (
+    <Shell path="/stock">
+      <StockView
+        note="Made today at 01:30"
+        tools={
+          <>
+            <button className="flex items-center gap-1.5 whitespace-nowrap">
+              Maninagar hub
+              <Icon size={16} d="M5 9l7 7 7-7" />
+            </button>
+            <button className="ob" style={{ gap: 8 }}>
+              <Icon size={18} d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4" />
+              Export CSV
+            </button>
+          </>
+        }
+        headline={<>ORS and paracetamol will probably run out<br />before the next delivery</>}
+        rows={STOCK.map(([name, here, week, days, first, last, restock]) => ({ id: name, name, here, week, days, range: [first, last], restock, risk: days < 2 }))}
+        chosen="ORS sachets"
+        onPick={none}
+        ticks={[{ day: 7, label: 'Sat 27' }, { day: 14, label: '6 Mar' }]}
+        delivery={{ day: 2, label: 'Mon 22, delivery' }}
+        foot="Line: safe days. Soft end: when it may run out, 8 times in 10. White mark: most likely. The forecast is usually 22% off, a simple average is 31% off."
+        side={
+          <StockSide
+            name="ORS sachets"
+            here="14 left at Maninagar"
+            label="Most likely gone by"
+            big="Mon morning"
+            text="The delivery comes that evening."
+            chart={<Svg xml={stock.history} />}
+            todo={['Order 130 sachets today. That covers 14 days and keeps 16 spare. It costs ₹2,730 at shop price.', 'Until Monday, Navrangpura can send 12 sachets with the next rider.']}
+            actions={
+              <>
+                <button className="mb" style={{ height: 52, borderRadius: 12, fontSize: 15 }}>Send to Maninagar hub</button>
+                <button className="ob" style={{ height: 44, fontSize: 14 }}>Ask Navrangpura for 12</button>
+              </>
+            }
+            foot={<p className="dm" style={{ fontSize: 14, lineHeight: '21px' }}>The hub decides. Nothing is ordered until someone at Maninagar says yes.</p>}
+          />
+        }
+      />
+    </Shell>
+  ),
+  'RO-09': () => (
+    <Shell path="/fleet">
+      <FleetView
+        tools={
+          <>
+            <button className="ob" style={{ gap: 8 }}><Icon size={18} d="M12 2l6 7-6 8-6-8zM12 2v15M6 9h12M12 17c0 3-4 1-4 5" />Kite season</button>
+            <button className="ob" style={{ gap: 8 }}><Icon size={18} d="M12 5v14M5 12h14" />Hold a hub</button>
+          </>
+        }
+        headline="6 of 8 drones can fly. Gusts are 1.8 m/s below the limit."
+        text="44 deliveries flown today. Two drones wait at Maninagar while people work on the roof."
+        rows={drones}
+        chosen="Garud-1"
+        onPick={none}
+        now={{ at: 18.066, label: '18:04' }}
+        weather={{
+          chart: (
+            <div className="relative flex-none" style={{ width: 572 }}>
+              <h2 className="j absolute" style={{ left: 24, top: 14, fontSize: 17, lineHeight: '24px', fontWeight: 600 }}>Gusts today</h2>
+              <Svg xml={fleet.sock} style={{ position: 'absolute', left: 12, top: 44 }} />
+              <Svg xml={fleet.gusts} style={{ position: 'absolute', left: 12, top: 30 }} />
+            </div>
+          ),
+          limits: [
+            { label: 'Wind', value: '7.6 m/s', limit: 'limit 10' },
+            { label: 'Rain', value: '0 mm/h', limit: 'limit 2' },
+            { label: 'Heat', value: '31 °C', limit: 'limit 45' },
+            { label: 'View', value: '6 km', limit: 'at least 1' },
+          ],
+          note: 'Checked 18:02, again 18:12',
+        }}
+        holds={[{ id: '1', title: 'Maninagar roof work', text: '17:40 to 19:00, by Priya. SD-2407 waits for it.', onLift: none }]}
+        side={
+          <DroneSide
+            title="Garud-1 flies itself"
+            text="With SD-2409, 55 m high, 13 m/s. It lands at Raipur Gate locker at 18:06 and comes home by itself."
+            onCommand={none}
+            hints={{ pause: 'It hovers here until you resume it', return_to_hub: 'Turns back, SD-2409 goes by bike', emergency_land: 'Lands at the nearest safe spot' }}
+            confirm={
+              <ConfirmPanel
+                title="Land Garud-1 now?"
+                text="It picks the nearest approved spot, 180 m away. SD-2409 will not arrive, and the hub sends a new one by bike. Someone must collect the drone."
+                reason={{ value: '', onChange: none, note: 'Saved with your name. Land works after you type.' }}
+                no="Let it fly on"
+                yes="Land now"
+                disabled
+                onNo={none}
+                onYes={none}
+              />
+            }
+          />
+        }
       />
     </Shell>
   ),

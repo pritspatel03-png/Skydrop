@@ -133,6 +133,8 @@ const pages = {
   ro02: ['3-ops-dashboard/RO-02-live-map/RO-02-live-map', ['', '', 'flying', 'home', 'charging', 'held', 'ready', 'locker', 'desk', 'garden', 'closed', '', '', '', 'bike', '', '', '', '', '', 'walk', '', '', '', '', '', '', '']],
   ro02map: ['3-ops-dashboard/RO-02-live-map/RO-02-live-map', ['', 'map', ...Array(26).fill('')]],
   ro03: ['3-ops-dashboard/RO-03-drones-off/RO-03-drones-off', ['', 'map', '', 'plan', 'key']],
+  ro08: ['3-ops-dashboard/RO-08-stock-forecast/RO-08-stock-forecast', ['', 'sachet', 'strip', 'pen', '', 'tube', '', 'bottle', '', '', '', '', '', '', '', 'history']],
+  ro09: ['3-ops-dashboard/RO-09-fleet/RO-09-fleet', ['', '', 'flying', 'charging', 'home', 'ready', '', '', 'held', '', '', 'sock', 'gusts', 'drone']],
   ro05: ['3-ops-dashboard/RO-05-hotspots/RO-05-hotspots', ['', 'map', '', '', '', '']],
   ro07: ['3-ops-dashboard/RO-07-peak-failed/RO-07-peak-failed', ['', '', 'art', '', '']],
   ro04: ['3-ops-dashboard/RO-04-order-detail/RO-04-order-detail', ['', '', '', '', '', 'map', '', 'strip', 'sachet', 'tube', '']],

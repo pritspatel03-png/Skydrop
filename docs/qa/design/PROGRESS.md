@@ -44,6 +44,11 @@ User instruction (2026-12-23): "continue till all is completed" — do every pag
 | S9x-08 | SOS on the tablet | 0.85 % | map, distance, charge and shelf text: gallery only (not in the API); after "I've got this" the earlier list is used (no design); motion |
 | S9x-09 | SOS alert, rider pickup | 0.19 / 0.62 % | "Problem" is "Customer not there"; motion |
 | S9x-10 | check-in | 0.47 % | refund amount and rider name not in the API; check-out and the phone check-in keep the earlier card (no design); motion |
+| RO-01..04, S7x-05 | sign in, live map, drones off, one order, order risk | 0.06 / 0.13 / 0.96 / 0.34 / 0.89 % | details the API does not return are gallery only; motion |
+| RO-05 | demand | 0.31 % | forecast per area and "not reached" cells: gallery only (not in the API); motion |
+| RO-06, RO-07 | peak time, failed forecast | 0.13 / 0.21 % | week grid shows share of the busiest hour, not order counts; job steps and "Ask a second operator" gallery only; motion |
+| RO-08 | stock forecast | 0.18 % | run-out range, delivery day, price, stock history and "Send to hub": gallery only (not in the API); motion |
+| RO-09 | fleet and safety | 0.24 % | real page counts flights instead of placing them on the clock, no gust history or landing spot (not in the API); motion |
 
 Real screens of RC-01..04 are covered by type-check and tests only: not yet run on the emulator against a live API.
 New files need an app restart (`up.ps1`) before `shoot.mjs`, otherwise the capture is blank.
@@ -52,4 +57,8 @@ All customer app pages are done. The real screens of the customer pages are cove
 
 The kit has no RC-10. All hub app pages are done; their real screens are covered by type-check and tests only, like the customer app. The tablet designs show no Rent tab except S9x-10; the app keeps it.
 
-Left: dashboard (RO, S7x, S8x, S9x), IDx.
+Real dashboard pages above were opened in a browser on the built-in sample data (/sandbox), not on a live API. RO-07 was checked in the gallery only.
+
+`tools/visual` cases S2x-04, S2x-05, S4x-07 and S5x-11 compare with the older designs and no longer match.
+
+Left: RO-10..13, S7x-03, S7x-04, S7x-06, S8x-01, S8x-02, S8x-04, S9x-11, S9x-12, IDx-01..03.

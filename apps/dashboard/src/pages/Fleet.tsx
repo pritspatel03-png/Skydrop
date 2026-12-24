@@ -1,10 +1,13 @@
 import { HubFilter } from '../components/Layout';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
+import { useSearchParams } from 'react-router-dom';
 import { useReducedMotion } from '../motion';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, useAuth } from '../lib/auth';
-import { getFleetDrones } from '../lib/ops';
+import { getFleetDrones, type Drone } from '../lib/ops';
+import { ConfirmPanel, DroneSide, FleetView, type Command, type DroneRow } from '../components/design/RO09';
+import { Icon } from '../components/design/Svg';
 import { KiteMode } from './KiteMode';
 
 type Safety = {
@@ -54,16 +57,33 @@ export function MapHolds() {
     </div>
   );
 }
-const flightLabels: Record<string, string> = {
-  in_flight_out: 'Outbound',
-  autonomous_in_flight: 'Autonomous flight',
-  autonomous_returning: 'Auto return',
-  held_weather: 'Weather hold',
-  held_hub: 'Hub hold',
-  idle: 'Ready',
+const mark = (d: Drone): DroneRow['mark'] => {
+  if (d.status.startsWith('held')) return 'held';
+  if (/return/.test(d.status)) return 'home';
+  if (d.current_flight_id) return 'flying';
+  if (d.status === 'charging') return 'charging';
+  return d.status === 'idle' ? 'ready' : 'held';
 };
+const words: Record<string, string> = { flying: 'flying', home: 'coming home', charging: 'charging', ready: 'ready' };
+const place = (id: string) => id.replace(/^hub_/, '').replace(/^./, (c) => c.toUpperCase());
+const status = (d: Drone) =>
+  d.health && d.health !== 'ok'
+    ? d.health.replaceAll('_', ' ')
+    : d.status === 'held_weather'
+      ? 'held for weather'
+      : d.status === 'held_hub'
+        ? 'held'
+        : (words[mark(d)] ?? d.status.replaceAll('_', ' '));
+const QUESTIONS: Record<Command, [title: (id: string) => string, text: string, yes: string]> = {
+  pause: [(id) => `Pause ${id}?`, 'It hovers where it is until you resume it. The battery keeps going down.', 'Pause'],
+  resume: [(id) => `Resume ${id}?`, 'It continues its route.', 'Resume'],
+  return_to_hub: [(id) => `Bring ${id} back?`, 'It ends this route and flies to its hub.', 'Return'],
+  emergency_land: [(id) => `Land ${id} now?`, 'It lands at the nearest safe spot it picks itself. The order is marked failed and the team gets an alert.', 'Land now'],
+};
+
 export function Fleet() {
   const hub = useAuth((s) => s.hubId);
+  const [params, setParams] = useSearchParams();
   const fleet = useQuery({
     queryKey: ['fleet', hub],
     queryFn: () => getFleetDrones(hub),
@@ -71,253 +91,215 @@ export function Fleet() {
   });
   const safety = useSafety();
   const action = useAction();
+  const [picked, setPicked] = useState('');
   const [reason, setReason] = useState('');
-  const reduce = useReducedMotion();
-  const [target, setTarget] = useState<{ id: string; command: string; flight: string } | null>(
-    null,
-  );
+  const [holding, setHolding] = useState(false);
+  // The flight is kept, so a command never reaches a later flight of the same drone.
+  const [target, setTarget] = useState<{ id: string; command: Command; flight: string } | null>(null);
   const [message, setMessage] = useState('');
-  const current =
-    target &&
-    fleet.data?.items.some((d) => d.id === target.id && d.current_flight_id === target.flight);
-  const weather = safety.data?.weather;
-  const limits = safety.data?.thresholds;
-  return (
-    <fieldset
-      disabled={action.isPending}
-      className="h-full min-w-0 space-y-3 overflow-auto p-5 text-sm text-d-text"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-head text-xl font-bold leading-10">
-          Fleet and safety{' '}
-          <span className="rounded-lg bg-d-raised px-2.5 py-1.5 text-xs text-d-muted text-d-muted">
-            Simulated data
-          </span>
-        </h1>
-        <HubFilter />
-      </header>
-      <div className="grid items-start gap-4 min-[1380px]:grid-cols-[minmax(0,1fr)_304px]">
-        <aside className="max-[1379px]:order-last min-[1380px]:col-start-2 min-[1380px]:row-start-1">
-          <div className="rounded-xl border border-d-line bg-d-panel p-[14px]">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-head text-base font-bold">Weather · Ahmedabad</h2>
-              <span className="text-xs text-d-muted">15 s refresh</span>
-            </div>
-            {weather && limits ? (
-              <div className="divide-y divide-d-line">
-                {(
-                  [
-                    ['wind_mps', 'Wind', 'm/s'],
-                    ['gust_mps', 'Gusts', 'm/s'],
-                    ['rain_mm_h', 'Rain', 'mm/h'],
-                    ['visibility_km', 'Visibility', 'km'],
-                    ['temp_c', 'Temperature', '°C'],
-                  ] as const
-                ).map(([key, label, unit]) => {
-                  const min = key === 'visibility_km';
-                  const exceeded = min ? weather[key] < limits[key] : weather[key] > limits[key];
-                  return (
-                    <div
-                      className="grid grid-cols-[1fr_auto_78px] items-center gap-2 py-2"
-                      key={key}
-                    >
-                      <p className="text-xs text-d-muted">{label}</p>
-                      <p
-                        className={
-                          'text-sm font-bold tabular-nums motion-safe:transition-colors motion-safe:duration-[250ms] ' +
-                          (exceeded ? 'text-rose-400' : 'text-d-text')
-                        }
-                      >
-                        {weather[key]} <small className="text-xs">{unit}</small>
-                      </p>
-                      <p className="text-xs text-d-muted">
-                        {exceeded ? 'Outside limit · ' : ''}
-                        {min ? 'Min' : 'Max'} {limits[key]} {unit}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              'Weather unavailable'
-            )}
-            <div className="my-3 grid gap-2 border-t border-d-line pt-4">
-              <input
-                className={button}
-                placeholder="Hold reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-              <button
-                className={button}
-                disabled={!reason.trim()}
-                onClick={() =>
-                  action.mutate({
-                    path: 'holds',
-                    body: { scope: hub ? 'hub' : 'city', hub_id: hub, reason },
-                  })
-                }
-              >
-                Hold {hub ?? 'entire city'}
-              </button>
-            </div>
-            <AnimatePresence initial={false}>
-              {safety.data?.active_holds.map((h) => (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: reduce ? 0 : 0.25 }}
-                  key={h.id}
-                  className="flex items-center gap-4 overflow-hidden rounded-button bg-d-holdBg px-3 text-d-hold"
-                >
-                  <motion.span
-                    className="my-4 h-2 w-2 rounded-full bg-current"
-                    animate={reduce ? {} : { opacity: [1, 0.25, 1] }}
-                    transition={{ duration: 0.6, repeat: 1 }}
-                  />
-                  {h.hub_id ?? 'City'} · {h.reason}
-                  {h.type === 'manual' && (
-                    <button
-                      className={button}
-                      onClick={() => action.mutate({ path: 'holds/' + h.id, remove: true })}
-                    >
-                      Release
-                    </button>
-                  )}
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-          <p role="status">
-            {action.error?.message ??
-              safety.error?.message ??
-              fleet.error?.message ??
-              (action.isSuccess ? 'Action accepted' : '')}
-          </p>
-        </aside>
-        <section className="min-w-0 overflow-auto rounded-xl border border-d-line bg-d-panel">
-          <h2 className="p-4 text-base font-bold">
-            Drones ({fleet.data?.items.length ?? 0}){' '}
-            <span className="ml-2 text-xs font-normal text-d-muted">
-              All flights are autonomous. You supervise.
-            </span>
-          </h2>
-          <table className="fleet-table w-full text-left text-[13px] [&_td]:px-3 [&_th]:px-3 [&_th]:py-2">
-            <thead className="bg-d-raised text-xs text-d-muted">
-              <tr>
-                {[
-                  'Drone',
-                  'Hub',
-                  'Status',
-                  'Battery',
-                  'Health',
-                  'Flights today',
-                  'Maintenance',
-                  'Order',
-                  'Command',
-                ].map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {fleet.data?.items.map((d) => (
-                <tr className="border-t border-d-line" key={d.id}>
-                  <td data-field="Drone" className="py-3">
-                    {d.id}
-                  </td>
-                  <td data-field="Hub">
-                    {d.hub_id.replace(/^hub_/, '').replace(/^./, (c) => c.toUpperCase())}
-                  </td>
-                  <td data-field="Status" data-state={d.status}>
-                    <span className="rounded-full bg-d-raised px-2 py-1 font-semibold">
-                      {flightLabels[d.status] ??
-                        d.status.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())}
-                    </span>
-                  </td>
-                  <td data-field="Battery">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-10 rounded-full bg-d-raised">
-                        <div
-                          className={
-                            'h-full rounded-full ' +
-                            ((d.battery_pct ?? 0) < 25
-                              ? 'bg-d-hold'
-                              : (d.battery_pct ?? 0) < 50
-                                ? 'bg-d-packing'
-                                : 'bg-d-delivered')
-                          }
-                          style={{ width: (d.battery_pct ?? 0) + '%' }}
-                        />
-                      </div>
-                      {d.battery_pct ?? '—'}%
-                    </div>
-                  </td>
-                  <td
-                    data-field="Health"
-                    className={d.health === 'ok' ? 'text-d-delivered' : 'text-d-packing'}
-                  >
-                    {d.health === 'ok' ? 'Healthy' : (d.health ?? 'Unknown').replaceAll('_', ' ')}
-                  </td>
-                  <td data-field="Flights today">{d.flights_today}</td>
-                  <td data-field="Maintenance">
-                    {d.next_maintenance_due_at
-                      ? new Date(d.next_maintenance_due_at).toLocaleDateString()
-                      : '—'}
-                  </td>
-                  <td data-field="Order">{d.current_order_id ?? '—'}</td>
-                  <td data-field="Command">
-                    {d.current_flight_id && (
-                      <select
-                        aria-label={`Command for ${d.id}`}
-                        className="fleet-command"
-                        value=""
-                        onChange={(e) => {
-                          const command = e.target.value;
-                          if (command && d.current_flight_id) {
-                            action.reset();
-                            setMessage('');
-                            setTarget({ command, id: d.id, flight: d.current_flight_id });
-                          }
-                        }}
-                      >
-                        <option value="">Actions</option>
-                        {['pause', 'resume', 'return_to_hub', 'emergency_land'].map((op) => (
-                          <option key={op} value={op}>
-                            {op.replaceAll('_', ' ')}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      </div>
-      <KiteMode />
-      {target && (
-        <CommandDialog
-          target={target}
-          current={!!current}
-          close={() => setTarget(null)}
-          onDone={() =>
-            setMessage(target.id + ' · ' + target.command.replaceAll('_', ' ') + ' accepted')
-          }
-        />
-      )}
-      {message && (
-        <button
-          className="fixed bottom-6 right-6 rounded-xl bg-d-raised p-4"
-          role="status"
-          onClick={() => setMessage('')}
-        >
-          {message} ×
+
+  if (params.get('view') === 'kite')
+    return (
+      <div className="space-y-4 p-5 text-sm">
+        <button className="text-d-link font-semibold" onClick={() => setParams({})}>
+          Back to fleet
         </button>
-      )}
-    </fieldset>
+        <KiteMode />
+      </div>
+    );
+
+  const drones = fleet.data?.items ?? [];
+  const chosen = drones.find((d) => d.id === picked) ?? drones.find((d) => d.current_flight_id) ?? drones[0];
+  const flying = !!chosen?.current_flight_id;
+  const asking = target && target.id === chosen?.id ? target : null;
+  const current = !!asking && chosen?.current_flight_id === asking.flight;
+  const able = drones.filter((d) => mark(d) !== 'held' && (d.current_flight_id || d.status === 'idle' || d.status === 'charging') && (!d.health || d.health === 'ok')).length;
+  const flown = drones.reduce((n, d) => n + (d.flights_today ?? 0), 0);
+  const w = safety.data?.weather;
+  const t = safety.data?.thresholds;
+  const holds = safety.data?.active_holds ?? [];
+  const spare = w && t ? Math.round((t.gust_mps - w.gust_mps) * 10) / 10 : 0;
+  const landing = asking?.command === 'emergency_land';
+  const reset = () => {
+    setTarget(null);
+    setReason('');
+    action.reset();
+  };
+
+  return (
+    <FleetView
+      tools={
+        <>
+          <HubFilter />
+          <button className="ob whitespace-nowrap" style={{ gap: 8 }} onClick={() => setParams({ view: 'kite' })}>
+            <Icon size={18} d="M12 2l6 7-6 8-6-8zM12 2v15M6 9h12M12 17c0 3-4 1-4 5" />
+            Kite season
+          </button>
+          <button
+            className="ob whitespace-nowrap"
+            style={{ gap: 8 }}
+            onClick={() => {
+              reset();
+              setHolding(true);
+            }}
+          >
+            <Icon size={18} d="M12 5v14M5 12h14" />
+            {hub ? 'Hold this hub' : 'Hold the city'}
+          </button>
+        </>
+      }
+      headline={
+        fleet.isPending
+          ? 'Loading the fleet…'
+          : fleet.isError
+            ? 'The fleet could not be loaded'
+            : `${able} of ${drones.length} drones can fly.` + (w ? (spare >= 0 ? ` Gusts are ${spare} m/s below the limit.` : ` Gusts are ${-spare} m/s over the limit.`) : '')
+      }
+      text={fleet.data ? `${flown} ${flown === 1 ? 'flight' : 'flights'} today. Every flight is autonomous, you supervise.` : ''}
+      rowsNote={
+        fleet.isError ? (
+          <button className="lk" role="alert" onClick={() => void fleet.refetch()}>
+            Try again
+          </button>
+        ) : fleet.data && !drones.length ? (
+          <p className="dm">This hub has no drones.</p>
+        ) : undefined
+      }
+      rows={drones.map((d) => {
+        const due = d.next_maintenance_due_at ? Math.ceil((Date.parse(d.next_maintenance_due_at) - Date.now()) / 86400_000) : null;
+        return {
+          id: d.id,
+          name: d.name || d.id,
+          sub: `${place(d.hub_id)}, ${status(d)}`,
+          mark: mark(d),
+          battery: d.battery_pct,
+          service: due === null ? '—' : due < 0 ? 'overdue' : due === 1 ? '1 day' : `${due} days`,
+          serviceSoon: due !== null && due < 3,
+          count: d.flights_today ?? 0,
+          flyingNow: !!d.current_flight_id,
+        };
+      })}
+      chosen={chosen?.id}
+      onPick={(id) => {
+        setPicked(id);
+        setHolding(false);
+        setMessage('');
+        reset();
+      }}
+      weather={{
+        limits:
+          w && t
+            ? (
+                [
+                  ['Gusts', 'gust_mps', 'm/s'],
+                  ['Wind', 'wind_mps', 'm/s'],
+                  ['Rain', 'rain_mm_h', 'mm/h'],
+                  ['Heat', 'temp_c', '°C'],
+                  ['View', 'visibility_km', 'km'],
+                ] as const
+              ).map(([label, k, unit]) => {
+                const least = k === 'visibility_km';
+                return { label, value: `${w[k]} ${unit}`, limit: `${least ? 'at least' : 'limit'} ${t[k]}`, over: least ? w[k] < t[k] : w[k] > t[k] };
+              })
+            : [],
+        note: w && t ? 'Checked again every 15 seconds' : safety.isPending ? 'Loading…' : 'Weather unavailable',
+      }}
+      holds={holds.map((h) => ({
+        id: h.id,
+        title: h.reason,
+        text: h.hub_id ? place(h.hub_id) : 'The whole city',
+        onLift: h.type === 'manual' ? () => action.mutate({ path: 'holds/' + h.id, remove: true }) : undefined,
+      }))}
+      side={
+        chosen && (
+          <DroneSide
+            title={`${chosen.name || chosen.id} ${flying ? 'flies itself' : 'is ' + (chosen.status.startsWith('held') ? 'on hold' : status(chosen))}`}
+            text={
+              flying
+                ? [chosen.current_order_id && `With ${chosen.current_order_id}`, chosen.alt_m != null && `${Math.round(chosen.alt_m)} m high`].filter(Boolean).join(', ') +
+                  '. It returns or lands by itself for wind, low battery or a lost signal.'
+                : `At ${place(chosen.hub_id)}. You can give commands while it flies.`
+            }
+            hints={
+              flying
+                ? {
+                    pause: 'It hovers here until you resume it',
+                    resume: 'It continues its route',
+                    return_to_hub: 'Ends this route and flies home',
+                    emergency_land: 'Lands at the nearest safe spot',
+                  }
+                : undefined
+            }
+            onCommand={
+              flying
+                ? (command) => {
+                    reset();
+                    setHolding(false);
+                    setMessage('');
+                    setTarget({ id: chosen.id, command, flight: chosen.current_flight_id! });
+                  }
+                : undefined
+            }
+            confirm={
+              holding ? (
+                <ConfirmPanel
+                  title={hub ? `Hold ${place(hub)}?` : 'Hold the whole city?'}
+                  text="No drone takes off until you lift the hold. Drones in the air finish their flight."
+                  reason={{ value: reason, onChange: setReason, note: 'Saved with your name.' }}
+                  error={action.error?.message}
+                  no="Cancel"
+                  yes="Hold"
+                  disabled={!reason.trim() || action.isPending}
+                  onNo={() => {
+                    setHolding(false);
+                    reset();
+                  }}
+                  onYes={() =>
+                    action.mutate(
+                      { path: 'holds', body: { scope: hub ? 'hub' : 'city', hub_id: hub, reason: reason.trim() } },
+                      {
+                        onSuccess: () => {
+                          setHolding(false);
+                          reset();
+                        },
+                      },
+                    )
+                  }
+                />
+              ) : (
+                asking && (
+                  <ConfirmPanel
+                    title={QUESTIONS[asking.command][0](chosen.name || chosen.id)}
+                    text={QUESTIONS[asking.command][1]}
+                    reason={landing ? { value: reason, onChange: setReason, note: 'Saved with your name. Land works after you type.' } : undefined}
+                    error={current ? action.error?.message : 'This flight has changed. Look at the drone again.'}
+                    no="Let it fly on"
+                    yes={QUESTIONS[asking.command][2]}
+                    disabled={!current || action.isPending || (landing && !reason.trim())}
+                    onNo={reset}
+                    onYes={() =>
+                      action.mutate(
+                        { path: 'drones/' + asking.id + '/command', body: { action: asking.command, reason: reason.trim() } },
+                        {
+                          onSuccess: () => {
+                            setMessage(`${QUESTIONS[asking.command][2]}: sent to ${chosen.name || chosen.id}.`);
+                            reset();
+                          },
+                        },
+                      )
+                    }
+                  />
+                )
+              )
+            }
+          >
+            <p role="status" style={{ marginTop: 12, fontSize: 14 }}>
+              {message || (!holding && !asking && action.error?.message)}
+            </p>
+          </DroneSide>
+        )
+      }
+    />
   );
 }
 

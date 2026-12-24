@@ -41,6 +41,8 @@
   "RO-01": { "dir": "3-ops-dashboard/RO-01-login/RO-01-login", "states": { "default": [""] } },
   "RO-02": { "dir": "3-ops-dashboard/RO-02-live-map/RO-02-live-map", "states": { "default": [""] } },
   "RO-03": { "dir": "3-ops-dashboard/RO-03-drones-off/RO-03-drones-off", "states": { "default": [""] } },
+  "RO-08": { "dir": "3-ops-dashboard/RO-08-stock-forecast/RO-08-stock-forecast", "states": { "default": [""] } },
+  "RO-09": { "dir": "3-ops-dashboard/RO-09-fleet/RO-09-fleet", "states": { "default": [""] } },
   "RO-05": { "dir": "3-ops-dashboard/RO-05-hotspots/RO-05-hotspots", "states": { "default": [""] } },
   "RO-06": { "dir": "3-ops-dashboard/RO-06-peak-time/RO-06-peak-time", "states": { "default": [""] } },
   "RO-07": { "dir": "3-ops-dashboard/RO-07-peak-failed/RO-07-peak-failed", "states": { "default": [""] } },
