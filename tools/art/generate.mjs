@@ -112,6 +112,10 @@ const pages = {
   s9x04: ['1-customer-app/S9x-04-sos-hospital/S9x-04-sos-hospital', ['sites', 'riverside', 'lakeview', 'link', '', '', '', '', 'track']],
   s9x05: ['1-customer-app/S9x-05-rent-browse/S9x-05-rent-browse', ['field', 'tent', 'crutches', 'bp', 'calc', 'projector', 'toolkit', '', '', '', '', 'tentSmall', '', '', '', '', '', 'tentPay', '', '', '', '', '']],
   s9x07: ['1-customer-app/S9x-07-profile/S9x-07-profile', ['person', 'crutches', '', 'bag', 'pack', '', '', '', '', 'drone', 'arc', '', '', 'sos', '', 'packs', '', '', '', '', '']],
+  rh01: ['2-hub-app/RH-01-login/RH-01-login', ['skyline', 'counter']],
+  rh02: ['2-hub-app/RH-02-orders/RH-02-orders', ['', 'portrait', '', '', 'box', '', '', '', 'drone', 'droneLoaded', 'walker', 'bike']],
+  rh03: ['2-hub-app/RH-03-reject/RH-03-reject', ['', '', '', '', '', '', '', '', '', '', '', '', 'shelf', 'item1', 'item2', 'item3', 'item4']],
+  rh04: ['2-hub-app/RH-04-quiet/RH-04-quiet', ['', 'counter']],
   s7x01: [
     '1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order',
     ['wave', 'bar', 'rowTelmi', 'rowOrs', 'pharmacist', 'thread', 'keptTelmi', 'keptOrs', ''],
@@ -122,7 +126,7 @@ for (const [id, [path, names]] of Object.entries(pages)) {
   const found = topSvgs(read(`design-assets/pages/${path}.html`)).filter((svg) => !/^<svg[^>]*viewBox="0 0 24 24"/.test(svg));
   if (found.length !== names.length) throw new Error(`${id}: ${found.length} scenes, ${names.length} names`);
   writeFileSync(
-    new URL(`apps/customer_app/components/design/scenes-${id}.ts`, root),
+    new URL(`apps/${path.startsWith('2-') ? 'hub_app' : 'customer_app'}/components/design/scenes-${id}.ts`, root),
     `${header}export const scenes = {\n${found.flatMap((svg, i) => (names[i] ? [entry(names[i], forNative(svg))] : [])).join('\n')}\n} as const;\n`,
   );
 }

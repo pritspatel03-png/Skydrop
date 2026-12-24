@@ -1,0 +1,112 @@
+// Sample states for /dev/gallery/<page>?state=, used by tools/design/shoot.mjs.
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { theme } from '@skydrop/ui-native';
+import { HubTabBar, type HubTab } from '../hub';
+import { HubLogin } from './RH01';
+import { BoxArt, DroneBack, HubBoard } from './RH02';
+import { HubQuiet } from './RH04';
+import { GoingBack, RefundAmount, RejectView, ShelfCount } from './RH03';
+
+const none = () => {};
+
+function Screen({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: theme.colors.background }}>{children}</View>;
+}
+
+const rail = (active: HubTab) => <HubTabBar active={active} onPress={none} />;
+// The rail adds the status bar inset itself, so this frame starts under the status bar.
+function Wide({ active, children }: { active: HubTab; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, marginTop: -insets.top }}>
+      <View style={{ flex: 1, paddingLeft: 104, paddingTop: insets.top }}>{children}</View>
+      {rail(active)}
+    </View>
+  );
+}
+const btn = (label: string) => ({ label, onPress: none });
+const drone = (leave: number, promised: number, promisedAt: string, leaveAt?: string) => ({ leave, promised, promisedAt, leaveAt, mode: 'drone' as const });
+
+const board = () => (
+      <Wide active="orders">
+        <HubBoard
+          hub="Navrangpura"
+          now="Now 18:04"
+          ticks={['18:20', '18:35', '18:50']}
+          open={{ label: 'Hub open', toggle: none }}
+          tabs={[['All', 9], ['New', 2], ['Packing', 0], ['Ready', 2], ['On the way', 5]].map(([label, count], i) => ({ key: String(label), label: String(label), count: Number(count), on: i === 0, onPress: none }))}
+          orders={[
+            { key: 'a', big: 8, unit: 'min to leave', code: 'SD-2412', tag: { label: 'Priority', tone: 'urgent' }, lines: ['Packed, load it', 'on Garud-2'], note: '3 items, 215 g, pad 2', trip: drone(8, 25, '18:29', '18:12'), art: <BoxArt />, action: btn('Load it') },
+            { key: 'b', big: 14, unit: 'min', code: 'SD-2413', tag: { label: 'New', tone: 'plain' }, lines: ['4 items, 1,420 g', 'By drone, Garud-1'], trip: drone(27 / 1.95, 29, '18:33'), action: btn('Accept'), reject: btn('Reject') },
+            { key: 'c', big: 15, unit: 'min', code: 'SD-2410', tag: { label: 'Packed', tone: 'done' }, lines: ['1,180 g, on the rack', 'By drone, Garud-3'], trip: drone(14.6, 26, '18:30'), aside: { art: <DroneBack />, text: 'Garud-3 is back', time: '18:07' } },
+            { key: 'd', big: 23, unit: 'min', code: 'SD-2414', tag: { label: 'New', tone: 'plain' }, lines: ['5 items, 2,954 g', 'By bike, too heavy to fly'], trip: { leave: 22.6, promised: 49.2, promisedAt: '18:54', mode: 'bike' }, action: btn('Accept'), reject: btn('Reject') },
+          ]}
+          riders={[
+            { key: 'g1', art: 'droneLoaded', name: 'Garud-1', stops: [{ code: 'SD-2409', time: '18:06' }] },
+            { key: 'kabir', art: 'walker', name: 'Kabir', stops: [{ code: 'SD-2404', time: '18:08' }] },
+            { key: 'imran', art: 'bike', name: 'Imran, 3 stops', stops: [{ code: 'SD-2403', time: '18:07' }, { code: 'SD-2405', time: '18:15' }, { code: 'SD-2408', time: '18:27' }] },
+          ]}
+        />
+      </Wide>
+);
+
+const PAGES: Record<string, Record<string, () => ReactNode>> = {
+  'RH-04': {
+    default: () => (
+      <Wide active="orders">
+        <HubQuiet
+          offline={{ message: 'No connection since 15:12. New orders cannot reach this tablet.', retrying: 'Trying again by itself' }}
+          title="All packed at 15:12"
+          body="That is the last this tablet heard. New orders may be waiting."
+          primary={btn('Try again')}
+          secondary={btn('Test the sound')}
+          side={[
+            { title: 'When it is back', text: 'Waiting orders ring here. Everything you tapped is saved.' },
+            { title: 'Can\u2019t wait?', text: 'Open the hub app on a phone with mobile data.' },
+          ]}
+        />
+      </Wide>
+    ),
+  },
+  'RH-02': { default: () => board() },
+  'RH-03': {
+    default: () => (
+      <View style={{ flex: 1 }}>
+        {board()}
+        <RejectView
+          title={'Why can\u2019t you fill\nSD-2414?'}
+          reasons={[
+            { key: 'out_of_stock', label: 'Out of stock', sub: 'Antacid gel: 8 needed, 2 free' },
+            { key: 'prescription_invalid', label: 'Prescription not valid' },
+            { key: 'hub_closing', label: 'Hub is closing' },
+            { key: 'other', label: 'Something else', sub: 'Damaged, spilled, other' },
+          ]}
+          selected="out_of_stock"
+          onSelect={none}
+          note=""
+          onNote={none}
+          keep={none}
+          confirm={{ label: 'Reject and refund \u20b91,702', onPress: none }}
+        >
+          <ShelfCount shelf="Shelf C3" free="2 free of 8" next="Next delivery Mon 22 Feb" />
+          <RefundAmount amount={'\u20b91,702'} note="back, in full. We tell them now and the order closes." />
+          <GoingBack title="The other 4 items" note="go back to free stock by themselves." />
+        </RejectView>
+      </View>
+    ),
+  },
+  'RH-01': {
+    default: () => (
+      <HubLogin phase="code" phone="9825012345" code="482193" resendIn={24} busy={false} canSubmit
+        onKey={none} onDelete={none} onChange={none} onResend={none} onSubmit={none} />
+    ),
+  },
+};
+
+export function render(id: string, state = 'default') {
+  const page = PAGES[id]?.[state];
+  return page ? <Screen>{page()}</Screen> : null;
+}

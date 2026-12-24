@@ -1,6 +1,6 @@
 import { preview } from '../visual/seed';
 import { useEffect, useMemo, useState } from 'react';
-import { RefreshControl, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, RefreshControl, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
@@ -12,6 +12,9 @@ import {
   WaitingChip, ModeTag, ReasonRadio, HubToast,
   HubTabBar, HubActionSheet, useHubLayout, type HubTab,
 } from '../components/hub';
+import { HubBoard } from '../components/design/RH02';
+import { HubQuiet } from '../components/design/RH04';
+import { RejectView, WhatHappens } from '../components/design/RH03';
 import { useHubStore } from '../lib/store';
 import {
   listHubOrders, acceptHubOrder, rejectHubOrder, shortOrderId,
@@ -92,6 +95,8 @@ export default function Orders() {
 
   const counts = query.data?.counts;
   const items = query.data?.items ?? [];
+  const quiet = !!counts && !(counts.new + counts.packing + counts.ready + counts.in_flight);
+  const seen = query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : null;
 
   const act = async (fn: () => Promise<unknown>, id: string) => {
     setActingId(id);
@@ -123,6 +128,76 @@ export default function Orders() {
     else if (k === 'stock') router.push('/inventory');
     else router.push('/prescriptions');
   };
+
+  const dialog = (
+    <>
+      {toast ? <HubToast title={toast} note="tap a card to pack" /> : null}
+      <RejectDialog
+        order={rejecting}
+        busy={!!actingId}
+        onClose={() => setRejecting(null)}
+        onConfirm={(reason, note) => {
+          const o = rejecting!;
+          setRejecting(null);
+          void act(() => rejectHubOrder(o.id, reason, note), o.id);
+        }}
+      />
+    </>
+  );
+
+  if (layout.wide) {
+    return (
+      <View style={layout.page}>
+        <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+          {preview('HM-02--empty-offline','S3x-09') && <OfflineBanner />}
+          {!query.isLoading && !items.length && (query.isError || quiet) ? (
+            <HubQuiet
+              offline={query.isError ? { message: `Could not reach the hub${seen ? ` since ${seen}` : ''}. New orders cannot reach this tablet.`, retrying: 'Trying again by itself' } : undefined}
+              title={query.isError ? (seen ? `Last heard at ${seen}` : 'No connection') : 'Nothing waiting'}
+              body={query.isError ? 'New orders may be waiting.' : 'New orders ring here. Keep this screen open.'}
+              primary={query.isError ? { label: 'Try again', onPress: () => void query.refetch() } : undefined}
+              secondary={{ label: 'Test the sound', onPress: () => sound.play('newOrder') }}
+              side={query.isError
+                ? [{ title: 'When it is back', text: 'Waiting orders ring here.' }, { title: 'Can\u2019t wait?', text: 'Open the hub app on a phone with mobile data.' }]
+                : [{ title: 'Sound', text: 'Check you can hear new orders from across the counter.' }]}
+            />
+          ) : (
+          <HubBoard
+            tabs={TABS.map((t) => ({ key: t.key, label: t.label, count: counts?.[t.key] ?? 0, on: tab === t.key, onPress: () => setTab(t.key) }))}
+            open={{ label: 'Hub open' }}
+            error={query.isError ? 'Could not load orders. Pull down to try again.' : actionError}
+            refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={h.marigold} />}
+            empty={query.isLoading ? <DroneLoader label="Loading orders…" /> : query.isError ? <HubButton label="Retry" onPress={() => void query.refetch()} /> : (
+              <HubEmptyState scene="carry-bag" title="No orders right now" body={tab === 'new' ? 'New orders pop in here with a sound. Keep this screen open.' : 'No orders in this state right now.'} />
+            )}
+            orders={items.map((o) => ({
+              key: o.id,
+              big: o.age_min,
+              unit: 'min',
+              code: shortOrderId(o.id),
+              tag: o.priority ? { label: 'Priority', tone: 'urgent' as const } : tab === 'ready' ? { label: 'Packed', tone: 'done' as const } : { label: TABS.find((t) => t.key === tab)!.label, tone: 'plain' as const },
+              lines: [
+                `${o.items_count} items, ${o.total_weight_g.toLocaleString('en-IN')} g${o.needs_prescription ? ', Rx' : ''}`,
+                o.assigned_drone ? `By drone, ${o.assigned_drone.name}` : o.drop_point_name ?? 'Drop point',
+              ],
+              ...(tab === 'new'
+                ? { action: { label: 'Accept', disabled: !!actingId, onPress: () => void act(() => acceptHubOrder(o.id), o.id) }, reject: { label: 'Reject', disabled: !!actingId, onPress: () => setRejecting(o) } }
+                : tab === 'packing'
+                  ? { action: { label: 'Pack it', onPress: () => router.push(`/orders/${o.id}/pack`) } }
+                  : tab === 'ready'
+                    ? { action: { label: 'Load it', onPress: () => router.push(`/orders/${o.id}/load`) } }
+                    : o.status === 'arrived'
+                      ? { action: { label: 'Delivery photo', onPress: () => router.push(`/orders/${o.id}/photo`) } }
+                      : {}),
+            }))}
+          />
+          )}
+        </SafeAreaView>
+        <HubTabBar active={section} onPress={onTab} isPharmacist={isPharmacist} />
+        {dialog}
+      </View>
+    );
+  }
 
   return (
     <View style={layout.page}>
@@ -228,18 +303,7 @@ export default function Orders() {
 
       <HubTabBar active={section} onPress={onTab} isPharmacist={isPharmacist} />
 
-      {toast ? <HubToast title={toast} note="tap a card to pack" /> : null}
-
-      <RejectDialog
-        order={rejecting}
-        busy={!!actingId}
-        onClose={() => setRejecting(null)}
-        onConfirm={(reason, note) => {
-          const o = rejecting!;
-          setRejecting(null);
-          void act(() => rejectHubOrder(o.id, reason, note), o.id);
-        }}
-      />
+      {dialog}
     </View>
   );
 }
@@ -251,8 +315,28 @@ function RejectDialog({ order, busy, onClose, onConfirm }: {
   onConfirm: (reason: RejectReason, note?: string) => void;
 }) {
   const [reason, setReason] = useState<RejectReason | null>(null);
-  useEffect(() => { setReason(null); }, [order?.id]);
+  const [note, setNote] = useState('');
+  const { wide } = useHubLayout();
+  useEffect(() => { setReason(null); setNote(''); }, [order?.id]);
   if (!order) return null;
+  if (wide) {
+    return (
+      <Modal transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
+        <RejectView
+          title={`Why can\u2019t you fill\n${shortOrderId(order.id)}?`}
+          reasons={REASONS}
+          selected={reason}
+          onSelect={setReason}
+          note={note}
+          onNote={setNote}
+          keep={onClose}
+          confirm={{ label: 'Reject and refund', disabled: !reason || busy, onPress: () => reason && onConfirm(reason, note.trim() || undefined) }}
+        >
+          <WhatHappens />
+        </RejectView>
+      </Modal>
+    );
+  }
   return (
     <HubActionSheet onClose={onClose}>
         <View>

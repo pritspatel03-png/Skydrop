@@ -17,5 +17,9 @@
   "S9x-04": { "dir": "1-customer-app/S9x-04-sos-hospital/S9x-04-sos-hospital", "states": { "request": ["1-request"], "tracking": ["2-tracking"] } },
   "S9x-05": { "dir": "1-customer-app/S9x-05-rent-browse/S9x-05-rent-browse", "states": { "browse": ["1-browse"], "dates": ["2-dates"], "checkout": ["3-checkout"] } },
   "S9x-06": { "dir": "1-customer-app/S9x-06-rent-mine/S9x-06-rent-mine", "states": { "in-use": ["1-in-use"], "book-return": ["2-book-return"], "money-back": ["3-money-back"] } },
-  "S9x-07": { "dir": "1-customer-app/S9x-07-profile/S9x-07-profile", "states": { "profile": ["1-profile"], "orders": ["2-orders"] } }
+  "S9x-07": { "dir": "1-customer-app/S9x-07-profile/S9x-07-profile", "states": { "profile": ["1-profile"], "orders": ["2-orders"] } },
+  "RH-01": { "dir": "2-hub-app/RH-01-login/RH-01-login", "states": { "default": [""] } },
+  "RH-02": { "dir": "2-hub-app/RH-02-orders/RH-02-orders", "states": { "default": [""] } },
+  "RH-03": { "dir": "2-hub-app/RH-03-reject/RH-03-reject", "states": { "default": [""] } },
+  "RH-04": { "dir": "2-hub-app/RH-04-quiet/RH-04-quiet", "states": { "default": [""] } }
 }

@@ -13,15 +13,24 @@ const [id, ...only] = process.argv.slice(2);
 const page = JSON.parse(readFileSync('tools/design/pages.json', 'utf8'))[id];
 if (!page) throw new Error(`unknown page ${id}`);
 const pkg = page.dir.startsWith('2-') ? 'com.skydrop.hub' : 'com.skydrop.customer';
-const scheme = page.dir.startsWith('2-') ? 'skydrop-hub' : 'skydrop';
+const scheme = page.dir.startsWith('2-') ? 'skydrophub' : 'skydrop';
 
 for (const [state, [name, maskFrom]] of Object.entries(page.states)) {
   if (only.length && !only.includes(state)) continue;
+  if (page.dir.startsWith('2-')) {
+    // Hub frames are tablet or phone: fit the screen to the picture plus status and navigation bars.
+    const png = readFileSync(`design-assets/pages/${page.dir}${name ? `--${name}` : ''}.png`);
+    const size = `${png.readUInt32BE(16)}x${png.readUInt32BE(20) + 168}`;
+    if (!String(run('shell', 'wm size')).includes(`Override size: ${size}`)) {
+      run('shell', `wm size ${size}`);
+      await sleep(8000);
+    }
+  }
   run('shell', `am start -a android.intent.action.VIEW -d "${scheme}://dev/gallery/${id}?state=${state}" -p ${pkg}`);
   await sleep(Number(process.env.WAIT_MS ?? 15000));
   const shot = join(tmpdir(), `${id}-${state}.png`);
   writeFileSync(shot, run('exec-out', 'screencap', '-p'));
   process.stdout.write(
-    execFileSync('node', ['tools/design/compare.mjs', shot, `design-assets/pages/${page.dir}--${name}.png`, 'docs/qa/design', '48', ...(maskFrom ? [String(maskFrom)] : [])]),
+    execFileSync('node', ['tools/design/compare.mjs', shot, `design-assets/pages/${page.dir}${name ? `--${name}` : ''}.png`, 'docs/qa/design', '48', ...(maskFrom ? [String(maskFrom)] : [])]),
   );
 }

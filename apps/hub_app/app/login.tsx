@@ -1,19 +1,16 @@
 import { preview } from '../visual/seed';
 import { useEffect, useState } from 'react';
-import { Text, View, TextInput, StyleSheet, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { OtpInput, theme } from '@skydrop/ui-native';
+import { theme } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
-import { HubLoginLayout, HubButton, HubAlert } from '../components/hub';
+import { HubLogin } from '../components/design/RH01';
 import { requestOtp, verifyOtp, bootstrap } from '../lib/auth';
 
-const h = theme.hub;
 const PHONE_RE = /^[6-9]\d{9}$/;
 
 // HM-01 / S3-FE-01 Hub staff login: own phone OTP (app='hub'); only hub_staff/admin get in.
 export default function Login() {
-  const { width, height } = useWindowDimensions();
-  const wide = width >= 900 && width > height;
   const router = useRouter();
   const showCode = preview('HM-01--code','S3x-02');
   const [phase, setPhase] = useState<'phone' | 'code'>(showCode ? 'code' : 'phone');
@@ -73,77 +70,38 @@ export default function Login() {
     }
   };
 
-  const subtitle = phase === 'code' && devOtp ? `Dev mode: code ${devOtp}` : 'For hub staff and pharmacists';
+  const entering = phase === 'code';
+  const type = (d: string) => {
+    setError(null);
+    if (entering) setCode((v) => (v + d).slice(0, 6));
+    else setPhone((v) => (v + d).replace(/\D/g, '').slice(0, 10));
+  };
+  const erase = () => {
+    setError(null);
+    if (entering) setCode((v) => v.slice(0, -1));
+    else setPhone((v) => v.slice(0, -1));
+  };
 
   return (
-    <HubLoginLayout slogan={'Pack it right.\nLoad it fast.'} subtitle={subtitle}>
-      {phase === 'phone' ? (
-        <>
-          <Text style={[s.h1, wide && {fontSize: 32, lineHeight: 40, marginBottom: 18}]}>Sign in to the hub</Text>
-          <Text style={[s.sub, wide && {fontSize: 18, lineHeight: 26}]}>We will send a 6-digit code by SMS.</Text>
-          <Text style={[s.fieldLabel, wide && {fontSize: 16, marginTop: 20}]}>Staff mobile number</Text>
-          <View style={[s.phoneBox, wide && {height: 64, backgroundColor: h.bgSand, borderWidth: 2}]}>
-            <View style={[s.ccPill, wide && {backgroundColor: '#fff', borderRadius: 18}]}><Text style={s.ccText}>+91</Text></View>
-            <TextInput
-              style={s.phoneInput}
-              value={digits.replace(/^(\d{5})(\d+)/, '$1 $2')}
-              onChangeText={(t) => { setPhone(t.replace(/\D/g, '').slice(0, 10)); setError(null); }}
-              keyboardType="phone-pad"
-              placeholder="98250 12345"
-              placeholderTextColor={h.slate}
-              maxLength={11}
-              autoComplete="off"
-            />
-          </View>
-          {error ? <View style={{ marginTop: wide ? 20 : 2 }}><HubAlert kind="error">{error}</HubAlert></View> : null}
-          <View style={{ flex: 1 }} />
-          <View style={{ gap: wide ? 20 : 4, paddingBottom: 4 }}>
-            <HubButton label={busy ? 'Sending…' : 'Send code'} variant={PHONE_RE.test(digits) && !busy ? 'primary' : 'disabled'} onPress={send} xl />
-            <Text style={s.help}>Need help?</Text>
-          </View>
-        </>
-      ) : (
-        <>
-          <Text style={[s.h1, wide && {fontSize: 32, lineHeight: 40, marginBottom: 18}]}>Enter the code</Text>
-          <Text style={s.sub}>
-            Sent to +91 {digits.slice(0, 5)} {digits.slice(5)} ·{' '}
-            <Text style={s.link} onPress={() => { setPhase('phone'); setError(null); }}>Change</Text>
-          </Text>
-          <View style={{ marginTop: wide ? 10 : 0 }}>
-            <OtpInput autoFocus={!preview()} value={code} onChange={(c) => { setCode(c); setError(null); }} error={!!error} />
-          </View>
-          <Text style={[s.sub, { marginTop: wide ? 12 : 2 }]}>
-            {resendIn > 0 ? (
-              <>Resend code in <Text style={{ fontWeight: '700', color: h.slate }}>0:{String(resendIn).padStart(2, '0')}</Text></>
-            ) : (
-              <Text style={s.link} onPress={send}>Resend code</Text>
-            )}
-          </Text>
-          {error ? <View style={{ marginTop: wide ? 20 : 2 }}><HubAlert kind="error">{error}</HubAlert></View> : null}
-          <View style={{ flex: 1 }} />
-          <View style={{ paddingBottom: 8 }}>
-            <HubButton label={busy ? 'Verifying…' : 'Verify and sign in'} variant={code.length === 6 && !busy ? 'primary' : 'disabled'} onPress={verify} xl />
-          </View>
-        </>
-      )}
-    </HubLoginLayout>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <HubLogin
+        phase={phase}
+        phone={digits}
+        code={code}
+        onKey={type}
+        onDelete={erase}
+        onChange={() => { setPhase('phone'); setError(null); }}
+        resendIn={resendIn}
+        onResend={() => void send()}
+        busy={busy}
+        canSubmit={!busy && (entering ? code.length === 6 : PHONE_RE.test(digits))}
+        onSubmit={() => void (entering ? verify() : send())}
+        note={devOtp ? `Dev mode: code ${devOtp}` : undefined}
+        error={error}
+      />
+    </SafeAreaView>
   );
 }
-
-const s = StyleSheet.create({
-  h1: { fontSize: 24, fontWeight: '700', color: h.ink, fontFamily: theme.fonts.heading },
-  sub: { fontSize: 15, fontFamily: theme.fonts.regular, color: h.slate, marginTop: 0 },
-  fieldLabel: { fontSize: 14, fontWeight: '600', color: h.ink, marginTop: 0 },
-  phoneBox: {
-    marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10, height: 60,
-    backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: h.skyStrong, borderRadius: 16, paddingHorizontal: 12,
-  },
-  ccPill: { height: 36, paddingHorizontal: 10, borderRadius: 10, backgroundColor: h.bgSand, alignItems: 'center', justifyContent: 'center' },
-  ccText: { fontSize: 14, fontWeight: '700', color: h.ink },
-  phoneInput: { flex: 1, fontSize: 20, fontFamily: theme.fonts.bold, color: h.ink, padding: 0 },
-  help: { textDecorationLine: 'underline', fontSize: 15, fontWeight: '600', color: h.skyStrong, textAlign: 'center' },
-  link: { color: h.skyStrong, fontWeight: '600' },
-});
 
 function messageFor(e: unknown, fallback: string): string {
   if (e instanceof ApiError) {

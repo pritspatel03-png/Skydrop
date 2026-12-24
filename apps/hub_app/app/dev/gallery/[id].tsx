@@ -92,8 +92,14 @@ function HubComponents() {
 }
 
 export default function Gallery() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, state } = useLocalSearchParams<{ id: string; state?: string }>();
   if (id === 'hub-components') return <HubComponents />;
+  // Design pages, in development only; required here so release builds do not bundle the fixtures.
+  if (__DEV__) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const view = require('../../../components/design/fixtures').render(id, state);
+    if (view) return view;
+  }
   return (
     <View testID="not-built" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: h.bgScreen }}>
       <Text style={{ color: h.slate }}>Gallery “{id}” not built yet</Text>

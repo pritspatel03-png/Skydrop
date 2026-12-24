@@ -18,6 +18,8 @@ if (!((curl.exe -s "http://127.0.0.1:$port/status") -match 'running')) {
   for ($i=0; $i -lt 60; $i++) { if ((curl.exe -s "http://127.0.0.1:$port/status") -match 'running') { break }; Start-Sleep 2 }
 }
 adb reverse tcp:$port tcp:$port | Out-Null
+# The hub build has no dev client: it loads its bundle from the default port.
+if ($App -eq 'hub') { adb reverse tcp:8081 tcp:$port | Out-Null }
 adb shell am force-stop "com.skydrop.$App"
 adb shell am start -a android.intent.action.VIEW -d "exp+skydrop-${App}://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$port" -p "com.skydrop.$App" | Out-Null
 Start-Sleep 60
