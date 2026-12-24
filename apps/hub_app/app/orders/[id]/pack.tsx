@@ -15,9 +15,10 @@ import { useHubStore } from '../../../lib/store';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HubPack } from '../../../components/design/RH05';
 import { PhonePack } from '../../../components/design/RH13';
+import { HubColdPack } from '../../../components/design/S8x05';
 import { ProductArt } from '../../../components/design/ProductArt';
 import { ColdBoxCard } from '../../../components/hub/coldbox';
-import { getColdBox, confirmColdBox } from '../../../lib/coldbox';
+import { getColdBox, confirmColdBox, ICE_PACKS } from '../../../lib/coldbox';
 
 const h = theme.hub;
 
@@ -180,6 +181,55 @@ export default function Pack() {
               link={{ label: 'Something is wrong', onPress: () => router.back() }}
             />
           </SafeAreaView>
+          {rxDialog}
+        </View>
+      );
+    }
+    if (coldData && !coldData.confirmed) {
+      // The cold box comes first: the order is weighed in the box it travels in.
+      const n = ICE_PACKS[coldData.recommended];
+      const chance = (box: string) => coldData.options.find((o) => o.box === box)?.p_excursion;
+      const normal = chance('normal');
+      const chosen = chance(coldData.recommended);
+      const packsText = `${n} ice pack${n === 1 ? '' : 's'}`;
+      const left = data.items.filter((it) => !picked.has(it.product_id)).length;
+      const rx = data.prescription_url ? (
+        <View style={{ flexDirection: 'row', gap: 10, paddingVertical: 12 }}>
+          <View style={{ flex: 1 }}><HubButton label="View prescription" variant="outline" onPress={() => setViewRx(true)} /></View>
+          <View style={{ flex: 1 }}><HubButton label="Reject, invalid" variant="destructive" onPress={() => reject.mutate()} /></View>
+        </View>
+      ) : null;
+      return (
+        <View style={layout.page}>
+          <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+            <HubColdPack
+              title={`Pack ${shortId}`}
+              rows={data.items.map((it) => ({
+                key: it.product_id, label: `${it.name}, ${it.qty}`, name: it.name, detail: `${it.qty} \u00d7 ${it.weight_g} g`, shelf: it.shelf,
+                art: <ProductArt name={it.name} size={80} />, ticked: picked.has(it.product_id), onToggle: () => toggle(it.product_id),
+              }))}
+              extra={rx}
+              trip={{
+                mode: coldData.mode,
+                value: `${Math.round(coldData.route_min)} min`,
+                note: `by ${coldData.mode}, ${Math.round(coldData.outside_c)} \u00b0C outside${coldData.weather_assumed ? ' (assumed)' : ''}`,
+                warning: coldData.drone_paused ? 'Not by drone today. It is too hot to fly cold items (team rule).' : undefined,
+              }}
+              status={error ?? `Still to do: ${left ? `${left} ${left === 1 ? 'item' : 'items'}, ` : ''}cold box, weight`}
+              handOver="Hand over"
+              problem={() => router.back()}
+              headline={n === 0 ? 'A normal bag is enough' : `Use the insulated box\nwith ${packsText}`}
+              icePacks={n}
+              risks={coldData.model_available && normal !== undefined && chosen !== undefined ? [
+                { label: 'Normal bag', n: Math.round(normal * 100), good: n === 0 },
+                ...(n ? [{ label: 'This box', n: Math.round(chosen * 100), good: true }] : []),
+              ] : []}
+              note={`${coldData.model_available ? 'Estimate from simulated runs, not a certification.' : 'Risk numbers are unavailable. Pack for the hottest case.'} Pharmacist rules come first.`}
+              error={confirmBox.error ? 'Could not save the box. Try again.' : null}
+              confirm={{ label: confirmBox.isPending ? 'Saving\u2026' : n ? `Box packed with ${packsText}` : 'Bag packed', disabled: confirmBox.isPending, onPress: () => confirmBox.mutate() }}
+            />
+          </SafeAreaView>
+          <HubTabBar active="pack" onPress={onTab} isPharmacist={isPharmacist} />
           {rxDialog}
         </View>
       );

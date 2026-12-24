@@ -9,6 +9,8 @@ import { getPickList, packHubOrder } from '../lib/hubOrders';
 
 // The shared mock lacks what the pick-progress bar uses.
 Object.assign(require('react-native-reanimated'), { interpolateColor: () => 'transparent' });
+let mockSize = { width: 390, height: 844, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockSize }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
   useLocalSearchParams: () => ({ id: 'ord_s8cold' }),
@@ -84,6 +86,22 @@ it('blocks hand-over until the cold box is confirmed', async () => {
   expect(confirmColdBox).toHaveBeenCalledWith('ord_s8cold', 'insulated_2_packs');
   await press(screen.getByText('Packed, load it'));
   await waitFor(() => expect(packHubOrder).toHaveBeenCalled());
+});
+
+it('tablet: asks for every ice pack before the box can be confirmed, then weighs', async () => {
+  mockSize = { width: 1194, height: 834, scale: 2, fontScale: 1 };
+  jest.mocked(getColdBox).mockResolvedValueOnce(cold).mockResolvedValue({ ...cold, confirmed: { box: 'insulated_2_packs', ice_packs: 2 } });
+  jest.mocked(confirmColdBox).mockResolvedValue({});
+  await show(<Pack />);
+  await press(await screen.findByText('Box packed with 2 ice packs'));
+  await press(screen.getByText('Ice pack 1'));
+  await press(screen.getByText('Box packed with 2 ice packs'));
+  expect(confirmColdBox).not.toHaveBeenCalled();
+  await press(screen.getByText('Ice pack 2'));
+  await press(screen.getByText('Box packed with 2 ice packs'));
+  expect(confirmColdBox).toHaveBeenCalledWith('ord_s8cold', 'insulated_2_packs');
+  expect(await screen.findByText('Packed, load it')).toBeTruthy();
+  mockSize = { width: 390, height: 844, scale: 2, fontScale: 1 };
 });
 
 it('uploads the delivery photo with GPS and time, inside an outline guide', async () => {

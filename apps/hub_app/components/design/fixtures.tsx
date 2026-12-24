@@ -12,6 +12,7 @@ import { BoxSmall, PhoneBoard, PhoneLogin, PhoneReject, ShelfArt } from './RH12'
 import { CameraArt, GelS, NextBox, PadSmall, PhoneLaunchArt, PhoneLaunched, PhoneLoad, PhonePack, PhoneScaleArt, SachetsS, StripsS, SyrupS } from './RH13';
 import { BinArt, PhoneRestock, PhoneRx, PhoneStock } from './RH14';
 import { BatchSheet, ExpiryBoard, ExpiryPhone, type ExpiryRow } from './S7x07';
+import { HubColdPack, TabletsArt } from './S8x05';
 import { HubRxQueue } from './RH10';
 import { HubRxReview } from './RH11';
 import { HubStock } from './RH08';
@@ -261,6 +262,26 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
           status="Line 3 is still open"
           approve={{ label: 'Approve 4', disabled: true, onPress: none }}
           onAsk={none} onReject={none}
+        />
+      </Wide>
+    ),
+  },
+  'S8x-05': {
+    default: () => (
+      <Wide active="pack">
+        <HubColdPack
+          title="Pack SD-2384"
+          rows={[
+            { key: 'pens', label: 'Insulin glargine pens, 2', name: '', detail: '', shelf: 'Fridge 1', art: null, ticked: true, onToggle: none },
+            { key: 'needles', label: 'Pen needles, 1 box', name: '', detail: '', shelf: 'F2', art: null, ticked: true, onToggle: none },
+            { key: 'glucose', label: '', name: 'Glucose tablets', detail: '1 bottle', shelf: 'D4', art: <TabletsArt />, ticked: false, onToggle: none },
+          ]}
+          trip={{ mode: 'bike', value: '27 min', note: 'by bike, 34 \u00b0C outside', warning: 'Not by drone today. Above 32 \u00b0C we do not fly cold items (team rule).' }}
+          status="Still to do: glucose tablets, cold box" handOver="Hand over" problem={none}
+          headline={'Use the insulated box\nwith 2 ice packs'} icePacks={2} placed={2}
+          risks={[{ label: 'Normal bag', n: 18, good: false }, { label: 'This box', n: 3, good: true }]}
+          note="Estimate from simulated runs, not a certification. Pharmacist rules come first."
+          confirm={btn('Box packed with 2 ice packs')}
         />
       </Wide>
     ),

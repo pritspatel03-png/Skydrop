@@ -329,7 +329,7 @@ const s = StyleSheet.create({
   pTitle: { ...head, marginTop: 16, fontSize: 22, lineHeight: 32, letterSpacing: -0.44 },
   pSaved: { ...text, color: slate, marginTop: 20, fontSize: 15, lineHeight: 23 },
   hero: { height: 304, paddingHorizontal: 16 },
-  heroTop: { height: 142, marginLeft: -4, flexDirection: 'row' },
+  heroTop: { height: 142, marginLeft: -1, flexDirection: 'row' },
   huge: { ...head, fontSize: 132, lineHeight: 132, letterSpacing: -6.6 },
   left: { ...semi, marginTop: 80, marginLeft: 6, fontSize: 22, lineHeight: 28 },
   heroArt: { position: 'absolute', left: 222, top: 2, width: 150, alignItems: 'center' },

@@ -24,6 +24,9 @@ for (const [state, [name, maskFrom]] of Object.entries(page.states)) {
     if (!String(run('shell', 'wm size')).includes(`Override size: ${size}`)) {
       run('shell', `wm size ${size}`);
       await sleep(8000);
+      // The app restarts on a resize; its first page would be shot too early.
+      run('shell', `am start -a android.intent.action.VIEW -d "${scheme}://dev/gallery/${id}?state=${state}" -p ${pkg}`);
+      await sleep(20000);
     }
   }
   run('shell', `am start -a android.intent.action.VIEW -d "${scheme}://dev/gallery/${id}?state=${state}" -p ${pkg}`);
