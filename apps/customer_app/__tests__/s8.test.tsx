@@ -47,22 +47,16 @@ it('words the card from real order history, without advice about doses', () => {
 });
 
 it('Reorder fills the cart, and the no-advice line is shown', async () => {
-  await show(<RefillSlot />);
+  await show(<RefillSlot place="Home" initial="M" onPlace={() => {}} onProfile={() => {}} greeting="Hello" search={{ label: 'Search', onPress: () => {} }} tiles={[]} />);
   expect(await screen.findByText(/decides doses and changes/)).toBeTruthy();
-  jest.useFakeTimers();
   await act(async () => fireEvent.press(screen.getByRole('button', { name: /Reorder/ })));
-  await act(async () => jest.advanceTimersByTime(400));
-  jest.useRealTimers();
   expect(useAppStore.getState().cart).toEqual([{ product_id: 'prd_t', name: 'Telmisartan 40 mg', price_paise: 4100, qty: 1 }]);
 });
 
 it('Not now snoozes that medicine', async () => {
-  await show(<RefillSlot />);
+  await show(<RefillSlot place="Home" initial="M" onPlace={() => {}} onProfile={() => {}} greeting="Hello" search={{ label: 'Search', onPress: () => {} }} tiles={[]} />);
   await screen.findByTestId('refill-card');
-  jest.useFakeTimers();
   await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Not now' })));
-  await act(async () => jest.advanceTimersByTime(300));
-  jest.useRealTimers();
   await waitFor(() => expect(saveRefill).toHaveBeenCalledWith({ product_id: 'prd_t', snooze: true }));
 });
 

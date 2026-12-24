@@ -13,6 +13,9 @@ import { scenes as rc08 } from './scenes-rc08';
 import { Addresses, Offline, Privacy } from './RC09';
 import { HoldBar, Listening, Ordering, Refusal, SmallMic, TalkPage } from './S7x01';
 import { scenes as s7x01 } from './scenes-s7x01';
+import { HomeView } from './S9x01';
+import { scenes as s9x01 } from './scenes-s9x01';
+import { CartStrip, Tabs } from '../TabBar';
 import { RefillHome, RefillSettingsView } from './S8x03';
 import { scenes as s8x03 } from './scenes-s8x03';
 import { BatteryWaiting, KiteCart } from './S7x02';
@@ -27,6 +30,19 @@ import { CartView, type CartRow } from './RC04';
 
 const none = () => {};
 const silent = { on: false, label: 'Silent', a11y: 'Replies are silent. Turn sound on', onPress: none };
+
+const homeSample = {
+  orders: { label: 'Orders', onPress: none },
+  heading: 'What do you\nneed today?',
+  talk: { label: 'Talk', a11y: 'Talk to order', hint: 'Or hold and say what you need', onPress: none },
+  bays: [
+    { label: 'Medicines', onPress: none },
+    { label: 'Prescription', onPress: none },
+    { label: 'Essentials', onPress: none },
+  ] as [{ label: string; onPress: () => void }, { label: string; onPress: () => void }, { label: string; onPress: () => void }],
+  upload: 'Upload prescription',
+  note: 'Delivery ₹25, by drone or bike. You see the time before you pay.',
+};
 
 const drawnMap = (xml: string) => (width: number, height: number) => (
   <Scene xml={xml} width={width} height={height} fit="slice" />
@@ -807,6 +823,50 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
         note="We only use your own order dates. Turn a reminder off and its history is deleted within 30 days. Doses are for your doctor or pharmacist."
         switchLabel={(n) => `Remind me about ${n}`}
       />
+    ),
+  },
+  'S9x-01': {
+    'live-order': () => (
+      <View style={{ flex: 1 }}>
+        <HomeView
+          {...homeSample}
+          place={{ label: 'Home, Satellite', onPress: none }}
+          live={{
+            title: 'Order SD-2412 arrives',
+            window: '18:21–18:29',
+            art: <Scene xml={s9x01.hero} width={390} height={304} />,
+            status: 'Waiting for charge',
+            line: 'Garud-2 leaves by itself at 78%',
+            follow: { label: 'Follow', a11y: 'Follow order SD-2412', onPress: none },
+          }}
+          search={{ placeholder: 'Search medicines', button: 'Search', onPress: none }}
+        />
+        <CartStrip
+          art={
+            <View style={{ flexDirection: 'row' }}>
+              <Scene xml={s9x01.cartTelmi} width={44} height={44} />
+              <View style={{ marginLeft: -10 }}>
+                <Scene xml={s9x01.cartOrs} width={44} height={44} />
+              </View>
+            </View>
+          }
+          items="2 items, ₹251"
+          total="₹251"
+          view="View cart"
+          onPress={none}
+        />
+        <Tabs active="home" width={390} bottom={0} onPress={none} />
+      </View>
+    ),
+    'new-user': () => (
+      <View style={{ flex: 1 }}>
+        <HomeView
+          {...homeSample}
+          place={{ label: 'Add your address', onPress: none }}
+          search={{ placeholder: 'Medicine or item name', button: 'Search', onPress: none }}
+        />
+        <Tabs active="home" width={390} bottom={0} onPress={none} />
+      </View>
     ),
   },
   'RC-09': {

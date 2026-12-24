@@ -10,5 +10,6 @@
   "RC-09": { "dir": "1-customer-app/RC-09-account/RC-09-account", "states": { "saved-addresses": ["1-saved-addresses"], "privacy": ["2-privacy"], "offline": ["3-offline"] } },
   "S7x-01": { "dir": "1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order", "states": { "listening": ["1-listening"], "cart-filled": ["2-cart-filled"], "refusal": ["3-refusal"] } },
   "S7x-02": { "dir": "1-customer-app/S7x-02-battery-kite/S7x-02-battery-kite", "states": { "battery-wait": ["1-battery-wait"], "kite-season": ["2-kite-season"] } },
-  "S8x-03": { "dir": "1-customer-app/S8x-03-refill/S8x-03-refill", "states": { "home-card": ["1-home-card"], "settings": ["2-settings"] } }
+  "S8x-03": { "dir": "1-customer-app/S8x-03-refill/S8x-03-refill", "states": { "home-card": ["1-home-card"], "settings": ["2-settings"] } },
+  "S9x-01": { "dir": "1-customer-app/S9x-01-home/S9x-01-home", "states": { "live-order": ["1-live-order"], "new-user": ["2-new-user"] } }
 }

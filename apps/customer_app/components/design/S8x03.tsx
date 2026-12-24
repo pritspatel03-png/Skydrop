@@ -23,7 +23,8 @@ export function RefillHome(p: {
   greeting: string;
   headline: string;
   art: ReactNode;
-  timeline: ReactNode;
+  /** Left out when the past order dates are not known. */
+  timeline?: ReactNode;
   marks: { text: string; left: number; width: number; tone?: 'today' | 'end' }[];
   detail: string;
   reorder: { label: string; onPress: () => void };
@@ -50,19 +51,21 @@ export function RefillHome(p: {
           <Text style={s.avatarText}>{p.initial}</Text>
         </Pressable>
       </View>
-      <View style={s.hero}>
+      <View style={s.hero} testID="refill-card">
         <View style={s.heroArt}>{p.art}</View>
         <Text style={s.greeting}>{p.greeting}</Text>
         <Text accessibilityRole="header" style={s.headline}>{p.headline}</Text>
       </View>
-      <View style={s.timeline}>
-        {p.timeline}
-        {p.marks.map((m) => (
-          <Text key={m.text} style={[s.mark, { left: m.left, width: m.width }, m.tone === 'today' && s.markToday, m.tone === 'end' && s.markEnd]}>
-            {m.text}
-          </Text>
-        ))}
-      </View>
+      {p.timeline ? (
+        <View style={s.timeline}>
+          {p.timeline}
+          {p.marks.map((m) => (
+            <Text key={m.text} style={[s.mark, { left: m.left, width: m.width }, m.tone === 'today' && s.markToday, m.tone === 'end' && s.markEnd]}>
+              {m.text}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       <Text style={s.detail}>{p.detail}</Text>
       <View style={s.actions}>
         <Pressable accessibilityRole="button" onPress={p.reorder.onPress} style={s.reorder}>
