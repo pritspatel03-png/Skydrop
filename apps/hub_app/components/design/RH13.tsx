@@ -14,11 +14,11 @@ const good = { ground: '#DDEBE3', ink: '#075C44' };
 const sky = '#DCE9FC';
 const rule = '#D9D0BF';
 
-interface Press { label: string; onPress: () => void; disabled?: boolean }
+export interface Press { label: string; onPress: () => void; disabled?: boolean }
 
-function Header({ title, onBack, leave }: { title: string; onBack: () => void; leave?: string }) {
+export function Header({ title, onBack, leave, right, height = 64 }: { title: string; onBack: () => void; leave?: string; right?: ReactNode; height?: number }) {
   return (
-    <View style={s.header}>
+    <View style={[s.header, { height }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={s.back}>
         <Svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke={c.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M15 18l-6-6 6-6" /></Svg>
       </Pressable>
@@ -29,16 +29,17 @@ function Header({ title, onBack, leave }: { title: string; onBack: () => void; l
           <Text style={s.leaveNote}>to leave</Text>
         </View>
       )}
+      {right}
     </View>
   );
 }
 
-const Primary = ({ p }: { p: Press }) => (
-  <Pressable accessibilityRole="button" accessibilityState={{ disabled: p.disabled }} disabled={p.disabled} onPress={p.onPress} style={[s.primary, p.disabled && { opacity: 0.5 }]}>
-    <Text style={s.primaryText}>{p.label}</Text>
+export const Primary = ({ p, height = 72, size = 21 }: { p: Press; height?: number; size?: number }) => (
+  <Pressable accessibilityRole="button" accessibilityState={{ disabled: p.disabled }} disabled={p.disabled} onPress={p.onPress} style={[s.primary, { height }, p.disabled && { opacity: 0.5 }]}>
+    <Text style={[s.primaryText, { fontSize: size }]}>{p.label}</Text>
   </Pressable>
 );
-const Link = ({ p }: { p: Press }) => (
+export const Link = ({ p }: { p: Press }) => (
   <Pressable accessibilityRole="button" onPress={p.onPress} style={s.link}>
     <View style={s.linkLine}><Text style={s.linkText}>{p.label}</Text></View>
   </Pressable>
@@ -218,7 +219,7 @@ const bold = { ...text, fontFamily: f.bold };
 const s = StyleSheet.create({
   grow: { flex: 1 },
   page: { flex: 1, backgroundColor: c.background },
-  header: { height: 64, marginTop: 8, paddingLeft: 4, paddingRight: 16, flexDirection: 'row' },
+  header: { marginTop: 8, paddingLeft: 4, paddingRight: 16, flexDirection: 'row' },
   back: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { ...bold, flex: 1, marginLeft: 2, marginTop: 16, fontSize: 19, lineHeight: 24 },
   leave: { marginTop: 5, alignItems: 'flex-end' },
@@ -241,7 +242,7 @@ const s = StyleSheet.create({
   itemNote: { ...text, color: c.muted, textAlign: 'center', fontSize: 13, lineHeight: 17 },
   foot: { height: 172, paddingHorizontal: 16 },
   status: { ...text, fontFamily: f.semibold, height: 40, fontSize: 18, lineHeight: 26 },
-  primary: { height: 72, borderRadius: 20, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
+  primary: { borderRadius: 20, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
   primaryText: { ...bold, fontSize: 21, lineHeight: 26 },
   link: { height: 56, marginTop: 2, alignItems: 'center', justifyContent: 'center' },
   linkLine: { borderBottomWidth: 1.5, borderColor: c.ink, marginTop: 2 },

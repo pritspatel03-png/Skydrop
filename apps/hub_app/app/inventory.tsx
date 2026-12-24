@@ -1,13 +1,15 @@
 import { preview } from '../visual/seed';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { theme, haptics, SlideBanner } from '@skydrop/ui-native';
+import { theme, haptics } from '@skydrop/ui-native';
 import { HubButton, HubTabBar, HubActionSheet, useHubLayout, type HubTab } from '../components/hub';
 import { useHubStore } from '../lib/store';
 import { HubStock } from '../components/design/RH08';
+import { PhoneStock } from '../components/design/RH14';
+import { ProductArt } from '../components/design/ProductArt';
 
 const h = theme.hub;
 
@@ -27,11 +29,6 @@ const DATA: StockItem[] = [
   { id: 'prd_strip', name: 'Glucometer strips × 25', shelf: 'D2', left: 22, lastsDays: 17, aiRestock: 0, aiBy: '', risk: 'ok', reserved: 0, unit: 'boxes', week: 8, spare: 2 },
 ];
 
-const RISK_TAG: Record<Exclude<Risk, 'ok'>, { label: string; fg: string; bg: string }> = {
-  out: { label: 'Stock-out risk', fg: h.rose, bg: h.roseTint },
-  low: { label: 'Low', fg: h.amber, bg: h.amberTint },
-};
-
 const REASONS = [
   { key: 'received', title: 'Stock received', sub: 'Delivery from supplier or another hub' },
   { key: 'count', title: 'Stock count', sub: 'Counted the shelf, fixing the number' },
@@ -42,14 +39,12 @@ export default function Inventory() {
   const layout = useHubLayout();
   const router = useRouter();
   const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
-  const [choice, setFilter] = useState<'low' | 'all'>();
-  const filter = choice ?? (layout.wide ? 'all' : 'low');
+  const [filter, setFilter] = useState<'low' | 'all'>('all');
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set(['prd_para', 'prd_ors', 'prd_cet']));
   const [editing, setEditing] = useState<StockItem | null>(preview('HM-06--edit','S4x-02') ? DATA[0] : null);
 
   const [stock, setStock] = useState(DATA);
-  const lowCount = stock.filter((d) => d.risk !== 'ok').length;
   const items = useMemo(() => {
     let list = filter === 'low' ? stock.filter((d) => d.risk !== 'ok') : stock;
     if (q.trim()) {
@@ -59,14 +54,13 @@ export default function Inventory() {
     return list;
   }, [filter, q, stock]);
 
-  const units = DATA.filter((d) => selected.has(d.id)).reduce((s, d) => s + d.aiRestock, 0);
-
   const toggle = (id: string) => {
     haptics.light();
     setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   };
 
   const [focus, setFocus] = useState('prd_para');
+  const [searching, setSearching] = useState(false);
 
   const onTab = (k: HubTab) => {
     if (k === 'stock') return;
@@ -80,25 +74,30 @@ export default function Inventory() {
     }} />
   );
 
+  // Delivery takes two days; the sales and forecast are sample data until the stock API lands.
+  const day = (n: number) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
+  const out = (d: number) => `Runs out ${d < 1 ? 'today' : day(Math.floor(d))}`;
+  const why = stock.find((d) => d.id === focus);
+  const missing = why ? Math.max(0, why.week + why.spare - why.left) : 0;
+  const rows = items.map((d) => ({ id: d.id, name: d.name, detail: `${d.left} free, shelf ${d.shelf}`, unit: d.unit, lasts: d.lastsDays, runsOut: out(d.lastsDays), restock: d.aiRestock, checked: selected.has(d.id) }));
+  const openRequests = () => router.push({ pathname: '/restock', params: { tab: 'list' } });
+  const order = () => router.push({ pathname: '/restock', params: { ids: [...selected].join(',') } });
+  const foot = 'Forecast from simulated sales, updated 02:04.';
+
   if (layout.wide) {
-    // Delivery takes two days; the sales and forecast are sample data until the stock API lands.
-    const day = (n: number) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
-    const out = (d: number) => `Runs out ${d < 1 ? 'today' : day(Math.floor(d))}`;
-    const why = stock.find((d) => d.id === focus);
-    const missing = why ? Math.max(0, why.week + why.spare - why.left) : 0;
     return (
       <View style={layout.page}>
         <SafeAreaView style={{ flex: 1 }} edges={['top']}>
           <HubStock
-            rows={items.map((d) => ({ id: d.id, name: d.name, detail: `${d.left} free, shelf ${d.shelf}`, unit: d.unit, lasts: d.lastsDays, runsOut: out(d.lastsDays), restock: d.aiRestock, checked: selected.has(d.id) }))}
+            rows={rows}
             query={q} onQuery={setQ}
             lowOnly={filter === 'low'} onLowOnly={() => setFilter(filter === 'low' ? 'all' : 'low')}
-            requests={2} onRequests={() => router.push({ pathname: '/restock', params: { tab: 'list' } })}
+            requests={2} onRequests={openRequests}
             onExpiry={() => router.push('/expiry')}
             deliveryDays={2} delivery={`${day(2)} delivery`} weekEnd={day(7)}
             onToggle={toggle} onFocus={setFocus}
-            foot="Forecast from simulated sales, updated 02:04."
-            onOrder={() => router.push({ pathname: '/restock', params: { ids: [...selected].join(',') } })}
+            foot={foot}
+            onOrder={order}
             onClear={() => setSelected(new Set())}
             why={why && why.aiRestock ? {
               qty: why.aiRestock, unit: why.unit, item: `${why.name}, shelf ${why.shelf}`, week: why.week, spare: why.spare, free: why.left, missing, pack: 5,
@@ -115,97 +114,34 @@ export default function Inventory() {
 
   return (
     <View style={layout.page}>
-      <SafeAreaView edges={['top']} style={{ backgroundColor: h.bgScreen }}>
-        <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontSize: 24, fontWeight: '800', color: h.ink, fontFamily: theme.fonts.heading }}>{layout.wide ? 'Stock · Navrangpura Hub' : 'Stock'}</Text>
-            <View style={{ backgroundColor: h.bgSand, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: h.slate }}>Simulated</Text>
+      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+        <PhoneStock
+          hero={why && why.aiRestock && !searching ? {
+            headline: out(why.lastsDays), urgent: why.lastsDays < 2, name: why.name, free: `${why.left} free on shelf ${why.shelf}`,
+            qty: why.aiRestock, unit: why.unit, inOrder: selected.has(why.id), onToggle: () => toggle(why.id),
+            why: `${why.week} sell in a week, ${why.spare} to spare, ${why.left} here.\nThat is ${missing}, and packs hold 5.`,
+            delivery: `${day(2)} is the next delivery.`, onFix: () => setEditing(why), art: <ProductArt name={why.name} size={120} />,
+          } : undefined}
+          rows={rows.filter((r) => searching || r.id !== focus || !r.restock).map((r) => ({ ...r, runsOut: r.runsOut.replace('Runs out ', '') }))}
+          deliveryDays={2}
+          search={searching ? { query: q, onQuery: setQ } : undefined}
+          onSearch={() => { setSearching(!searching); setQ(''); }}
+          requests={{ label: 'Requests 2', onPress: openRequests }}
+          onToggle={toggle}
+          onFocus={(id) => { setFocus(id); setSearching(false); setQ(''); const d = stock.find((x) => x.id === id); if (d && !d.aiRestock) setEditing(d); }}
+          extra={
+            <View style={{ padding: 16, gap: 8 }}>
+              {!rows.length && <Text style={{ fontSize: 17, color: h.ink }}>Nothing matches that name or shelf.</Text>}
+              <Text style={{ fontSize: 15, color: h.slate }}>{foot}</Text>
+              <HubButton label="Expiry dates" variant="outline" onPress={() => router.push('/expiry')} />
             </View>
-          </View>
-          <Text style={{ fontSize: 14, color: h.slate, marginTop: -6 }}>Navrangpura · forecast 02:04</Text>
-          <View style={{ flexDirection: layout.wide ? 'row' : 'column', gap: 10 }}>
-          <View style={{ flex: layout.wide ? 1 : undefined, height: 48, borderRadius: 14, backgroundColor: h.bgSand, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
-            <Ionicons name="search" size={18} color={h.slate} />
-            <TextInput value={q} onChangeText={setQ} placeholder="Search medicine or shelf" placeholderTextColor={h.slate} style={{ flex: 1, fontSize: 15, color: h.ink, padding: 0 }} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip label={`Low only · ${lowCount}`} on={filter === 'low'} onPress={() => setFilter('low')} />
-            <Chip label={`All · ${DATA.length}`} on={filter === 'all'} onPress={() => setFilter('all')} />
-            <Chip label="Expiry" on={false} onPress={() => router.push('/expiry')} />
-            <Chip label="Requests (2)" on={false} onPress={() => router.push({ pathname: '/restock', params: { tab: 'list' } })} />
-          </View>
-          </View>
-        </View>
-      </SafeAreaView>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: layout.wide ? 0 : 12 }}>
-        {layout.wide && <View style={{flexDirection: 'row', paddingLeft: 54, paddingRight: 68, paddingVertical: 10, gap: 12}}>
-          {['Medicine', 'Available', 'Reserved', 'Lasts', 'Risk', 'Suggestion'].map((label, i) =>
-            <Text key={label} style={{flex: i === 0 || i === 5 ? 2.5 : i === 4 ? 1.6 : 1, color: h.slate, fontFamily: theme.fonts.semibold, fontSize: 14}}>{label}</Text>)}
-        </View>}
-        {items.map((it) => {
-          const on = selected.has(it.id);
-          const tag = it.risk !== 'ok' ? RISK_TAG[it.risk] : null;
-          if (layout.wide) {
-            const cell = { flex: 1, fontFamily: theme.fonts.semibold, color: h.ink, fontSize: 15 };
-            return (
-              <View key={it.id} style={{flexDirection:'row', minHeight:76, alignItems:'center', gap:12, paddingHorizontal:12, backgroundColor:on?h.skyTint:h.bgCard, borderBottomColor:h.lineStrong,borderBottomWidth:1}}>
-                <Pressable accessibilityRole="checkbox" accessibilityLabel={it.name} accessibilityState={{checked:on}} onPress={()=>toggle(it.id)} hitSlop={12}>
-                  <Ionicons name={on?'checkbox':'square-outline'} size={30} color={on?h.skyStrong:h.slate}/>
-                </Pressable>
-                <View style={{flex:2.5}}><Text style={{fontFamily:theme.fonts.bold,color:h.ink,fontSize:16}}>{it.name}</Text><Text style={{color:h.slate}}>Shelf {it.shelf}</Text></View>
-                <Text style={cell}>{it.left}</Text>
-                <Text style={cell}>{it.reserved}</Text>
-                <Text style={cell}>{it.lastsDays} d</Text>
-                <View style={{flex:1.6}}><Text style={{alignSelf:'flex-start',borderRadius:14,backgroundColor:tag?.bg??h.leafTint,color:tag?.fg??h.leaf,paddingVertical:5,paddingHorizontal:8,fontFamily:theme.fonts.semibold}}>{tag?.label??'OK'}</Text></View>
-                <Text style={{...cell,flex:2.5,color:h.droneText}}>{it.aiRestock ? `✦ AI: restock ${it.aiRestock} by ${it.aiBy}` : '—'}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${it.name}`} onPress={()=>setEditing(it)} style={{width:56,height:56,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:h.bgCard,borderWidth:1,borderColor:h.lineStrong}}><Ionicons name="pencil-outline" size={20} color={h.ink}/></Pressable>
-              </View>
-            );
           }
-          return (
-            <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 2, borderColor: on ? h.skyStrong : h.lineStrong, backgroundColor: on ? h.skyTint : h.bgCard, padding: 12 }}>
-              <Pressable onPress={() => toggle(it.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} hitSlop={8}
-                style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: on ? h.skyStrong : h.lineStrong, backgroundColor: on ? h.skyStrong : '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                {on ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}
-              </Pressable>
-              <Pressable style={{ flex: 1, gap: 3 }} onPress={() => setEditing(it)}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ fontSize: 17, fontWeight: '700', color: h.ink }}>{it.name}</Text>
-                  {tag ? <View style={{ backgroundColor: tag.bg, borderRadius: 13, paddingHorizontal: 9, paddingVertical: 2 }}><Text style={{ fontSize: 13, fontWeight: '700', color: tag.fg }}>{tag.label}</Text></View> : null}
-                </View>
-                <Text style={{ fontSize: 14, color: h.slate }}>Shelf {it.shelf} · <Text style={{ fontWeight: '700', color: h.ink }}>{it.left} left</Text> · lasts {it.lastsDays} d</Text>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: h.droneText }}>{it.aiRestock ? `✦ AI: restock ${it.aiRestock} by ${it.aiBy}` : 'OK'}</Text>
-              </Pressable>
-            </View>
-          );
-        })}
-      </ScrollView>
-
-      {selected.size > 0 ? (
-        <SlideBanner from="bottom" style={{ marginHorizontal: 16, marginBottom: 8 }}>
-          <View style={{ backgroundColor: h.ink, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, paddingLeft: 14, paddingRight: 10 }}>
-            <Text style={{ fontSize: 15, fontWeight: '600', color: '#FFFFFF' }}>{selected.size} selected · {units} units</Text>
-            <Pressable onPress={() => router.push({ pathname: '/restock', params: { ids: [...selected].join(',') } })} style={{ backgroundColor: h.marigold, borderRadius: 16, paddingHorizontal: 14, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: h.ink }}>Add to request</Text>
-            </Pressable>
-          </View>
-        </SlideBanner>
-      ) : null}
-
+          order={{ label: `Check the order, ${selected.size} ${selected.size === 1 ? 'item' : 'items'}`, disabled: !selected.size, onPress: order }}
+        />
+      </SafeAreaView>
       <HubTabBar active="stock" onPress={onTab} badges={{ stock: 4, rx: 3 }} isPharmacist={isPharmacist} />
-
       {sheet}
     </View>
-  );
-}
-
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={{ height: 36, borderRadius: 18, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? h.ink : h.bgCard, borderWidth: 2, borderColor: on ? h.ink : h.lineStrong }}>
-      <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : h.ink }}>{label}</Text>
-    </Pressable>
   );
 }
 

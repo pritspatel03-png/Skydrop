@@ -7,6 +7,7 @@ import { HubButton, HubTabBar, useHubLayout, HubScreenTopBar, type HubTab } from
 import { useHubStore } from '../lib/store';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HubRestock } from '../components/design/RH09';
+import { PhoneRestock } from '../components/design/RH14';
 
 const h = theme.hub;
 
@@ -79,9 +80,8 @@ function RestockForm({ tab: initialTab, ids }: { tab?: string; ids?: string }) {
     router.replace(k === 'rx' ? '/prescriptions' : '/orders');
   };
 
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Date(Date.now() + 2 * 86400000).toLocaleDateString('en-GB', { ...o, timeZone: 'Asia/Kolkata' });
   if (layout.wide) {
-    const at = (n: number) => new Date(Date.now() + n * 86400000);
-    const fmt = (o: Intl.DateTimeFormatOptions) => at(2).toLocaleDateString('en-GB', { ...o, timeZone: 'Asia/Kolkata' });
     return (
       <View style={layout.page}>
         <SafeAreaView style={{ flex: 1 }} edges={['top']}>
@@ -103,94 +103,68 @@ function RestockForm({ tab: initialTab, ids }: { tab?: string; ids?: string }) {
     );
   }
 
+  if (tab === 'new') {
+    return (
+      <View style={layout.page}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+          <PhoneRestock
+            onBack={() => router.replace('/inventory')}
+            units={totalUnits}
+            arrives={`Here on ${fmt({ weekday: 'long' })}`}
+            date={fmt({ day: 'numeric', month: 'short' })}
+            lines={lines.map((l) => ({ id: l.id, name: l.name, note: l.note, runsOut: l.by ? `Order ${l.by}` : l.note, urgent: l.by === 'by today', qty: l.qty, pack: 5 }))}
+            onQty={bump}
+            link={{ label: 'Earlier requests', onPress: () => setTab('list') }}
+            send={{ label: 'Send the request', disabled: !totalUnits, onPress: submit }}
+          />
+        </SafeAreaView>
+      </View>
+    );
+  }
+
   return (
     <View style={layout.page}>
       <HubScreenTopBar
-        title={tab === 'new' ? 'Restock request' : 'Restock requests'}
-        sub={tab === 'new' ? `${lines.length} items · ${totalUnits} units` : 'Navrangpura'}
+        title="Restock requests"
+        sub="Navrangpura, simulated"
         onBack={() => router.replace('/inventory')}
       />
 
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
-        <Seg label="New request" on={tab === 'new'} onPress={() => setTab('new')} />
-        <Seg label="Requests" on={tab === 'list'} onPress={() => setTab('list')} />
-      </View>
-
-      {tab === 'new' ? (
-        <>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 16 }}>
-            <View style={{ backgroundColor: h.droneTint, borderRadius: 14, padding: 14 }}>
-              <Text style={{ fontSize: 15, color: h.droneText, fontWeight: '600' }}>✦ Suggested from the 7-day forecast, safety stock and 2-day supplier time. Packs of 5. You can change it.</Text>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 }}>
+        {notice ? (
+          <SlideBanner from="top">
+            <View style={{ backgroundColor: h.leafTint, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: h.leaf }}>✓ {notice}</Text>
             </View>
-            {lines.map((l) => (
-              <View key={l.id} style={{ flexDirection: layout.wide ? 'row' : 'column', alignItems: layout.wide ? 'center' : 'stretch', borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard, padding: 14, gap: 10 }}>
-                <View style={{flex: layout.wide ? 1 : undefined, gap: 8}}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ fontSize: 17, fontWeight: '700', color: h.ink }}>{l.name}</Text>
-                  <Text style={{ fontSize: 14, color: h.slate }}>{l.by}</Text>
-                </View>
-                <Text style={{ fontSize: 14, color: h.slate }}>{l.note}</Text>
-                </View>
-                <View style={{ width: layout.wide ? 264 : undefined, flexDirection: 'row', alignItems: 'center', borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, overflow: 'hidden' }}>
-                  <Pressable onPress={() => bump(l.id, -5)} style={{ width: 72, height: 60, backgroundColor: h.bgSand, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 28, fontWeight: '700' }}>−</Text></Pressable>
-                  <Text style={{ flex: 1, textAlign: 'center', fontSize: 24, fontWeight: '800', color: h.ink, fontFamily: theme.fonts.heading }}>{l.qty}</Text>
-                  <Pressable onPress={() => bump(l.id, 5)} style={{ width: 72, height: 60, backgroundColor: h.bgSand, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 28, fontWeight: '700' }}>+</Text></Pressable>
-                </View>
+          </SlideBanner>
+        ) : null}
+        {requests.map((r) => {
+          const b = BADGE[r.status];
+          return (
+            <View key={r.id} style={{ flexDirection: 'column', alignItems: 'stretch', borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard, padding: 14, gap: 8 }}>
+              <View style={{gap: 6}}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text style={{ fontSize: 20, fontWeight: '700', color: h.ink }}>{r.id}</Text>
+                <View style={{ backgroundColor: b.bg, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 2 }}><Text style={{ fontSize: 13, fontWeight: '700', color: b.fg }}>{b.label}</Text></View>
               </View>
-            ))}
-          </ScrollView>
-          <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderColor: h.lineStrong }}>
-            <View style={{ width: 130 }}><HubButton label="Cancel" variant="outline" xl onPress={() => router.replace('/inventory')} /></View>
-            <View style={layout.wide ? {width: 200} : { flex: 1 }}><HubButton label="Send request" variant={totalUnits ? "primary" : "disabled"} xl onPress={submit} /></View>
-          </View>
-        </>
-      ) : (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 }}>
-          {notice ? (
-            <SlideBanner from="top">
-              <View style={{ backgroundColor: h.leafTint, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: h.leaf }}>✓ {notice}</Text>
+              <Text style={{ fontSize: 14, color: h.slate }}>{r.when} · {r.who}</Text>
+              <Text style={{ fontSize: 15, color: h.ink }}>
+                {r.items}{r.added ? <Text style={{ color: h.leaf, fontWeight: '700' }}> · {r.added}</Text> : null}
+              </Text>
               </View>
-            </SlideBanner>
-          ) : null}
-          {requests.map((r) => {
-            const b = BADGE[r.status];
-            return (
-              <View key={r.id} style={{ flexDirection: layout.wide ? 'row' : 'column', alignItems: layout.wide ? 'center' : 'stretch', borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard, padding: 14, gap: 8 }}>
-                <View style={{flex: layout.wide ? 1 : undefined, gap: 6}}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Text style={{ fontSize: 20, fontWeight: '700', color: h.ink }}>{r.id}</Text>
-                  <View style={{ backgroundColor: b.bg, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 2 }}><Text style={{ fontSize: 13, fontWeight: '700', color: b.fg }}>{b.label}</Text></View>
-                </View>
-                <Text style={{ fontSize: 14, color: h.slate }}>{r.when} · {r.who}</Text>
-                <Text style={{ fontSize: 15, color: h.ink }}>
-                  {r.items}{r.added ? <Text style={{ color: h.leaf, fontWeight: '700' }}> · {r.added}</Text> : null}
-                </Text>
-                </View>
-                {r.status === 'submitted' ? <HubButton label="Cancel request" variant="outline" onPress={() => updateStatus(r.id, 'cancelled')} /> : null}
-                {r.status === 'approved' ? <HubButton label="Mark received" variant="primary" onPress={() => updateStatus(r.id, 'received')} /> : null}
-              </View>
-            );
-          })}
-        </ScrollView>
-      )}
+              {r.status === 'submitted' ? <HubButton label="Cancel request" variant="outline" onPress={() => updateStatus(r.id, 'cancelled')} /> : null}
+              {r.status === 'approved' ? <HubButton label="Mark received" variant="primary" onPress={() => updateStatus(r.id, 'received')} /> : null}
+            </View>
+          );
+        })}
+      </ScrollView>
 
-      {tab === 'list' ? (
-        <View style={{ marginHorizontal: 16, marginBottom: 8, backgroundColor: h.ink, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 14 }}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>⚠ Low stock: Insulin pen needles</Text>
-          <Pressable onPress={() => router.replace('/inventory')}><Text style={{ fontSize: 15, fontWeight: '700', color: h.marigold }}>View</Text></Pressable>
-        </View>
-      ) : null}
+      <View style={{ marginHorizontal: 16, marginBottom: 8, backgroundColor: h.ink, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 14 }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>⚠ Low stock: Insulin pen needles</Text>
+        <Pressable onPress={() => router.replace('/inventory')}><Text style={{ fontSize: 15, fontWeight: '700', color: h.marigold }}>View</Text></Pressable>
+      </View>
 
       <HubTabBar active="stock" onPress={onTab} badges={{ stock: 4, rx: 3 }} isPharmacist={isPharmacist} />
     </View>
-  );
-}
-
-function Seg({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={{ flex: 1, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? h.ink : h.bgCard, borderWidth: 2, borderColor: on ? h.ink : h.lineStrong }}>
-      <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : h.ink }}>{label}</Text>
-    </Pressable>
   );
 }

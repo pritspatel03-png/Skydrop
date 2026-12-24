@@ -10,6 +10,7 @@ import { BoxArt, DroneBack, HubBoard } from './RH02';
 import { HubQuiet } from './RH04';
 import { BoxSmall, PhoneBoard, PhoneLogin, PhoneReject, ShelfArt } from './RH12';
 import { CameraArt, GelS, NextBox, PadSmall, PhoneLaunchArt, PhoneLaunched, PhoneLoad, PhonePack, PhoneScaleArt, SachetsS, StripsS, SyrupS } from './RH13';
+import { BinArt, PhoneRestock, PhoneRx, PhoneStock } from './RH14';
 import { HubRxQueue } from './RH10';
 import { HubRxReview } from './RH11';
 import { HubStock } from './RH08';
@@ -245,6 +246,62 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
           onAsk={none} onReject={none}
         />
       </Wide>
+    ),
+  },
+  'RH-14': {
+    stock: () => (
+      <View style={PHONE}>
+        <PhoneStock
+          hero={{
+            headline: 'Runs out today', urgent: true, name: 'Paracetamol 650 mg', free: '4 free on shelf A3', qty: 45, unit: 'strips', inOrder: true, onToggle: none,
+            why: '38 sell in a week, 8 to spare, 4 here.\nThat is 42, and packs hold 5.', delivery: 'Mon is the next delivery.', onFix: none, art: <BinArt />,
+          }}
+          rows={[
+            { id: 'gel', name: 'Antacid gel 170 ml', lasts: 1.554, runsOut: 'Sun', restock: 12, checked: true },
+            { id: 'ors', name: 'ORS sachet', lasts: 2.333, runsOut: 'Mon', restock: 45, checked: true },
+            { id: 'cet', name: 'Cetirizine 10 mg', lasts: 2.8, runsOut: 'Mon', restock: 30, checked: false },
+            { id: 'ins', name: 'Insulin pen needles', lasts: 3.889, runsOut: 'Tue', restock: 15, checked: false },
+          ].map((r) => ({ ...r, detail: '', unit: '' }))}
+          deliveryDays={2} onSearch={none} requests={btn('Requests 3')} onToggle={none} onFocus={none} order={btn('Check the order, 3 items')}
+        />
+        <HubTabBar active="stock" onPress={none} flush />
+      </View>
+    ),
+    restock: () => (
+      <View style={PHONE}>
+        <PhoneRestock
+          onBack={none} units={102} arrives="Here on Monday" date="22 Feb" onQty={none} link={btn('Add a note')} send={btn('Send the request')}
+          lines={[
+            { id: 'para', name: 'Paracetamol 650 mg', runsOut: 'Runs out today', urgent: true, qty: 45, pack: 5, note: '' },
+            { id: 'gel', name: 'Antacid gel 170 ml', runsOut: 'Runs out Sun', urgent: true, qty: 12, pack: 5, note: '' },
+            { id: 'ors', name: 'ORS sachet', runsOut: 'Runs out Mon', urgent: false, qty: 45, pack: 5, note: '' },
+          ]}
+        />
+      </View>
+    ),
+    rx: () => (
+      <View style={PHONE}>
+        <PhoneRx
+          code="RX-1042" phone="Phone ends 5108" onBack={none} onOpenPhoto={none}
+          photo={
+            <View>
+              <Pic source={require('../../assets/design/rx-phone.png')} width={390} height={250} />
+              <View style={{ position: 'absolute', left: 35, top: 120, width: 319, height: 43, borderRadius: 12, borderWidth: 4, borderColor: theme.colors.ink, backgroundColor: 'rgba(255,197,61,0.45)' }} />
+              <View style={{ position: 'absolute', left: 12, top: 214, height: 26, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: theme.colors.ink }}>
+                <Text style={{ includeFontPadding: false, color: theme.colors.surface, fontFamily: theme.fonts.semibold, fontSize: 15, lineHeight: 20 }}>Placeholder picture</Text>
+              </View>
+            </View>
+          }
+          lines={[
+            { name: 'Telmisartan 40 mg', qty: '30 tablets', confidence: 94, onEdit: none },
+            { name: 'Paracetamol 650 mg', qty: '9 tablets', confidence: 91, onEdit: none },
+            { name: 'Ambroxol 100 ml', qty: '1 bottle', confidence: 52, question: { crop: null, guess: 'The AI guesses Ambroxol syrup, 1 bottle. It is only 52% sure.', confirm: btn('Ambroxol\n100 ml'), other: none } },
+            { name: 'Pantoprazole 40 mg', qty: '14 tablets', confidence: 88, onEdit: none },
+          ]}
+          who={<Text style={{ includeFontPadding: false, fontFamily: theme.fonts.semibold, fontSize: 16, lineHeight: 24, color: theme.colors.ink }}>Kavya J., G-12345</Text>}
+          status="Line 3 is still open" approve={{ label: 'Approve 4', disabled: true, onPress: none }} onAsk={none} onReject={none}
+        />
+      </View>
     ),
   },
   'RH-13': {
