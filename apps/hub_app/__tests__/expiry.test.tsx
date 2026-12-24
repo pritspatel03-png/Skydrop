@@ -38,23 +38,25 @@ describe('expiry alerts', () => {
   it('tablet: groups the batches and removes one after its action', async () => {
     await open([move, give]);
     expect(await screen.findByText('Cough syrup')).toBeTruthy();
-    expect(screen.getByText('All · 2')).toBeTruthy();
+    expect(screen.getByText('Move')).toBeTruthy();
     expect(screen.getByText('Expired')).toBeTruthy();
-    expect(screen.getByText('Simulated data')).toBeTruthy();
+    expect(screen.getByText(/Simulated data/)).toBeTruthy();
     jest.mocked(api.post).mockResolvedValue({ items: [give], waste_avoided_paise_month: 40000 } as never);
     await act(async () => fireEvent.press(screen.getByText('Move to Satellite Hub')));
     expect(api.post).toHaveBeenCalledWith('/api/v1/hub/expiry-alerts', { batch_id: 'b1' });
     expect(screen.queryByText('Cough syrup')).toBeNull();
-    expect(screen.getByText('Waste avoided this month: ₹400')).toBeTruthy();
+    expect(screen.getByText(/^₹400 of stock saved from waste/)).toBeTruthy();
   });
 
-  it('phone: shows one group at a time', async () => {
+  it('phone: puts the most urgent batch first and keeps the rest in the list', async () => {
     mockSize = { width: 390, height: 844, scale: 1, fontScale: 1 };
     await open([move, give]);
     expect(await screen.findByText('Cough syrup')).toBeTruthy();
-    expect(screen.queryByText('Old tablets')).toBeNull();
-    await act(async () => fireEvent.press(screen.getByText('Return')));
     expect(screen.getByText('Old tablets')).toBeTruthy();
+    expect(screen.getByText('Return to distributor')).toBeTruthy();
+    jest.mocked(api.post).mockResolvedValue({ items: [give], waste_avoided_paise_month: 40000 } as never);
+    await act(async () => fireEvent.press(screen.getByText('Move')));
+    expect(api.post).toHaveBeenCalledWith('/api/v1/hub/expiry-alerts', { batch_id: 'b1' });
   });
 
   it('says when nothing is close to expiry', async () => {
@@ -62,12 +64,23 @@ describe('expiry alerts', () => {
     expect(await screen.findByText('Nothing is close to expiry')).toBeTruthy();
   });
 
-  it('will not save a batch with a past date', async () => {
+  it('will not go back to a year in the past, and saves the end of the month', async () => {
     await open([]);
-    await act(async () => fireEvent.press(await screen.findByText('+ Add batch')));
-    await act(async () => fireEvent.changeText(screen.getByLabelText('Expiry date'), '01/2020'));
-    expect(screen.getByText('This date is in the past. Check the strip.')).toBeTruthy();
+    await act(async () => fireEvent.press(await screen.findByText('Add batch')));
+    const year = new Date().getFullYear();
+    await act(async () => fireEvent.press(screen.getByLabelText(`${year - 1}, all in the past`)));
+    expect(screen.getByText(String(year))).toBeTruthy();
     await act(async () => fireEvent.press(screen.getByText('Save batch')));
     expect(api.post).not.toHaveBeenCalled();
+
+    await act(async () => fireEvent.press(screen.getByLabelText(String(year + 1))));
+    await act(async () => fireEvent.press(screen.getByText('Nov')));
+    await act(async () => fireEvent.changeText(screen.getByLabelText('Product'), 'para'));
+    await act(async () => fireEvent.press(await screen.findByText('Paracetamol 500mg')));
+    await act(async () => fireEvent.changeText(screen.getByLabelText('Packs'), '50'));
+    await act(async () => fireEvent.changeText(screen.getByLabelText('Batch number'), 'PC1'));
+    jest.mocked(api.post).mockResolvedValue({} as never);
+    await act(async () => fireEvent.press(screen.getByText(`Save 50 packs, Nov ${year + 1}`)));
+    expect(api.post).toHaveBeenCalledWith('/api/v1/hub/batches', { product_id: 'prd_1', batch_no: 'PC1', expiry_date: `${year + 1}-11-30`, qty: 50 });
   });
 });

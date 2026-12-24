@@ -11,6 +11,7 @@ import { HubQuiet } from './RH04';
 import { BoxSmall, PhoneBoard, PhoneLogin, PhoneReject, ShelfArt } from './RH12';
 import { CameraArt, GelS, NextBox, PadSmall, PhoneLaunchArt, PhoneLaunched, PhoneLoad, PhonePack, PhoneScaleArt, SachetsS, StripsS, SyrupS } from './RH13';
 import { BinArt, PhoneRestock, PhoneRx, PhoneStock } from './RH14';
+import { BatchSheet, ExpiryBoard, ExpiryPhone, type ExpiryRow } from './S7x07';
 import { HubRxQueue } from './RH10';
 import { HubRxReview } from './RH11';
 import { HubStock } from './RH08';
@@ -81,6 +82,22 @@ const board = () => (
           ]}
         />
       </Wide>
+);
+
+const batch = (name: string, detail: string, days: number, date: string, label: string, short: string): ExpiryRow => ({ id: name, name, detail, days, date, action: { label, short, onPress: none } });
+const batches = [
+  batch('Cough syrup 100 ml', 'AS0811, 2 bottles, \u20b9236', 9, '1 Mar', 'Return to distributor', 'Return'),
+  batch('Antacid gel 170 ml', 'AG0747, 4 bottles, \u20b9380', 12, '4 Mar', 'Return to distributor', 'Return'),
+  batch('Vitamin C 500 mg', 'VC2210, 5 strips, \u20b9125', 16, '8 Mar', 'Mark 30% off', '30% off'),
+  batch('ORS sachet', 'OR1104, 12 sachets, \u20b9252', 18, '10 Mar', 'Mark 20% off', '20% off'),
+  batch('Paracetamol 650 mg', 'PC2611A, 3 strips, \u20b996', 20, '12 Mar', 'Move to Satellite', 'Move'),
+  batch('Cetirizine 10 mg', 'CZ0920, 8 strips, \u20b964', 35, '27 Mar', 'Move to Maninagar', 'Move'),
+];
+const expiryPhone = () => (
+  <>
+    <ExpiryPhone saved={'\u20b91,840 saved this month'} rows={batches} onAdd={none} />
+    <HubTabBar active="stock" onPress={none} flush />
+  </>
 );
 
 const PAGES: Record<string, Record<string, () => ReactNode>> = {
@@ -246,6 +263,33 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
           onAsk={none} onReject={none}
         />
       </Wide>
+    ),
+  },
+  'S7x-07': {
+    default: () => (
+      <Wide active="stock">
+        <ExpiryBoard
+          sub="Navrangpura hub, Sat 20 Feb" onAdd={none}
+          groups={[
+            { title: 'Return', rule: 'under 15 days', rows: batches.slice(0, 2) },
+            { title: 'Discount', rule: 'under 30 days', rows: batches.slice(2, 4) },
+            { title: 'Move', rule: 'if another hub sells it faster', rows: batches.slice(4) },
+          ]}
+          foot={'\u20b91,840 of stock saved from waste this month. Expired batches can never be picked.'}
+        />
+      </Wide>
+    ),
+  },
+  'S7x-08': {
+    list: () => <View style={PHONE}>{expiryPhone()}</View>,
+    add: () => (
+      <View style={PHONE}>
+        {expiryPhone()}
+        <BatchSheet
+          onClose={none} product="Paracetamol 650 mg" change={btn('Scan another pack')} year={2027} month={10} from={{ year: 2027, month: 1 }} onYear={none} onMonth={none}
+          unit="Strips" qty={50} onQty={none} batch="PC2702B" onBatch={none} save={{ label: 'Save 50 strips, Nov 2027', disabled: false, onPress: none }}
+        />
+      </View>
     ),
   },
   'RH-14': {

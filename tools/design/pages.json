@@ -31,5 +31,7 @@
   "RH-11": { "dir": "2-hub-app/RH-11-rx-review/RH-11-rx-review", "states": { "default": [""] } },
   "RH-12": { "dir": "2-hub-app/RH-12-phone-orders/RH-12-phone-orders", "states": { "login": ["1-login"], "orders": ["2-orders"], "reject": ["3-reject"] } },
   "RH-13": { "dir": "2-hub-app/RH-13-phone-pack-load/RH-13-phone-pack-load", "states": { "pack": ["1-pack"], "scan": ["2-scan"], "launched": ["3-launched"] } },
-  "RH-14": { "dir": "2-hub-app/RH-14-phone-stock-rx/RH-14-phone-stock-rx", "states": { "stock": ["1-stock"], "restock": ["2-restock"], "rx": ["3-rx-review"] } }
+  "RH-14": { "dir": "2-hub-app/RH-14-phone-stock-rx/RH-14-phone-stock-rx", "states": { "stock": ["1-stock"], "restock": ["2-restock"], "rx": ["3-rx-review"] } },
+  "S7x-07": { "dir": "2-hub-app/S7x-07-expiry-tablet/S7x-07-expiry-tablet", "states": { "default": [""] } },
+  "S7x-08": { "dir": "2-hub-app/S7x-08-expiry-phone/S7x-08-expiry-phone", "states": { "list": ["1-list"], "add": ["2-add-batch"] } }
 }

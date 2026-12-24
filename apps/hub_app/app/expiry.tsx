@@ -1,13 +1,14 @@
 // S7-FE-04 · S7x-07 (tablet) / S7x-08 (phone): what will expire and what to do. Motion S7-M12.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Animated, { FadeOut, FlipInEasyY, LinearTransition, SlideOutRight, useReducedMotion } from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 import { ApiError } from '@skydrop/shared';
-import { theme, haptics, Shake } from '@skydrop/ui-native';
-import { HubActionSheet, HubButton, HubEmptyState, HubTabBar, useHubLayout, type HubTab } from '../components/hub';
+import { theme, haptics } from '@skydrop/ui-native';
+import { HubEmptyState, HubTabBar, useHubLayout, type HubTab } from '../components/hub';
+import { BatchSheet, ExpiryBoard, ExpiryPhone, type ExpiryRow } from '../components/design/S7x07';
 import { api } from '../lib/api';
 import { useHubStore } from '../lib/store';
 
@@ -18,26 +19,15 @@ type Alert = {
   suggestion: Kind; target_hub_name: string | null; discount_pct: number | null; discounted: boolean; value_paise: number;
 };
 type Alerts = { items: Alert[]; waste_avoided_paise_month: number };
-const SECTIONS: { kind: Kind; short: string; title: string; rule: string }[] = [
-  { kind: 'MOVE_TO_HUB', short: 'Move', title: 'Move to another hub', rule: 'under 60 days · a hub that sells more' },
-  { kind: 'DISCOUNT', short: 'Discount', title: 'Discount', rule: 'under 30 days' },
-  { kind: 'RETURN_TO_DISTRIBUTOR', short: 'Return', title: 'Return to distributor', rule: 'under 15 days' },
+const SECTIONS: { kind: Kind; title: string; rule: string }[] = [
+  { kind: 'RETURN_TO_DISTRIBUTOR', title: 'Return', rule: 'under 15 days' },
+  { kind: 'DISCOUNT', title: 'Discount', rule: 'under 30 days' },
+  { kind: 'MOVE_TO_HUB', title: 'Move', rule: 'if another hub sells it faster' },
 ];
 
 const rupees = (paise: number) => '₹' + Math.round(paise / 100).toLocaleString('en-IN');
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const text = (size: number, color: string = h.ink, font: string = theme.fonts.regular) => ({ fontSize: size, color, fontFamily: font });
-
-/** "MM/YYYY" from the strip (good to the month's end) or "YYYY-MM-DD". */
-function parseExpiry(value: string): string | null {
-  const month = /^(\d{1,2})\/(\d{4})$/.exec(value.trim());
-  if (month) {
-    const [, m, y] = month;
-    if (+m < 1 || +m > 12) return null;
-    return new Date(Date.UTC(+y, +m, 0)).toISOString().slice(0, 10);
-  }
-  return /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) && !Number.isNaN(Date.parse(value)) ? value.trim() : null;
-}
 
 /** The counter climbs to its new value (600 ms); with reduce motion it just changes. */
 function useCountUp(target: number) {
@@ -65,9 +55,7 @@ export default function Expiry() {
   const { wide, page } = useHubLayout();
   const router = useRouter();
   const client = useQueryClient();
-  const reduced = useReducedMotion();
   const isPharmacist = useHubStore((s) => s.user?.is_pharmacist ?? false);
-  const [picked, setPicked] = useState<Kind>();
   const [adding, setAdding] = useState(false);
   const alerts = useQuery({ queryKey: ['expiry'], queryFn: () => api.get<Alerts>('/api/v1/hub/expiry-alerts') });
   const act = useMutation({
@@ -77,162 +65,121 @@ export default function Expiry() {
   });
   const waste = useCountUp(alerts.data?.waste_avoided_paise_month ?? 0);
 
-  const items = alerts.data?.items ?? [];
-  const count = (kind: Kind) => items.filter((i) => i.suggestion === kind).length;
-  // Phone shows one group at a time, so it starts on the first one that has work.
-  const filter = picked ?? (wide ? undefined : SECTIONS.find((s) => count(s.kind))?.kind ?? 'MOVE_TO_HUB');
+  const items = [...(alerts.data?.items ?? [])].sort((a, b) => a.days_left - b.days_left);
+  const row = (a: Alert): ExpiryRow => ({
+    id: a.batch_id,
+    name: a.name,
+    detail: `${a.batch_no}, ${a.qty} left, ${rupees(a.value_paise)}`,
+    days: a.days_left,
+    date: shortDate(a.expiry_date),
+    done: a.discounted ? `Marked ${a.discount_pct}% off, put the sticker on` : undefined,
+    action: {
+      label: a.suggestion === 'MOVE_TO_HUB' ? `Move to ${a.target_hub_name}` : a.suggestion === 'DISCOUNT' ? `Mark ${a.discount_pct}% off` : 'Return to distributor',
+      short: a.suggestion === 'MOVE_TO_HUB' ? 'Move' : a.suggestion === 'DISCOUNT' ? `${a.discount_pct}% off` : 'Return',
+      disabled: act.isPending,
+      onPress: () => act.mutate(a.batch_id),
+    },
+  });
   const onTab = (k: HubTab) => {
     if (k === 'stock') router.replace('/inventory');
     else router.replace(k === 'rx' ? '/prescriptions' : '/orders');
   };
+  const alert = act.error?.message;
+  const empty = alerts.isLoading ? (
+    <Text accessibilityRole="progressbar" style={{ ...text(17, h.slate), flex: 1, padding: wide ? 24 : 16 }}>Checking expiry dates…</Text>
+  ) : alerts.isError ? (
+    <View style={{ flex: 1 }}><HubEmptyState title="Could not load alerts" body="Check the connection and try again." actionLabel="Try again" onAction={() => alerts.refetch()} /></View>
+  ) : !items.length ? (
+    <View style={{ flex: 1 }}><HubEmptyState scene="sachet" title="Nothing is close to expiry" body="Batches under 60 days will show here." /></View>
+  ) : undefined;
+  const never = 'Expired batches can never be picked. Simulated data.';
 
   return (
     <View style={page}>
-      <SafeAreaView edges={['top']} style={{ paddingHorizontal: wide ? 24 : 16, paddingTop: 8, gap: 12 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-          <Text accessibilityRole="header" style={text(wide ? 28 : 24, h.ink, theme.fonts.heading)}>Expiry alerts</Text>
-          {alerts.data && (
-            <Text style={{ ...text(15, h.leaf, theme.fonts.bold), backgroundColor: h.leafTint, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 }}>
-              Waste avoided this month: {rupees(waste)}
-            </Text>
-          )}
-          <Text style={text(12, h.slate, theme.fonts.bold)}>Simulated data</Text>
-          {wide && <View style={{ marginLeft: 'auto' }}><HubButton label="+ Add batch" onPress={() => setAdding(true)} /></View>}
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {wide && <FilterChip label={`All · ${items.length}`} on={!picked} onPress={() => setPicked(undefined)} />}
-          {SECTIONS.map((s) => wide
-            ? <FilterChip key={s.kind} label={`${s.short} · ${count(s.kind)}`} on={picked === s.kind} onPress={() => setPicked(s.kind)} />
-            : (
-              <Pressable key={s.kind} accessibilityRole="button" accessibilityState={{ selected: filter === s.kind }} onPress={() => setPicked(s.kind)}
-                style={{ flex: 1, minHeight: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: filter === s.kind ? h.ink : h.lineStrong, backgroundColor: filter === s.kind ? h.ink : h.bgCard }}>
-                <Text style={text(24, filter === s.kind ? h.bgCard : h.ink, theme.fonts.heading)}>{count(s.kind)}</Text>
-                <Text style={text(13, filter === s.kind ? h.bgCard : h.ink, theme.fonts.bold)}>{s.short}</Text>
-              </Pressable>
-            ))}
-        </View>
-        {act.isError && <Text accessibilityRole="alert" style={text(14, h.rose, theme.fonts.bold)}>{act.error.message}</Text>}
+      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+        {wide ? (
+          <ExpiryBoard
+            sub={new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}
+            onAdd={() => setAdding(true)}
+            alert={alert}
+            empty={empty}
+            groups={SECTIONS.map((g) => ({ title: g.title, rule: g.rule, rows: items.filter((a) => a.suggestion === g.kind).map(row) }))}
+            foot={`${rupees(waste)} of stock saved from waste this month. ${never}`}
+          />
+        ) : (
+          <ExpiryPhone saved={alerts.data ? `${rupees(waste)} saved this month` : ''} note={never} alert={alert} empty={empty} rows={items.map(row)} onAdd={() => setAdding(true)} />
+        )}
       </SafeAreaView>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: wide ? 24 : 16, gap: 10 }}>
-        {alerts.isLoading && <Text accessibilityRole="progressbar" style={text(16, h.slate)}>Checking expiry dates…</Text>}
-        {alerts.isError && <HubEmptyState title="Could not load alerts" body="Check the connection and try again." actionLabel="Try again" onAction={() => alerts.refetch()} />}
-        {alerts.data && !items.length && <HubEmptyState scene="sachet" title="Nothing is close to expiry" body="Batches under 60 days will show here." />}
-        {SECTIONS.filter((s) => (!filter || filter === s.kind) && count(s.kind)).map((s) => (
-          <Animated.View key={s.kind} layout={reduced ? undefined : LinearTransition.duration(250)} style={{ gap: 8 }}>
-            {wide && (
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
-                <Text accessibilityRole="header" style={text(19, h.ink, theme.fonts.bold)}>{s.title}</Text>
-                <Text style={text(14, h.slate)}>{s.rule}</Text>
-              </View>
-            )}
-            {items.filter((i) => i.suggestion === s.kind).map((a) => (
-              <Animated.View
-                key={a.batch_id}
-                exiting={reduced ? FadeOut.duration(150) : SlideOutRight.duration(250)}
-                layout={reduced ? undefined : LinearTransition.duration(250)}
-                style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: 10, borderRadius: 16, borderWidth: 2, borderColor: h.lineStrong, backgroundColor: h.bgCard, paddingHorizontal: 16, paddingVertical: 12 }}>
-                <View style={{ flex: wide ? 1 : undefined, gap: 4 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={{ ...text(18, h.ink, theme.fonts.bold), flex: 1 }}>{a.name}</Text>
-                    <Text style={{ ...text(14, a.days_left < 15 ? h.rose : h.amber, theme.fonts.bold), backgroundColor: a.days_left < 15 ? h.roseTint : h.amberTint, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
-                      {a.days_left < 0 ? 'Expired' : `${a.days_left} days left`}
-                    </Text>
-                  </View>
-                  <Text style={text(14, h.slate)}>Batch {a.batch_no} · {a.qty} left · expires {shortDate(a.expiry_date)} · {rupees(a.value_paise)}</Text>
-                </View>
-                {a.discounted ? (
-                  <Animated.View entering={reduced ? undefined : FlipInEasyY.duration(300)} style={{ minHeight: 56, justifyContent: 'center' }}>
-                    <Text style={text(15, h.leaf, theme.fonts.bold)}>✓ Marked {a.discount_pct}% off · put the sticker on</Text>
-                  </Animated.View>
-                ) : (
-                  <HubButton
-                    variant={act.isPending ? 'disabled' : 'outline'}
-                    label={a.suggestion === 'MOVE_TO_HUB' ? `Move to ${a.target_hub_name}` : a.suggestion === 'DISCOUNT' ? `Mark ${a.discount_pct}% off` : 'Return'}
-                    onPress={() => act.mutate(a.batch_id)}
-                  />
-                )}
-              </Animated.View>
-            ))}
-          </Animated.View>
-        ))}
-      </ScrollView>
-
-      {!wide && <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><HubButton label="+ Add batch" onPress={() => setAdding(true)} /></View>}
       <HubTabBar active="stock" onPress={onTab} isPharmacist={isPharmacist} />
-      {adding && <AddBatch onClose={() => setAdding(false)} />}
+      {adding && <AddBatch wide={wide} onClose={() => setAdding(false)} />}
     </View>
   );
 }
 
-function FilterChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
-      style={{ minHeight: 56, borderRadius: 28, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 2, borderColor: on ? h.ink : h.lineStrong, backgroundColor: on ? h.ink : h.bgCard }}>
-      <Text style={text(15, on ? h.bgCard : h.ink, theme.fonts.bold)}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function AddBatch({ onClose }: { onClose: () => void }) {
+function AddBatch({ wide, onClose }: { wide: boolean; onClose: () => void }) {
   const client = useQueryClient();
+  const reduced = useReducedMotion();
+  const now = new Date();
+  const from = { year: now.getFullYear(), month: now.getMonth() };
   const [product, setProduct] = useState<{ product_id: string; name: string }>();
   const [search, setSearch] = useState('');
   const [batchNo, setBatchNo] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [qty, setQty] = useState('');
+  const [year, setYear] = useState(from.year);
+  const [month, setMonth] = useState<number | null>(null);
+  const [qty, setQty] = useState(0);
   const stock = useQuery({
     queryKey: ['batch-products'],
     queryFn: () => api.get<{ products: { product_id: string; name: string }[] }>('/api/v1/hub/batches'),
   });
-  const date = parseExpiry(expiry);
-  const past = !!date && date < new Date().toISOString().slice(0, 10);
+  // A strip is good to the end of its month.
+  const date = month === null ? null : new Date(Date.UTC(year, month + 1, 0));
   const save = useMutation({
-    mutationFn: () => api.post('/api/v1/hub/batches', { product_id: product!.product_id, batch_no: batchNo.trim(), expiry_date: date, qty: Number(qty) }),
+    mutationFn: () => api.post('/api/v1/hub/batches', { product_id: product!.product_id, batch_no: batchNo.trim(), expiry_date: date!.toISOString().slice(0, 10), qty }),
     onSuccess: () => { haptics.success(); client.invalidateQueries({ queryKey: ['expiry'] }); onClose(); },
     onError: () => haptics.error(),
   });
   const code = save.error instanceof ApiError ? save.error.code : null;
-  const dateError = past || code === 'EXPIRY_IN_PAST';
-  const ready = !!product && !!batchNo.trim() && !!date && !past && /^\d+$/.test(qty) && +qty > 0 && !save.isPending;
+  const ready = !!product && !!batchNo.trim() && !!date && qty > 0 && !save.isPending;
   const matches = search.trim().length > 1
     ? (stock.data?.products ?? []).filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 6)
     : [];
 
   return (
-    <HubActionSheet onClose={onClose}>
-      <Text accessibilityRole="header" style={text(22, h.ink, theme.fonts.heading)}>Add batch</Text>
-      <Field label="Product" value={product?.name ?? search} onChange={(v) => { setProduct(undefined); setSearch(v); }} placeholder="Type a medicine name" />
-      {stock.isError && <Text style={text(13, h.rose)}>Could not load the product list.</Text>}
-      {!product && matches.map((p) => (
-        <Pressable key={p.product_id} accessibilityRole="button" onPress={() => setProduct(p)} style={{ minHeight: 56, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12, backgroundColor: h.bgSand }}>
-          <Text style={text(16)}>{p.name}</Text>
-        </Pressable>
-      ))}
-      <Field label="Batch number" value={batchNo} onChange={setBatchNo} placeholder="As printed on the strip" />
-      <Shake trigger={dateError}>
-        <Field label="Expiry date" value={expiry} onChange={(v) => { save.reset(); setExpiry(v); }} placeholder="MM/YYYY" error={dateError} />
-      </Shake>
-      {dateError && <Text accessibilityRole="alert" style={text(14, h.rose, theme.fonts.bold)}>This date is in the past. Check the strip.</Text>}
-      <Field label="Quantity" value={qty} onChange={setQty} placeholder="0" numeric />
-      {save.isError && !dateError && <Text accessibilityRole="alert" style={text(14, h.rose)}>{save.error.message}</Text>}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <HubButton variant="outline" label="Cancel" onPress={onClose} />
-        <View style={{ flex: 1 }}><HubButton variant={ready ? 'primary' : 'disabled'} label="Save batch" onPress={() => save.mutate()} /></View>
-      </View>
-    </HubActionSheet>
-  );
-}
-
-function Field({ label, value, onChange, placeholder, error, numeric }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder: string; error?: boolean; numeric?: boolean;
-}) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={text(14, h.ink, theme.fonts.bold)}>{label}</Text>
-      <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={h.slate}
-        keyboardType={numeric ? 'number-pad' : 'default'} autoCapitalize="characters"
-        style={{ ...text(17, h.ink, theme.fonts.bold), height: 56, borderRadius: 16, borderWidth: 2, borderColor: error ? h.rose : h.lineStrong, paddingHorizontal: 16 }} />
-    </View>
+    <Modal transparent visible animationType={reduced ? 'none' : 'slide'} onRequestClose={onClose}>
+      <BatchSheet
+        wide={wide}
+        onClose={onClose}
+        product={product?.name}
+        change={{ label: 'Choose another medicine', onPress: () => setProduct(undefined) }}
+        search={
+          <>
+            <TextInput accessibilityLabel="Product" value={search} onChangeText={setSearch} placeholder="Type a medicine name" placeholderTextColor={h.slate}
+              style={{ ...text(17, h.ink, theme.fonts.semibold), height: 56, borderRadius: 14, borderWidth: 2, borderColor: h.ink, paddingHorizontal: 16 }} />
+            {stock.isError && <Text accessibilityRole="alert" style={text(15, h.rose)}>Could not load the product list.</Text>}
+            {matches.map((p) => (
+              <Pressable key={p.product_id} accessibilityRole="button" onPress={() => setProduct(p)} style={{ minHeight: 56, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12, backgroundColor: h.bgSand }}>
+                <Text style={text(17)}>{p.name}</Text>
+              </Pressable>
+            ))}
+          </>
+        }
+        year={year}
+        month={month}
+        from={from}
+        onYear={(y) => { setYear(y); if (y === from.year && month !== null && month < from.month) setMonth(null); }}
+        onMonth={(m) => { save.reset(); setMonth(m); }}
+        unit="Packs"
+        qty={qty}
+        onQty={setQty}
+        batch={batchNo}
+        onBatch={setBatchNo}
+        error={code === 'EXPIRY_IN_PAST' ? 'This date is in the past. Check the strip.' : save.error?.message}
+        save={{
+          label: save.isPending ? 'Saving…' : date && qty > 0 ? `Save ${qty} packs, ${date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })}` : 'Save batch',
+          disabled: !ready,
+          onPress: () => save.mutate(),
+        }}
+      />
+    </Modal>
   );
 }
