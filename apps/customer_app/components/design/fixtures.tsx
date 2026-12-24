@@ -17,6 +17,7 @@ import { CantView, FollowFrame, OwnerHeader, SentHeader, StayBlock, Status, Wait
 import { scenes as s9x03 } from './scenes-s9x03';
 import { RentBrowse, RentCta, RentDates, RentHeader, RentPay } from './S9x05';
 import { scenes as s9x05 } from './scenes-s9x05';
+import { BigCta, BookReturn, DaysHero, Extend, FaultNote, MoneyHero, MoneyRows, Outline, Paid, RentalLine, RentalScreen, Steps } from './S9x06';
 import { HospitalRequest, HospitalTracking, TripMap } from './S9x04';
 import { SosCallFirst, SosItems, SosPlace, SosTop } from './S9x02';
 import { scenes as s9x02 } from './scenes-s9x02';
@@ -1049,6 +1050,61 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
         >
           <RentCta label="Pay ₹2,308" onPress={none} />
         </RentPay>
+      </RentShell>
+    ),
+  },
+  'S9x-06': {
+    'in-use': () => (
+      <RentShell>
+        <RentalScreen back={act('Back')} title="Rental RN-0115" link={act('Get help')}>
+          <DaysHero itemId="crutches" name="Crutches" days={3} label="days left" backBy={'Back by Tue 23 Feb,\n20:00'} />
+          <RentalLine past={4} left={3} came={'Tue 16\ncame'} today={'Sat 20\ntoday'} back={'Tue 23\nback'} />
+          <Extend title="Need them longer?" to="3 more days, to Fri 26 Feb" note="Pay now, same deposit" button="Add, ₹150" label="Extend by 3 days for ₹150" onPress={none} />
+          <Paid paid="You paid ₹1,058" back="₹800 comes back" />
+          <FaultNote>Rubber tip loose, or something wrong? Stop using them and tell us. A swap is free.</FaultNote>
+          <BigCta label="Book return" onPress={none} />
+        </RentalScreen>
+      </RentShell>
+    ),
+    'book-return': () => (
+      <RentShell>
+        <RentalScreen back={act('Back')} title="Book return">
+          <BookReturn
+            title={'Collect them\nTue 23 Feb, 17:00–19:00'}
+            days={['Sun 21', 'Mon 22', 'Tue 23'].map((label, i) => ({ key: label, label, on: i === 2, onPress: none }))}
+            slots={[
+              { from: 9, to: 11, label: 'Full', full: true, a11y: '9:00 to 11:00, full' },
+              { from: 11, to: 13, label: '11–13', a11y: '11:00 to 13:00' },
+              { from: 13, to: 15, label: '13–15', a11y: '13:00 to 15:00' },
+              { from: 17, to: 19, label: '17–19', a11y: '17:00 to 19:00' },
+            ]}
+            chosen={17}
+            onSlot={none}
+            due="Due back at 20:00. If our rider misses the slot, you pay no late fee."
+            readyTitle="Have these ready"
+            ready={['2 crutches, with rubber tips', 'The bag they came in', 'Your phone, for the code']}
+            itemId="crutches"
+            tag="The rider checks the tag and takes one photo at the door. Then you say your 4-digit code."
+            cta={{ label: 'Book this pickup', onPress: none }}
+          />
+        </RentalScreen>
+      </RentShell>
+    ),
+    'money-back': () => (
+      <RentShell>
+        <RentalScreen back={act('Back')} title="BP monitor" link={act('Receipt')}>
+          <MoneyHero amount="₹800" title="is on its way back" note="Your bank decides when you see it." itemId="bp" />
+          <Steps steps={[
+            { title: 'Received', at: 'Wed 17 Feb, 17:20', note: 'Collected at your door' },
+            { title: 'Checked, all fine', at: 'Thu 18 Feb, 10:05', note: 'Cuff, hose and screen' },
+            { title: '₹800 refund sent', at: 'Thu 18 Feb, 10:06', note: 'To the card you paid with' },
+          ]} />
+          <MoneyRows
+            rows={[{ label: 'You paid', value: '₹1,008' }, { label: 'Rental cost, 10 to 17 Feb', value: '₹208' }, { label: 'Late or damage charges', value: 'None' }]}
+            total={{ label: 'Back to you', value: '₹800' }}
+          />
+          <Outline label="Rent it again" onPress={none} />
+        </RentalScreen>
       </RentShell>
     ),
   },
