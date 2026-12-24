@@ -7,6 +7,8 @@ import { HubTabBar, type HubTab } from '../hub';
 import { HubLogin } from './RH01';
 import { BoxArt, DroneBack, HubBoard } from './RH02';
 import { HubQuiet } from './RH04';
+import { HubStock } from './RH08';
+import { HubRestock } from './RH09';
 import { BoxArt as LoadBox, HubLaunched, HubLoad, LaunchArt, PadArt } from './RH06';
 import { DroneReady, GelArt, HubPack, SachetsArt, ScaleArt, StripsArt, SyrupArt } from './RH05';
 import { GoingBack, RefundAmount, RejectView, ShelfCount } from './RH03';
@@ -126,6 +128,50 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
           checks={[{ label: 'Right box', time: '18:10' }, { label: 'Latch closed', time: '18:11' }, { label: '78% charged', time: '18:12' }, { label: 'Route clear', time: '18:12' }]}
           next={{ label: 'Next to leave', code: 'SD-2413', note: '6 min, not packed yet' }}
           button={btn('Pack SD-2413')}
+        />
+      </Wide>
+    ),
+  },
+  'RH-08': {
+    default: () => (
+      <Wide active="stock">
+        <HubStock
+          rows={[
+            { id: 'a', name: 'Paracetamol 650 mg', detail: '4 free, shelf A3', unit: 'strips', lasts: 0.74, runsOut: 'Runs out today', restock: 45, checked: true },
+            { id: 'b', name: 'Antacid gel 170 ml', detail: '2 free, shelf C3', unit: 'bottles', lasts: 1.56, runsOut: 'Runs out Sun', restock: 12, checked: true },
+            { id: 'c', name: 'ORS sachet', detail: '16 free, shelf B1', unit: 'sachets', lasts: 2.33, runsOut: 'Runs out Mon', restock: 45, checked: true },
+            { id: 'd', name: 'Cetirizine 10 mg', detail: '14 free, shelf A5', unit: 'strips', lasts: 2.8, runsOut: 'Runs out Mon', restock: 30, checked: false },
+            { id: 'e', name: 'Insulin pen needles', detail: '10 free, shelf F2', unit: 'boxes', lasts: 3.89, runsOut: 'Runs out Tue', restock: 15, checked: false },
+            { id: 'f', name: 'Cough syrup 100 ml', detail: '12 free, shelf C2', unit: 'bottles', lasts: 7.6, runsOut: '', restock: 0, checked: false },
+          ]}
+          query="" onQuery={none} lowOnly={false} onLowOnly={none} requests={3} onRequests={none}
+          deliveryDays={2} delivery="Mon delivery" weekEnd="Sat"
+          onToggle={none} onFocus={none}
+          foot="Forecast from simulated sales, updated 02:04."
+          onOrder={none} onClear={none} onFix={none}
+          why={{ qty: 45, unit: 'strips', item: 'Paracetamol 650 mg, shelf A3', week: 38, spare: 8, free: 4, missing: 42, pack: 5, note: 'Shelf A3 runs out today. The next delivery is Monday, so there is a gap.' }}
+        />
+      </Wide>
+    ),
+  },
+  'RH-09': {
+    default: () => (
+      <Wide active="stock">
+        <HubRestock
+          lines={[
+            { id: 'a', name: 'Paracetamol 650 mg', note: 'Runs out today', urgent: true, qty: 45, pack: 5 },
+            { id: 'b', name: 'Antacid gel 170 ml', note: 'Runs out Sun, SD-2414 needs 8', urgent: true, qty: 12, pack: 6 },
+            { id: 'c', name: 'ORS sachet', note: 'Runs out Mon', urgent: false, qty: 45, pack: 5 },
+          ]}
+          onBack={none} onNote={none} onQty={none}
+          arrives="Here on Monday" arrivesSub="22 Feb, 2 days after you send it"
+          onSend={none}
+          sent={[
+            { id: 'RR-0039', items: 'Vitamin C 20, Cough syrup 12', when: 'Dev, Fri 19 Feb 18:10', status: 'approved' },
+            { id: 'RR-0035', items: 'Insulin pen needles 20', when: 'Dev, Mon 15 Feb 11:02', status: 'received', added: '20 added\nto shelf F2' },
+            { id: 'RR-0031', items: 'Vitamin C 30', when: 'Dev, Sun 14 Feb 09:40', status: 'cancelled' },
+          ]}
+          onReceived={none} onCancel={none}
         />
       </Wide>
     ),

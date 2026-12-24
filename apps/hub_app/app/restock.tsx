@@ -5,6 +5,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { theme, haptics, SlideBanner } from '@skydrop/ui-native';
 import { HubButton, HubTabBar, useHubLayout, HubScreenTopBar, type HubTab } from '../components/hub';
 import { useHubStore } from '../lib/store';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { HubRestock } from '../components/design/RH09';
 
 const h = theme.hub;
 
@@ -76,6 +78,30 @@ function RestockForm({ tab: initialTab, ids }: { tab?: string; ids?: string }) {
     if (k === 'stock') { router.replace('/inventory'); return; }
     router.replace(k === 'rx' ? '/prescriptions' : '/orders');
   };
+
+  if (layout.wide) {
+    const at = (n: number) => new Date(Date.now() + n * 86400000);
+    const fmt = (o: Intl.DateTimeFormatOptions) => at(2).toLocaleDateString('en-GB', { ...o, timeZone: 'Asia/Kolkata' });
+    return (
+      <View style={layout.page}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+          <HubRestock
+            lines={lines.map((l) => ({ id: l.id, name: l.name, note: l.note, urgent: l.by === 'by today', qty: l.qty, pack: 5 }))}
+            onBack={() => router.replace('/inventory')}
+            onQty={bump}
+            arrives={`Here on ${fmt({ weekday: 'long' })}`}
+            arrivesSub={`${fmt({ day: 'numeric', month: 'short' })}, 2 days after you send it`}
+            onSend={submit}
+            notice={notice}
+            sent={requests.map((r) => ({ id: r.id, items: r.items, when: `${r.who}, ${r.when}`, status: r.status, added: r.added }))}
+            onReceived={(id) => updateStatus(id, 'received')}
+            onCancel={(id) => updateStatus(id, 'cancelled')}
+          />
+        </SafeAreaView>
+        <HubTabBar active="stock" onPress={onTab} badges={{ stock: 4, rx: 3 }} isPharmacist={isPharmacist} />
+      </View>
+    );
+  }
 
   return (
     <View style={layout.page}>

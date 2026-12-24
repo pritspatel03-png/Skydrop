@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { theme, haptics, SlideBanner } from '@skydrop/ui-native';
 import { HubButton, HubTabBar, HubActionSheet, useHubLayout, type HubTab } from '../components/hub';
 import { useHubStore } from '../lib/store';
+import { HubStock } from '../components/design/RH08';
 
 const h = theme.hub;
 
@@ -15,14 +16,15 @@ type Risk = 'out' | 'low' | 'ok';
 interface StockItem {
   id: string; name: string; shelf: string; left: number; lastsDays: number;
   aiRestock: number; aiBy: string; risk: Risk; reserved: number;
+  unit: string; week: number; spare: number;
 }
 const DATA: StockItem[] = [
-  { id: 'prd_para', name: 'Paracetamol 650 mg', shelf: 'A3', left: 4, lastsDays: 0.5, aiRestock: 60, aiBy: 'today', risk: 'out', reserved: 1 },
-  { id: 'prd_ors', name: 'ORS sachet', shelf: 'B1', left: 9, lastsDays: 1.3, aiRestock: 45, aiBy: 'today', risk: 'out', reserved: 0 },
-  { id: 'prd_cet', name: 'Cetirizine 10 mg', shelf: 'A5', left: 14, lastsDays: 2.8, aiRestock: 30, aiBy: 'Wed', risk: 'low', reserved: 0 },
-  { id: 'prd_ins', name: 'Insulin pen needles', shelf: 'F2', left: 11, lastsDays: 4.3, aiRestock: 10, aiBy: 'Thu', risk: 'low', reserved: 2 },
-  { id: 'prd_amlo', name: 'Amlodipine 5 mg (generic)', shelf: 'C4', left: 40, lastsDays: 13, aiRestock: 0, aiBy: '', risk: 'ok', reserved: 2 },
-  { id: 'prd_strip', name: 'Glucometer strips × 25', shelf: 'D2', left: 22, lastsDays: 17, aiRestock: 0, aiBy: '', risk: 'ok', reserved: 0 },
+  { id: 'prd_para', name: 'Paracetamol 650 mg', shelf: 'A3', left: 4, lastsDays: 0.5, aiRestock: 60, aiBy: 'today', risk: 'out', reserved: 1, unit: 'strips', week: 52, spare: 10 },
+  { id: 'prd_ors', name: 'ORS sachet', shelf: 'B1', left: 9, lastsDays: 1.3, aiRestock: 45, aiBy: 'today', risk: 'out', reserved: 0, unit: 'sachets', week: 45, spare: 8 },
+  { id: 'prd_cet', name: 'Cetirizine 10 mg', shelf: 'A5', left: 14, lastsDays: 2.8, aiRestock: 30, aiBy: 'Wed', risk: 'low', reserved: 0, unit: 'strips', week: 36, spare: 6 },
+  { id: 'prd_ins', name: 'Insulin pen needles', shelf: 'F2', left: 11, lastsDays: 4.3, aiRestock: 10, aiBy: 'Thu', risk: 'low', reserved: 2, unit: 'boxes', week: 18, spare: 3 },
+  { id: 'prd_amlo', name: 'Amlodipine 5 mg (generic)', shelf: 'C4', left: 40, lastsDays: 13, aiRestock: 0, aiBy: '', risk: 'ok', reserved: 2, unit: 'strips', week: 18, spare: 4 },
+  { id: 'prd_strip', name: 'Glucometer strips × 25', shelf: 'D2', left: 22, lastsDays: 17, aiRestock: 0, aiBy: '', risk: 'ok', reserved: 0, unit: 'boxes', week: 8, spare: 2 },
 ];
 
 const RISK_TAG: Record<Exclude<Risk, 'ok'>, { label: string; fg: string; bg: string }> = {
@@ -64,10 +66,52 @@ export default function Inventory() {
     setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   };
 
+  const [focus, setFocus] = useState('prd_para');
+
   const onTab = (k: HubTab) => {
     if (k === 'stock') return;
     router.replace(k === 'rx' ? '/prescriptions' : '/orders');
   };
+
+  const sheet = (
+    <UpdateStockSheet key={editing?.id} item={editing} onClose={() => setEditing(null)} onSave={(id, left) => {
+      setStock(current => current.map(item => item.id === id ? {...item, left} : item));
+      setEditing(null);
+    }} />
+  );
+
+  if (layout.wide) {
+    // Delivery takes two days; the sales and forecast are sample data until the stock API lands.
+    const day = (n: number) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
+    const out = (d: number) => `Runs out ${d < 1 ? 'today' : day(Math.floor(d))}`;
+    const why = stock.find((d) => d.id === focus);
+    const missing = why ? Math.max(0, why.week + why.spare - why.left) : 0;
+    return (
+      <View style={layout.page}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+          <HubStock
+            rows={items.map((d) => ({ id: d.id, name: d.name, detail: `${d.left} free, shelf ${d.shelf}`, unit: d.unit, lasts: d.lastsDays, runsOut: out(d.lastsDays), restock: d.aiRestock, checked: selected.has(d.id) }))}
+            query={q} onQuery={setQ}
+            lowOnly={filter === 'low'} onLowOnly={() => setFilter(filter === 'low' ? 'all' : 'low')}
+            requests={2} onRequests={() => router.push({ pathname: '/restock', params: { tab: 'list' } })}
+            onExpiry={() => router.push('/expiry')}
+            deliveryDays={2} delivery={`${day(2)} delivery`} weekEnd={day(7)}
+            onToggle={toggle} onFocus={setFocus}
+            foot="Forecast from simulated sales, updated 02:04."
+            onOrder={() => router.push({ pathname: '/restock', params: { ids: [...selected].join(',') } })}
+            onClear={() => setSelected(new Set())}
+            why={why && why.aiRestock ? {
+              qty: why.aiRestock, unit: why.unit, item: `${why.name}, shelf ${why.shelf}`, week: why.week, spare: why.spare, free: why.left, missing, pack: 5,
+              note: why.lastsDays < 2 ? `Shelf ${why.shelf} ${out(why.lastsDays).toLowerCase()}. The next delivery is ${day(2)}, so there is a gap.` : `Shelf ${why.shelf} has about ${why.lastsDays} days left.`,
+            } : undefined}
+            onFix={() => why && setEditing(why)}
+          />
+        </SafeAreaView>
+        <HubTabBar active="stock" onPress={onTab} badges={{ stock: 4, rx: 3 }} isPharmacist={isPharmacist} />
+        {sheet}
+      </View>
+    );
+  }
 
   return (
     <View style={layout.page}>
@@ -152,10 +196,7 @@ export default function Inventory() {
 
       <HubTabBar active="stock" onPress={onTab} badges={{ stock: 4, rx: 3 }} isPharmacist={isPharmacist} />
 
-      <UpdateStockSheet key={editing?.id} item={editing} onClose={() => setEditing(null)} onSave={(id, left) => {
-        setStock(current => current.map(item => item.id === id ? {...item, left} : item));
-        setEditing(null);
-      }} />
+      {sheet}
     </View>
   );
 }
