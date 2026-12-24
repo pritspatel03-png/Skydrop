@@ -99,7 +99,23 @@ export interface OrderDetail {
   status: string;
   status_label: string;
   flight: { route: GeoJSON.LineString | null; eta_at: string | null } | null;
-  timeline?: { status: string; at: string; note: string | null }[];
+  timeline?: { status: string; at: string; note?: string | null }[];
+  rider_name?: string | null;
+  hub?: { id: string; name?: string; location: { lat?: number; lng?: number } };
+  drop_point?: { id: string; name?: string; location: { lat?: number; lng?: number } };
+  items?: { name: string; qty: number; unit_price_paise: number }[];
+  totals?: { delivery_fee_paise: number; priority_fee_paise: number; total_paise: number };
+  estimate?: { promise_by: string | null } | null;
+  battery_wait?: null | {
+    drone_name: string;
+    battery_pct: number;
+    needed_pct: number;
+    wait_min: number;
+    takeoff_at: string;
+    arrive_from: string;
+    arrive_to: string;
+    bike_range_min: [number, number];
+  };
 }
 export const getOrder = (id: string) => api.get<OrderDetail>(`/api/v1/orders/${id}`);
 export const getTimeline = (id: string) => api.get<{ items: { status: string; at: string; note: string | null }[] }>(`/api/v1/orders/${id}/timeline`);

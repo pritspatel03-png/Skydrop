@@ -1,10 +1,8 @@
-import { LoginForm } from './Login';
 import { S8_GALLERIES } from './s8/Gallery';
-import { Logo } from '../components/Logo';
 // S3-UI-01 dev component gallery. Harness opens /dev/gallery/:id; unknown ids
 // render a not-built marker the visual runner detects. Screen ids (O02, S3x-*)
 // are added by the screen tickets.
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { SimulatedBadge } from '../components/insights/SimulatedBadge';
 import { KpiTile, MetricChip, ScopeSwitch } from '../components/insights/tiles';
@@ -127,18 +125,10 @@ function DashboardComponentsS3() {
   );
 }
 
+// Large sample drawings: loaded only when a design page is opened.
+const DesignPage = lazy(() => import('../components/design/fixtures'));
+
 const GALLERIES: Record<string, () => JSX.Element> = {
-  'S2x-04': () => (
-    <div className="min-h-screen bg-d-bg pt-12">
-      <div className="mb-8 flex justify-center">
-        <Logo variant="ops" tone="light" size={44} />
-      </div>
-      <div className="mx-auto flex max-w-[912px] gap-8">
-        <LoginForm />
-        <LoginForm />
-      </div>
-    </div>
-  ),
   'dashboard-components-s3': DashboardComponentsS3,
   ...S8_GALLERIES,
 };
@@ -148,9 +138,9 @@ export function Gallery() {
   const G = GALLERIES[id];
   if (!G)
     return (
-      <div data-testid="not-built" className="p-8 text-d-muted">
-        Gallery “{id}” not built yet
-      </div>
+      <Suspense fallback={null}>
+        <DesignPage id={id} />
+      </Suspense>
     );
   return <G />;
 }

@@ -6,20 +6,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { getFleetDrones, getFleetFlights, getNearbyDropPoints, type Drone } from '../lib/ops';
 import { useAuth } from '../lib/auth';
 import { useWs } from '../lib/useWs';
+import { MAP_STYLE } from '../components/RouteMap';
+import { Svg } from '../components/design/Svg';
+import { scenes } from '../components/design/scenes-ro02';
 
-const OSM_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 const AHMEDABAD: [number, number] = [72.5714, 23.0225];
-
-// Live colour by flight phase (falls back to drone status on first load).
-function phaseColor(phase: string | undefined, status: string | undefined): string {
-  const p = phase ?? status ?? '';
-  if (['takeoff', 'cruise_out', 'lowering', 'delivering', 'in_flight_out'].includes(p))
-    return '#a799ff'; // blue
-  if (['cruise_back', 'returning'].includes(p)) return '#7C3AED'; // purple
-  if (['charging', 'landed'].includes(p)) return '#1F9D55'; // green
-  if (['emergency_landing', 'fault', 'grounded'].includes(p)) return '#D64545'; // red
-  return '#8A94A6'; // idle grey
-}
 
 interface Live {
   id: string;
@@ -37,7 +28,18 @@ interface Live {
 
 import { MapHolds, Supervisor } from './Fleet';
 import { sandbox } from '../lib/sandbox';
-export function LiveMap() {
+/** Which design mark a drone shows. */
+function droneMark(d: Live): 'flying' | 'home' | 'charging' | 'held' | 'ready' {
+  const p = d.phase ?? d.status ?? '';
+  if (['takeoff', 'cruise_out', 'lowering', 'delivering', 'in_flight_out'].includes(p)) return 'flying';
+  if (['cruise_back', 'returning'].includes(p)) return 'home';
+  if (['charging', 'landed'].includes(p)) return 'charging';
+  return p === 'idle' ? 'ready' : 'held';
+}
+const MARKS = ['flying', 'home', 'charging', 'held', 'ready', 'locker'] as const;
+
+/** `bare` leaves out the key, for pages that draw their own. */
+export function LiveMap({ bare = false }: { bare?: boolean }) {
   const [preview, setPreview] = useState(sandbox);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -53,7 +55,7 @@ export function LiveMap() {
       features: [...drones.current.values()].map((d) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [d.lng, d.lat] },
-        properties: { id: d.id, heading: d.heading, color: phaseColor(d.phase, d.status) },
+        properties: { id: d.id, mark: droneMark(d) },
       })),
     };
   }
@@ -89,7 +91,7 @@ export function LiveMap() {
     if (!ref.current) return;
     const map = new maplibregl.Map({
       container: ref.current,
-      style: OSM_STYLE,
+      style: MAP_STYLE,
       center: [72.548,23.03],
       zoom: 12,
     });
@@ -116,29 +118,17 @@ export function LiveMap() {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
       });
-      map.addLayer({
-        id: 'drops',
-        type: 'circle',
-        source: 'drops',
-        paint: { 'circle-radius': 4, 'circle-color': '#1F9D55' },
-      });
+      map.addLayer({ id: 'drops', type: 'symbol', source: 'drops', layout: { 'icon-image': 'locker', 'icon-size': 0.4, 'icon-allow-overlap': true } });
       map.addSource('drones', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
       });
-      // Circle (not a text symbol): the inline raster style ships no glyphs, so a
-      // text-field layer is rejected. Phase colour is carried on each feature.
-      map.addLayer({
-        id: 'drones',
-        type: 'circle',
-        source: 'drones',
-        paint: {
-          'circle-radius': 7,
-          'circle-color': ['get', 'color'],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 2,
-        },
-      });
+      map.addLayer({ id: 'drones', type: 'symbol', source: 'drones', layout: { 'icon-image': ['get', 'mark'], 'icon-size': 0.75, 'icon-allow-overlap': true } });
+      for (const name of MARKS) {
+        const img = new Image(96, 96);
+        img.onload = () => mapRef.current === map && !map.hasImage(name) && map.addImage(name, img, { pixelRatio: 2 });
+        img.src = 'data:image/svg+xml,' + encodeURIComponent(scenes[name].replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace('width="24" height="24"', 'width="96" height="96"'));
+      }
       map.on('click', 'drones', (e) => {
         const id = e.features?.[0]?.properties?.id as string | undefined;
         if (id) setSelected(drones.current.get(id) ?? null);
@@ -245,19 +235,23 @@ export function LiveMap() {
         {!preview && <HealthBadge />}
       </div>
       {preview ? (
-        <div className="absolute bottom-3 left-4 tab-on">
+        <div className="absolute bottom-3 left-4 tab-on" hidden={bare}>
           <span className="text-d-flight">◆ Drone</span> ·{' '}
           <span className="text-d-packing">● Bike</span> ·{' '}
           <span className="text-d-delivered">■ Walk</span>
         </div>
       ) : (
         <>
-          <div className="absolute bottom-3 left-4 flex gap-4 rounded-xl border border-d-line bg-d-panel px-3 py-2 text-xs font-semibold">
-            <span className="text-d-flight">● Outbound</span>
-            <span className="text-violet-400">● Returning</span>
-            <span className="text-d-delivered">● Drop point</span>
-            <span className="text-d-hold">● Grounded / fault</span>
-          </div>
+          {!bare && (
+            <div className="absolute bottom-3 left-4 flex gap-4 rounded-xl border border-d-line bg-d-panel px-3 py-2 text-xs font-semibold">
+              {(['flying', 'home', 'charging', 'ready', 'held'] as const).map((m, i) => (
+                <span key={m} className="flex items-center gap-1.5">
+                  <Svg xml={scenes[m]} />
+                  {['Flying', 'Coming home', 'Charging', 'Ready', 'Held or fault'][i]}
+                </span>
+              ))}
+            </div>
+          )}
           <select
             aria-label="Inspect drone"
             className="absolute left-4 bottom-28 rounded-xl border border-d-line bg-d-panel p-3 text-sm text-d-text"

@@ -81,7 +81,7 @@ export const api = sandbox ? new SampleClient() : new ApiClient({
 export const accessToken_ = () => accessToken;
 
 export async function otpRequest(phone: string) {
-  return api.request<{ request_id: string; dev_otp?: string }>('/api/v1/auth/otp/request', {
+  return api.request<{ request_id: string; dev_otp?: string; resend_after?: number }>('/api/v1/auth/otp/request', {
     method: 'POST',
     body: { phone, app: 'dashboard' },
     skipRefresh: true,

@@ -1,14 +1,16 @@
 import { HubFilter } from '../components/Layout';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { KpiBar } from '../components/KpiBar';
 import { getOpsOrders } from '../lib/ops';
+import { getModes, getSummary, setDrones } from '../lib/dispatch';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, useAuth } from '../lib/auth';
 import { HUBS } from '../lib/insights';
 import { LiveMap } from './LiveMap';
 import { motion } from 'motion/react';
-import { useReducedMotion } from '../motion';
+import { useReducedMotion } from '../motion';
+
 import { Empty } from '../components/Scene';
 const panel = 'rounded-xl border border-d-line bg-d-panel p-4';
 const button =
@@ -237,13 +239,6 @@ export function Stock() {
     </section>
   );
 }
-type Modes = {
-  drones_enabled: boolean;
-  bike_batch_max: number;
-  walk_max_km: number;
-  replan_interval_s: number;
-  affected_orders: number;
-};
 type Rider = {
   id: string;
   name: string;
@@ -251,16 +246,13 @@ type Rider = {
   current_orders: string[];
   deliveries_today: number;
 };
-type Stats = { on_time_pct: number; avg_cost_inr: number; avg_co2_g: number };
-type Summary = Stats & { baseline: Stats; by_mode: Record<string, number>; batched_pct: number };
 export function Dispatch({ riders = false }: { riders?: boolean }) {
   const cache = useQueryClient();
   const hub = useAuth((s) => s.hubId);
   const scope = hub ? '?hub_id=' + encodeURIComponent(hub) : '';
-  const endpoint = '/api/v1/ops/settings/delivery-modes';
   const modes = useQuery({
     queryKey: ['delivery-modes'],
-    queryFn: () => api.get<Modes>(endpoint),
+    queryFn: getModes,
     refetchInterval: 30000,
   });
   const list = useQuery({
@@ -270,18 +262,12 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
   });
   const summary = useQuery({
     queryKey: ['dispatch', hub],
-    queryFn: () => api.get<Summary>('/api/v1/ops/dispatch/summary' + scope),
+    queryFn: () => getSummary(hub),
     refetchInterval: 15000,
   });
   const [confirm, setConfirm] = useState<boolean | null>(null);
   const update = useMutation({
-    mutationFn: (enabled: boolean) => {
-      const { bike_batch_max, walk_max_km, replan_interval_s } = modes.data!;
-      return api.request<Modes>(endpoint, {
-        method: 'PUT',
-        body: { drones_enabled: enabled, bike_batch_max, walk_max_km, replan_interval_s },
-      });
-    },
+    mutationFn: (enabled: boolean) => setDrones(modes.data!, enabled),
     onSuccess: (data) => {
       cache.setQueryData(['delivery-modes'], data);
       setConfirm(null);
@@ -303,7 +289,6 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
     refetchInterval: 10000,
   });
   const [expanded, setExpanded] = useState(true);
-  const comparison = useLocation().pathname === '/';
   const counts = Object.entries(s?.by_mode ?? {});
   const total = counts.reduce((sum, [, v]) => sum + v, 0);
   const colors: Record<string, string> = { bike: '#ffc24d', walk: '#3dd68c', drone: '#9d90ff' };
@@ -371,20 +356,12 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
           <LiveMap />
           <aside className="absolute top-4 right-4 max-h-[80%] overflow-auto w-[320px] space-y-3 rounded-2xl border border-d-line bg-d-panel p-4 shadow-xl">
             <div className="flex items-center gap-2">
-              {comparison ? (
-                <Link to="/dispatch" className="font-head text-base font-bold hover:text-d-link">
-                  Dispatch comparison
-                </Link>
-              ) : (
-                <>
-                  <Link className={!riders ? 'tab-on' : ''} to="/dispatch">
-                    Dispatch today
-                  </Link>
-                  <Link className={riders ? 'tab-on' : ''} to="/riders">
-                    Riders ({list.data?.items.length ?? '—'})
-                  </Link>
-                </>
-              )}
+              <Link className={!riders ? 'tab-on' : ''} to="/dispatch">
+                Dispatch today
+              </Link>
+              <Link className={riders ? 'tab-on' : ''} to="/riders">
+                Riders ({list.data?.items.length ?? '—'})
+              </Link>
               <button
                 className="ml-auto text-lg px-2"
                 aria-expanded={expanded}
@@ -420,7 +397,7 @@ export function Dispatch({ riders = false }: { riders?: boolean }) {
                   </>
                 ) : s ? (
                   <>
-                    {!comparison && (
+                    {total > 0 && (
                       <div className="flex items-center gap-6">
                         <div
                           className="ring-chart"

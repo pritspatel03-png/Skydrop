@@ -45,120 +45,13 @@ function useAction() {
 export function MapHolds() {
   const safety = useSafety();
   return (
-    <div className="absolute left-3 top-3 space-y-1">
+    <div className="absolute left-3 top-12 space-y-1">
       {safety.data?.active_holds.map((h) => (
         <p key={h.id} className="rounded bg-d-holdBg p-2 text-d-hold">
           {h.hub_id ?? 'City'} on hold · {h.reason}
         </p>
       ))}
     </div>
-  );
-}
-export function OrderControls({
-  id,
-  hub,
-  status,
-  onAssigned,
-}: {
-  id: string;
-  hub: string | null;
-  status?: string;
-  onAssigned: () => void;
-}) {
-  const action = useAction();
-  const [value, setValue] = useState('');
-  const [drone, setDrone] = useState('');
-  const editable = !!status && ['paid', 'accepted', 'packing', 'ready'].includes(status);
-  const fleet = useQuery({
-    queryKey: ['fleet', hub],
-    queryFn: () => getFleetDrones(hub),
-    refetchInterval: 10000,
-  });
-  return (
-    <fieldset className="mt-4 space-y-2 text-sm" disabled={action.isPending}>
-      <input
-        className={button}
-        placeholder="Reason for hold"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-      />
-      {editable && (
-        <fieldset className="space-y-2">
-          <legend className="py-2 font-semibold">Choose a drone</legend>
-          {fleet.data?.items.map((d) => {
-            const reason =
-              d.health !== 'ok' ? 'Health check required' : d.status !== 'idle' ? d.status : null;
-            return (
-              <button
-                type="button"
-                aria-pressed={drone === d.id}
-                key={d.id}
-                disabled={!!reason}
-                onClick={() => setDrone(d.id)}
-                className={
-                  'flex w-full justify-between rounded-xl border px-3 py-3 text-left disabled:opacity-50 motion-safe:transition-colors ' +
-                  (drone === d.id ? 'border-d-link bg-d-placedBg' : 'border-d-line')
-                }
-              >
-                <span className="flex items-center gap-3">
-                  <span
-                    aria-hidden
-                    className={
-                      'h-5 w-5 rounded-full border ' +
-                      (drone === d.id ? 'border-[6px] border-d-link' : 'border-d-muted')
-                    }
-                  />
-                  <span>
-                    <strong>{d.id}</strong> · {d.hub_id}
-                    <span className="block text-xs text-d-muted">{reason || 'Available'}</span>
-                  </span>
-                </span>
-                <span>{d.battery_pct ?? '—'}%</span>
-              </button>
-            );
-          })}
-        </fieldset>
-      )}
-      <div className="flex gap-2">
-        {['hold', 'release', 'reassign'].map((name) => (
-          <button
-            className={button}
-            key={name}
-            disabled={
-              name === 'release'
-                ? status !== 'on_hold'
-                : !editable ||
-                  (name === 'hold'
-                    ? !value.trim()
-                    : !fleet.data?.items.some(
-                        (d) => d.id === drone && d.status === 'idle' && d.health === 'ok',
-                      ))
-            }
-            onClick={() =>
-              action.mutate(
-                {
-                  path: 'orders/' + id + '/' + name,
-                  body:
-                    name === 'hold'
-                      ? { reason: value }
-                      : name === 'release'
-                        ? {}
-                        : { drone_id: drone },
-                },
-                {
-                  onSuccess: () => {
-                    if (name === 'reassign') onAssigned();
-                  },
-                },
-              )
-            }
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div role="status">{action.error?.message ?? (action.isSuccess ? 'Order updated' : '')}</div>
-    </fieldset>
   );
 }
 const flightLabels: Record<string, string> = {

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import { App } from './App';
 import './index.css';
+import './design.css';
 
 // Error tracking (S2-DO-01). Disabled unless VITE_SENTRY_DSN is set.
 const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;

@@ -70,6 +70,13 @@ const orders = range(42).map((i) => {
     drone_id: drones.find((d) => d.current_order_id === 'SD-' + (2417 - i))?.id ?? null,
     hold_reason: status === 'on_hold' ? 'Waiting for pharmacist' : null,
     eta_at: time(4 + i),
+    mode: i === 0 || i === 2 ? 'drone' : (['bike', 'drone', 'bike', 'walk'][i % 4] as string),
+    phone_last4: String(1042 + ((i * 1373) % 8900)),
+    new_user: i === 4 || i % 11 === 6,
+    payment_method: i % 3 === 1 ? 'demo' : 'stripe',
+    risk_level: i === 4 ? 'high' : i === 9 ? 'medium' : 'low',
+    risk_confirmed: false,
+    suggested_action: i === 4 || i === 9 ? 'CALL_TO_CONFIRM' : 'NONE',
   };
 });
 const safety = {
@@ -105,6 +112,21 @@ const products = [
   'Metformin 500',
   'Glucometer strips',
 ];
+const riskDetail = (o: (typeof orders)[number]) => ({
+  id: o.id,
+  created_at: o.created_at,
+  items_count: 3,
+  hub_name: o.hub_name,
+  phone_last4: o.phone_last4,
+  risk: {
+    score: o.risk_level === 'high' ? 0.71 : o.risk_level === 'medium' ? 0.46 : 0.12,
+    level: o.risk_level,
+    details: o.risk_level === 'low' ? [] : [{ code: 'NEW_USER', points: 22 }, { code: 'PIN_TEXT_MISMATCH', points: 19 }].slice(o.risk_level === 'high' ? 0 : 1),
+    suggested_action: o.suggested_action,
+    confirmed: o.risk_confirmed,
+    model_version: 'risk_v1',
+  },
+});
 function sample(path: string, method: string, body: Record<string, unknown>) {
   const url = new URL(path, 'https://sandbox.invalid'),
     p = url.pathname.replace(/^\/api\/v1\//, ''),
@@ -144,6 +166,10 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
     }
     const order = orders.find((o) => o.id === key);
     if (resource === 'orders' && order) {
+      if (action === 'risk') {
+        order.risk_confirmed = true;
+        return riskDetail(order);
+      }
       if (action === 'reassign') order.drone_id = String(body.drone_id);
       else if (action === 'hold') {
         order.status = 'on_hold';
@@ -318,6 +344,8 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
       };
     }
   }
+  const checked = p.startsWith('ops/orders/') && orders.find((o) => o.id === key);
+  if (checked) return riskDetail(checked);
   const item = orders.find((o) => o.id === resource);
   if (p.startsWith('orders/') && item)
     return key === 'timeline'
@@ -327,6 +355,14 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
             { status: item.status, at: time(-1) },
           ],
         }
-      : { ...item, status_label: item.status, flight: null };
+      : {
+          ...item,
+          status_label: item.status.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()),
+          flight: null,
+          hub: { id: item.hub_id, name: item.hub_name, location: { lat: 23.0365, lng: 72.5611 } },
+          drop_point: { id: 'dp', name: item.drop_point_name, location: { lat: 23.021, lng: 72.532 } },
+          items: products.slice(0, 2).map((name, i) => ({ name, qty: 2 - i, unit_price_paise: 3200 + i * 1800 })),
+          totals: { delivery_fee_paise: 2500, priority_fee_paise: 0, total_paise: 13900 },
+        };
   throw Error('No test data for ' + p);
 }

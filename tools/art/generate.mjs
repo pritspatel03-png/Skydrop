@@ -129,18 +129,27 @@ const pages = {
   s7x08: ['2-hub-app/S7x-08-expiry-phone/S7x-08-expiry-phone', ['big', 'syrup', '', 'strips', '', 'sachet', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'batch', 'stripEnd']],
   s8x05: ['2-hub-app/S8x-05-cold-box/S8x-05-cold-box', ['', 'bottle', 'rider', '', 'coldbox', '', '']],
   s9x08: ['2-hub-app/S9x-08-hub-sos/S9x-08-hub-sos', ['', '', 'aed', 'drone', 'rider', 'map']],
+  ro01: ['3-ops-dashboard/RO-01-login/RO-01-login', ['city', 'logo']],
+  ro02: ['3-ops-dashboard/RO-02-live-map/RO-02-live-map', ['', '', 'flying', 'home', 'charging', 'held', 'ready', 'locker', 'desk', 'garden', 'closed', '', '', '', 'bike', '', '', '', '', '', 'walk', '', '', '', '', '', '', '']],
+  ro02map: ['3-ops-dashboard/RO-02-live-map/RO-02-live-map', ['', 'map', ...Array(26).fill('')]],
+  ro03: ['3-ops-dashboard/RO-03-drones-off/RO-03-drones-off', ['', 'map', '', 'plan', 'key']],
+  ro04: ['3-ops-dashboard/RO-04-order-detail/RO-04-order-detail', ['', '', '', '', '', 'map', '', 'strip', 'sachet', 'tube', '']],
+  s7x05: ['3-ops-dashboard/S7x-05-order-risk/S7x-05-order-risk', [...Array(16).fill(''), 'map']],
   s9x09: ['2-hub-app/S9x-09-hub-phone/S9x-09-hub-phone', ['', '', '', 'door', 'crutches', '']],
   s7x01: [
     '1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order',
     ['wave', 'bar', 'rowTelmi', 'rowOrs', 'pharmacist', 'thread', 'keptTelmi', 'keptOrs', ''],
   ],
 };
+const webSvg = (svg) => svg.replace(/^<svg[^>]*>/, (tag) => tag.replace(/\s(class|style)="[^"]*"/g, ''));
+const apps = { 1: 'customer_app/components', 2: 'hub_app/components', 3: 'dashboard/src/components', 4: 'dashboard/src/components' };
 for (const [id, [path, names]] of Object.entries(pages)) {
   // 24 px icons come from the shared icon set instead.
   const found = topSvgs(read(`design-assets/pages/${path}.html`)).filter((svg) => !/^<svg[^>]*viewBox="0 0 24 24"/.test(svg));
   if (found.length !== names.length) throw new Error(`${id}: ${found.length} scenes, ${names.length} names`);
+  const web = /^[34]/.test(path);
   writeFileSync(
-    new URL(`apps/${path.startsWith('2-') ? 'hub_app' : 'customer_app'}/components/design/scenes-${id}.ts`, root),
-    `${header}export const scenes = {\n${found.flatMap((svg, i) => (names[i] ? [entry(names[i], forNative(svg))] : [])).join('\n')}\n} as const;\n`,
+    new URL(`apps/${apps[path[0]]}/design/scenes-${id}.ts`, root),
+    `${header}export const scenes = {\n${found.flatMap((svg, i) => (names[i] ? [entry(names[i], web ? webSvg(svg) : forNative(svg))] : [])).join('\n')}\n} as const;\n`,
   );
 }

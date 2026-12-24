@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/Layout';
 import { Reports } from './pages/Reports';
+import { Live } from './pages/Live';
 import { Eta } from './pages/Eta';
 import { Fleet } from './pages/Fleet';
 import { Airspace } from './pages/Airspace';
@@ -11,7 +12,6 @@ import { Orders } from './pages/Orders';
 import { LockerSim } from './pages/LockerSim';
 import { Stock, Dispatch } from './pages/SprintFour';
 import { Gallery } from './pages/Gallery';
-import { Placeholder } from './pages/Placeholder';
 import { Login } from './pages/Login';
 import { Compare } from './pages/s8/Compare';
 import { HubPlanner } from './pages/s8/HubPlanner';
@@ -20,7 +20,6 @@ import { SosBoard } from './pages/s9/SosBoard';
 import { RentalBoard } from './pages/s9/RentalBoard';
 import { Demand } from './pages/Demand';
 import { PeakTime } from './pages/PeakTime';
-import { navItems } from './nav';
 import { useAuth, bootstrap } from './lib/auth';
 import { DroneLoader } from './motion/DroneLoader';
 
@@ -81,7 +80,7 @@ export function App() {
                 </RequireAuth>
               }
             >
-              <Route path="/" element={<Dispatch />} />
+              <Route path="/" element={<Live />} />
               <Route path="/orders" element={<Orders />} />
               <Route path="/demand" element={<Demand />} />
               <Route path="/peak-time" element={<PeakTime />} />
@@ -100,38 +99,6 @@ export function App() {
               {['/reasons', '/metrics', '/demo'].map((path) => (
                 <Route key={path} path={path} element={<Reports />} />
               ))}
-              {navItems
-                .filter(
-                  (i) =>
-                    ![
-                      '/',
-                      '/orders',
-                      '/reasons',
-                      '/metrics',
-                      '/demo',
-                      '/demand',
-                      '/peak-time',
-                      '/fleet',
-                      '/airspace',
-                      '/today',
-                      '/compare',
-                      '/sos',
-                      '/rentals',
-                      '/hub-planner',
-                      '/photo-checks',
-                      '/eta',
-                      '/stock',
-                      '/riders',
-                      '/dispatch',
-                    ].includes(i.path),
-                )
-                .map((i) => (
-                  <Route
-                    key={i.path}
-                    path={i.path}
-                    element={<Placeholder title={i.label} sprint={i.sprint} />}
-                  />
-                ))}
             </Route>
           </Routes>
         </div>

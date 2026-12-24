@@ -25,16 +25,16 @@ describe('sidebar', () => {
         <Sidebar />
       </MemoryRouter>,
     );
-    const toggle = screen.getByRole('button', { name: 'Expand sidebar' });
+    const toggle = screen.getByRole('button', { name: 'Show labels' });
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    for (const item of navItems) {
+      expect(screen.getByRole('link', { name: item.label })).toBeInTheDocument();
+    }
     fireEvent.keyDown(toggle, { key: 'Escape' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole('link', { name: 'Orders' }));
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    for (const item of navItems) {
-      expect(screen.getByRole('link', { name: item.label })).toBeInTheDocument();
-    }
   });
 });

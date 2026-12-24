@@ -1,150 +1,106 @@
-import { useState, useId } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '@skydrop/shared';
+import { OpsLogin } from '../components/design/RO01';
 import { otpRequest, otpVerify } from '../lib/auth';
-import { Logo } from '../components/Logo';
+
+const message = (err: unknown, fallback: string) =>
+  err instanceof ApiError && err.code === 'ROLE_NOT_ALLOWED'
+    ? 'You do not have access. This number is not a staff account. Ask an admin to add you.'
+    : err instanceof ApiError
+      ? err.message
+      : fallback;
 
 export function Login() {
-  return (
-    <div className="flex min-h-full flex-col items-center justify-center gap-8 bg-d-bg px-5">
-      <Logo variant="ops" tone="light" size={44} />
-      <LoginForm />
-      <a className="text-sm font-semibold text-d-flight hover:underline" href="/sandbox/">
-        Try dashboard with test data →
-      </a>
-      <Link className="text-sm text-d-link hover:underline" to="/preview/O01">
-        Explore the simulated dashboard →
-      </Link>
-    </div>
-  );
-}
-export function LoginForm() {
-  const phoneId = useId();
   const nav = useNavigate();
-  const [phone, setPhone] = useState('+91');
+  const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
-  const [requestId, setRequestId] = useState<string | null>(null);
-  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ id: string; dev?: string } | null>(null);
+  const [wait, setWait] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A pasted number may already carry the country code.
+  const full = phone.trim().startsWith('+') ? phone.replace(/\s/g, '') : `+91${phone.replace(/\D/g, '')}`;
 
-  async function sendOtp(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  async function run(job: () => Promise<void>, fallback: string) {
     setError(null);
     setBusy(true);
     try {
-      const r = await otpRequest(phone.trim());
-      setRequestId(r.request_id);
-      setDevOtp(r.dev_otp ?? null);
+      await job();
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.code === 'ROLE_NOT_ALLOWED'
-          ? 'You do not have access. This number is not a staff account. Ask an admin to add you.'
-          : err instanceof ApiError
-            ? err.message
-            : 'Could not send code',
-      );
+      setError(message(err, fallback));
     } finally {
       setBusy(false);
     }
   }
-
-  async function verify(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      await otpVerify(requestId!, phone.trim(), otp.trim());
+  const send = () =>
+    run(async () => {
+      const r = await otpRequest(full);
+      setSent({ id: r.request_id, dev: r.dev_otp });
+      setOtp('');
+      setWait(r.resend_after ?? 30);
+    }, 'Could not send code');
+  const verify = () =>
+    run(async () => {
+      await otpVerify(sent!.id, full, otp);
       nav('/', { replace: true });
-    } catch (err) {
-      setError(
-        err instanceof ApiError && err.code === 'ROLE_NOT_ALLOWED'
-          ? 'You do not have access. This number is not a staff account. Ask an admin to add you.'
-          : err instanceof ApiError
-            ? err.message
-            : 'Could not verify code',
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
+    }, 'Could not verify code');
 
   return (
-    <div className="w-full max-w-[440px] text-d-text">
-      <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-d-muted">
-        {requestId ? 'Step 2 · Code' : 'Step 1 · Phone'}
-      </p>
-      <div className="rounded-card border border-d-line bg-d-panel p-7">
-        {!requestId ? (
-          <form onSubmit={sendOtp} className="space-y-4">
-            <h2 className="font-head text-[26px] leading-8 font-bold text-d-text">
-              Sign in to the dashboard
-            </h2>
-            <p className="text-sm text-d-muted">
-              For dispatchers and admins. We'll send a 6-digit code.
-            </p>
-            <label htmlFor={phoneId} className="block pt-1 text-sm font-semibold text-d-text">
-              Staff mobile number
-            </label>
-            <input
-              className="w-full rounded-button border border-d-line bg-d-raised px-3 py-3 text-d-text placeholder:text-d-muted/60 focus:border-d-link focus:outline-none"
-              id={phoneId}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 98250 12345"
-              autoFocus
-            />
-            {error && (
-              <p role="alert" className="rounded-xl bg-d-errorBg p-3 text-sm text-d-errorText">
-                {error}
-              </p>
-            )}
-            <button
-              disabled={busy}
-              className="w-full rounded-button bg-d-marigold h-[52px] font-bold text-ink disabled:opacity-50"
-            >
-              {busy ? 'Sending…' : 'Send code'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={verify} className="space-y-4">
-            <h2 className="font-head text-[26px] leading-8 font-bold text-d-text">
-              Enter the code
-            </h2>
-            <p className="text-sm text-d-muted">
-              Sent to {phone} ·{' '}
-              <button type="button" className="text-d-link" onClick={() => setRequestId(null)}>
-                Change
-              </button>
-            </p>
-            {devOtp && (
-              <p className="rounded-xl bg-d-packingBg p-2.5 text-sm font-semibold text-d-packing">
-                Dev mode · your code is <span className="font-mono">{devOtp}</span>
-              </p>
-            )}
-            <input
-              className="w-full rounded-button border border-d-line bg-d-raised px-3 py-3 text-center text-xl tracking-[0.4em] text-d-text focus:border-d-link focus:outline-none"
-              aria-label="Verification code"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="------"
-              inputMode="numeric"
-              autoFocus
-            />
-            {error && (
-              <p role="alert" className="rounded-xl bg-d-errorBg p-3 text-sm text-d-errorText">
-                {error}
-              </p>
-            )}
-            <button
-              disabled={busy}
-              className="w-full rounded-button bg-d-marigold h-[52px] font-bold text-ink disabled:opacity-50"
-            >
-              {busy ? 'Verifying…' : 'Verify and sign in'}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+    <OpsLogin
+      phone={phone}
+      onPhone={setPhone}
+      onChange={() => {
+        setSent(null);
+        setError(null);
+      }}
+      code={
+        sent
+          ? {
+              value: otp,
+              onChange: setOtp,
+              sent: '',
+              again:
+                wait > 0 ? (
+                  `New code in 0:${String(wait).padStart(2, '0')}`
+                ) : (
+                  <button type="button" className="lk" disabled={busy} onClick={() => void send()}>
+                    Send a new code
+                  </button>
+                ),
+            }
+          : undefined
+      }
+      notice={
+        sent?.dev && (
+          <p style={{ marginTop: 8, fontSize: 14, color: '#FFC24D' }}>
+            Dev mode, your code is <b className="n">{sent.dev}</b>
+          </p>
+        )
+      }
+      error={error}
+      submit={
+        sent
+          ? { label: busy ? 'Checking…' : 'Sign in', disabled: busy || otp.length !== 6 }
+          : { label: busy ? 'Sending…' : 'Send code', disabled: busy || !phone.trim() }
+      }
+      onSubmit={() => void (sent ? verify() : send())}
+      links={
+        <p className="flex flex-wrap gap-x-5 gap-y-2" style={{ marginTop: 20, fontSize: 14, lineHeight: '20px' }}>
+          <a className="lk" href="/sandbox/">
+            Try it with test data
+          </a>
+          <Link className="lk" to="/preview/O01">
+            Look around first
+          </Link>
+        </p>
+      }
+    />
   );
 }
