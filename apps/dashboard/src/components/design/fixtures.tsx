@@ -9,6 +9,11 @@ import { Icon, Svg } from './Svg';
 import { Battery, OrdersView, OrderView, PHONE, RiskSide, Search, type OrderRow } from './RO04';
 import { scenes as order } from './scenes-ro04';
 import { scenes as risk } from './scenes-s7x05';
+import { DemandView } from './RO05';
+import { PeakFailedView, PeakView, type Block, type HourRange } from './RO06';
+import { HOURS, OLDER, TODAY, WEEK } from './samples';
+import { scenes as demand } from './scenes-ro05';
+import { scenes as failed } from './scenes-ro07';
 
 const none = () => {};
 
@@ -48,6 +53,10 @@ const Line = ({ left = 24, top, dim, children }: { left?: number; top: number; d
 
 const at = (hm: string) => Date.parse(`2027-02-20T${hm}:00+05:30`);
 const row = (id: string, time: string, who: string, place: string, n: number, mode: 'drone' | 'bike', note?: string): OrderRow => ({ id, time, who, place, size: n === 1 ? '1 item' : `${n} items`, mode, note });
+
+const ranges = (rows: number[][]): HourRange[] => rows.map(([low, mid, high, came], i) => ({ hour: i + 6, low, mid, high, came }));
+const block = (from: number, to: number, drones: number, operators: number, more: Partial<Block> = {}): Block => ({ from, to, drones, operators, ...more });
+const area = (name: string, share: number, orders: number, low: number, mid: number, high: number) => ({ name, share: `${share}% of all`, orders, low, mid, high });
 
 const PAGES: Record<string, () => JSX.Element> = {
   'RO-01': () => (
@@ -211,6 +220,114 @@ const PAGES: Record<string, () => JSX.Element> = {
           { title: 'Packed and weighed', sub: '215 g, inside the 2.5 kg limit', time: '18:02', done: true },
           { title: 'Leaves', sub: 'Garud-2, by itself', time: '18:12' },
           { title: 'Arrives', sub: 'until 18:29', time: '18:21' },
+        ]}
+      />
+    </Shell>
+  ),
+  'RO-05': () => (
+    <Shell path="/demand">
+      <DemandView
+        headline={<>At 19:00, Satellite, Maninagar and Navrangpura<br />make 58% of the orders</>}
+        tools={['21 Jan to 19 Feb', 'All hubs'].map((label) => (
+          <button key={label} className="flex items-center gap-1.5 whitespace-nowrap">
+            {label}
+            <Icon size={16} d="M5 9l7 7 7-7" />
+          </button>
+        ))}
+        map={<Placed xml={demand.map} left={0} top={-142} />}
+        legend={{ title: 'Orders in one cell, 30 days', steps: [1, 3, 5, 8], gap: true }}
+        hours={HOURS.map(([orders, low, high], i) => ({ hour: i + 6, orders, low, high }))}
+        counted="counted, average day"
+        chosen={19}
+        playing={false}
+        onPlay={none}
+        onHour={none}
+        side={{
+          title: 'Maninagar and Bopal ordered more than the forecast said',
+          text: 'The forecast held in 5 of 7 areas. The range should hold in about 8 of 10.',
+          key: true,
+          areas: [
+            area('Satellite', 20, 86, 68.7, 81.9, 95.2),
+            area('Maninagar', 20, 84, 48.2, 59.5, 70.8),
+            area('Navrangpura', 18, 75, 68.6, 81.8, 95),
+            area('Old city', 13, 56, 48.9, 60.3, 71.6),
+            area('Bopal', 8, 34, 18.1, 25.4, 32.8),
+            area('Bodakdev', 6, 27, 16.9, 24.1, 31.3),
+            area('Ghatlodia', 6, 24, 18.5, 25.9, 33.4),
+          ],
+          note: <p>7 smaller areas have 34 orders together. Their numbers are too small to compare.</p>,
+          more: (
+            <>
+              <h2 className="j" style={{ fontSize: 18, lineHeight: '26px', fontWeight: 600 }}>The striped cells are a gap in our data</h2>
+              <p className="dm" style={{ marginTop: 4, fontSize: 14, lineHeight: '21px' }}>People there cannot order yet. No orders does not mean no demand.</p>
+              <a href="#" className="lk" style={{ display: 'inline-block', marginTop: 10, fontSize: 14 }}>See them in Hub planner</a>
+            </>
+          ),
+        }}
+      />
+    </Shell>
+  ),
+  'RO-06': () => (
+    <Shell path="/peak-time">
+      <PeakView
+        note="Made today at 02:04"
+        tabs={['City', 'One hub', 'Reasons'].map((label) => ({ label, on: label === 'City', onPick: none }))}
+        headline="The busiest hour should be 19:00, with 10 to 18 orders"
+        text="99 orders came in by 18:00. We expect 49 to 68 more before midnight."
+        points={ranges(TODAY)}
+        peak={19}
+        now={{ at: 18.07, label: '18:04' }}
+        blocks={[block(6, 10, 4, 1, { past: true }), block(10, 14, 5, 1, { past: true }), block(14, 18, 5, 1), block(18, 22, 6, 2, { peak: true }), block(22, 24, 4, 1)]}
+        week={{ title: 'Orders an hour, average of the last 8 weeks', values: WEEK, today: 5, max: 16.5 }}
+        foot="Drones are counted for the top of the range: half the orders by drone, two trips an hour each, and one spare. One operator watches up to 5 drones. You have 8 drones, and 2 are held at Maninagar until 19:00."
+        trust={{
+          big: '10 of 12',
+          text: 'finished hours today landed inside the range. That is about right for a range that should hold 8 times in 10.',
+          misses: [{ title: '08:00 had 10 orders', text: 'We said 4 to 9.' }, { title: '14:00 had 12 orders', text: 'We said 5 to 11.' }],
+          errors: { ours: 2.1, simple: 3.4, note: 'Last 28 days. The simple guess is the average for that weekday and hour.' },
+        }}
+        plan={{
+          title: 'Before 19:00',
+          text: 'The range needs 6 drones and 2 operators from 18:00 to 22:00. Now 6 drones can work and Priya watches alone.',
+          actions: (
+            <>
+              <button className="mb" style={{ height: 48, borderRadius: 12, fontSize: 15 }}>Ask a second operator</button>
+              <button className="ob" style={{ height: 44, fontSize: 14 }}>See why the forecast says this</button>
+            </>
+          ),
+        }}
+      />
+    </Shell>
+  ),
+  'RO-07': () => (
+    <Shell path="/peak-time">
+      <PeakFailedView
+        note="Sat 20 Feb, 07:40"
+        headline={<>Last night’s forecast stopped halfway.<br />Today runs on Friday’s, Sunday has none.</>}
+        steps={[
+          { title: 'Read the orders', text: '02:00, done in 12 s', state: 'done' },
+          { title: 'Read the weather', text: '02:01, no answer, 3 tries', state: 'stopped' },
+          { title: 'Prepare the numbers', text: 'not started', state: 'waiting' },
+          { title: 'Make the forecast', text: 'not started', state: 'waiting' },
+          { title: 'Send it here', text: 'not started', state: 'waiting' },
+        ]}
+        art={<Svg xml={failed.art} />}
+        run={{ label: 'Run it again', onClick: none }}
+        runNote="Takes about 3 min. It also tries by itself at 08:00. Priya was told at 02:05."
+        today={{
+          title: 'Today, with Friday’s forecast',
+          text: 'A day older, so the ranges are wider. Busiest hour still 19:00, 10 to 20 orders.',
+          points: ranges(OLDER).map((p) => (p.hour === 6 ? { ...p, came: 1 } : p)),
+          peak: 19,
+          now: { at: 7.667, label: '07:40' },
+          blocks: [block(6, 10, 4, 1), block(10, 14, 5, 1), block(14, 18, 5, 1), block(18, 22, 6, 2), block(22, 24, 4, 1)],
+        }}
+        next={{ title: 'Sunday 21 Feb', text: 'No forecast yet. The next one that finishes will fill this in.', note: 'Use the same as last Sunday if you must plan now' }}
+        touches={[
+          { title: 'Stock forecast', text: 'Made at 01:30. Works.' },
+          { title: 'Arrival times', text: 'Live. Work.' },
+          { title: 'Live map and orders', text: 'Work.' },
+          { title: 'Peak alerts to hubs', text: 'Off until a new forecast', bad: true },
         ]}
       />
     </Shell>

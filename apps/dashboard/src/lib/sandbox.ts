@@ -297,7 +297,7 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
           predicted,
           upper: predicted + 3,
           lower: Math.max(0, predicted - 3),
-          actual: i < 14 ? predicted + (i % 3) - 1 : null,
+          actual: i < (new Date().getUTCHours() + 5.5) % 24 - 1 ? predicted + (i % 3) - 1 : null,
         })),
         heatmap: { values: range(7).map((day) => hourly.map((v) => v / (35 - day))) },
       };

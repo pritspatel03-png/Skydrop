@@ -444,3 +444,86 @@
     height: auto;
   }
 }
+
+/* RO-05 demand, RO-06 and RO-07 peak time */
+.demand,
+.peak {
+  display: grid;
+  height: 100%;
+  background: #0a1320;
+}
+.demand {
+  grid-template-columns: minmax(0, 1fr) 408px;
+}
+.peak {
+  grid-template-columns: minmax(0, 1fr) 336px;
+  overflow: auto;
+}
+.demand .hours input[type='range'] {
+  position: absolute;
+  left: 15%;
+  top: 16px;
+  width: 82.5%;
+  height: 160px;
+  opacity: 0;
+  cursor: pointer;
+}
+.demand .hours:has(input:focus-visible) {
+  box-shadow: inset 0 0 0 3px var(--link);
+}
+.op .seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  min-width: 268px;
+  height: 36px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #111c2e;
+  font-weight: 600;
+}
+.op .seg button {
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.op .seg button[aria-checked='true'] {
+  background: #e8eef7;
+  color: #0e1b2c;
+}
+.op .pick {
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  color-scheme: dark;
+}
+.op .pick option {
+  background: #111c2e;
+}
+.peak-failed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 464px;
+  gap: 24px;
+  min-height: 308px;
+  padding: 18px 24px;
+}
+.peak-failed > :last-child {
+  padding-top: 22px;
+}
+.peak-days {
+  display: grid;
+  grid-template-columns: 720px 648px;
+}
+@media (max-width: 1240px) {
+  .demand,
+  .peak,
+  .peak-failed,
+  .peak-days {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .demand > :first-child {
+    min-height: 820px;
+  }
+}

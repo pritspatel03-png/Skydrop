@@ -7,7 +7,7 @@ import maplibregl from 'maplibre-gl';
 import { cellToBoundary } from 'h3-js';
 import { heatColor } from '../../lib/heatScale';
 
-export interface HexCell { h3: string; orders: number; intensity: number; area?: string }
+export interface HexCell { h3: string; orders: number; intensity: number; area?: string; color?: string }
 export interface MapCluster { id: number; center: { lat: number; lng: number }; radius_m: number; orders: number }
 
 const DEFAULT_CENTER: [number,number] = [72.57,23.03];
@@ -37,7 +37,7 @@ export function HexDemandMap({
       type: 'FeatureCollection',
       features: cells.map((c) => ({
         type: 'Feature',
-        properties: { color: heatColor(c.intensity), label: `${c.area ?? c.h3} — ${c.orders}/h` },
+        properties: { color: c.color ?? heatColor(c.intensity), label: `${c.orders} orders` },
         geometry: { type: 'Polygon', coordinates: [cellToBoundary(c.h3, true)] },
       })),
     };
@@ -92,5 +92,5 @@ export function HexDemandMap({
     return () => { m.off('idle', apply); };
   }, [clusters, showClusters]);
 
-  return <div ref={ref} data-testid="map" className="h-full w-full rounded-card" />;
+  return <div ref={ref} data-testid="map" className="h-full w-full" />;
 }
