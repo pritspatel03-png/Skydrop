@@ -111,6 +111,7 @@ const pages = {
   s9x03: ['1-customer-app/S9x-03-sos-follow/S9x-03-sos-follow', ['waiting', 'person', 'avatar', 'map', 'held', 'kit', '', '', '', '']],
   s9x04: ['1-customer-app/S9x-04-sos-hospital/S9x-04-sos-hospital', ['sites', 'riverside', 'lakeview', 'link', '', '', '', '', 'track']],
   s9x05: ['1-customer-app/S9x-05-rent-browse/S9x-05-rent-browse', ['field', 'tent', 'crutches', 'bp', 'calc', 'projector', 'toolkit', '', '', '', '', 'tentSmall', '', '', '', '', '', 'tentPay', '', '', '', '', '']],
+  s9x07: ['1-customer-app/S9x-07-profile/S9x-07-profile', ['person', 'crutches', '', 'bag', 'pack', '', '', '', '', 'drone', 'arc', '', '', 'sos', '', 'packs', '', '', '', '', '']],
   s7x01: [
     '1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order',
     ['wave', 'bar', 'rowTelmi', 'rowOrs', 'pharmacist', 'thread', 'keptTelmi', 'keptOrs', ''],

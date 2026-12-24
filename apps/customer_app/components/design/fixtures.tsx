@@ -17,6 +17,8 @@ import { CantView, FollowFrame, OwnerHeader, SentHeader, StayBlock, Status, Wait
 import { scenes as s9x03 } from './scenes-s9x03';
 import { RentBrowse, RentCta, RentDates, RentHeader, RentPay } from './S9x05';
 import { scenes as s9x05 } from './scenes-s9x05';
+import { ItemArt } from './S9x05';
+import { ArrivingCard, BagArt, EntryRow, History, NowRental, PackArt, PacksArt, ProfileView, RentalRow, SosRow } from './S9x07';
 import { BigCta, BookReturn, DaysHero, Extend, FaultNote, MoneyHero, MoneyRows, Outline, Paid, RentalLine, RentalScreen, Steps } from './S9x06';
 import { HospitalRequest, HospitalTracking, TripMap } from './S9x04';
 import { SosCallFirst, SosItems, SosPlace, SosTop } from './S9x02';
@@ -1108,6 +1110,44 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       </RentShell>
     ),
   },
+  'S9x-07': {
+    profile: () => (
+      <PlainShell tab="profile">
+        <ProfileView
+          name="Meena"
+          phone="Phone ends 3120"
+          now={<NowRental art={<ItemArt id="crutches" width={84} />} title="Crutches, 3 days left" backBy="Back by Tue 23 Feb, 20:00" done={4 / 7} onPress={none} />}
+          rows={[
+            { label: 'Orders', art: <BagArt />, value: '1 arriving', live: true, onPress: none },
+            { label: 'Addresses', icon: 'home', value: 'Home, Satellite', onPress: none },
+            { label: 'Prescriptions', art: <PackArt />, value: '1 valid to 31 Mar', onPress: none },
+            { label: 'Refill reminders', icon: 'bell', value: '2 on', onPress: none },
+            { label: 'Emergency contact', icon: 'profile', value: 'Not added', onPress: none },
+            { label: 'Privacy', icon: 'lock', onPress: none },
+          ]}
+          note="SOS places and phone numbers are removed after 30 days."
+          signOut={act('Sign out')}
+        />
+      </PlainShell>
+    ),
+    orders: () => (
+      <PlainShell tab="profile">
+        <History
+          back={act('Back')}
+          title="Orders and rentals"
+          tabs={['All', 'Deliveries', 'Rentals', 'SOS'].map((label, i) => ({ key: label, label, on: i === 0, onPress: none }))}
+          more={act('Older than two months')}
+        >
+          <ArrivingCard label="Arrives" big="18:21–18:29" note="SD-2412, waiting for charge at the hub" />
+          <RentalRow art={<ItemArt id="crutches" width={62} />} name="Crutches" sub="RN-0115, back Tue 23 Feb, 20:00" left="3 days left" done={4 / 7} onPress={none} />
+          <SosRow name="SOS, AED" sub={'Law Garden, today 11:42. Closed.\nDemonstration. No help was sent.'} />
+          <EntryRow tall art={<ItemArt id="bp" width={60} />} name="BP monitor" sub="10 to 17 Feb. ₹800 came back." price="₹208" />
+          <EntryRow art={<PacksArt />} name="Telmisartan 40 mg" sub="25 Jan, by bike" price="₹66" />
+          <EntryRow art={<PacksArt />} name="Telmisartan 40 mg" sub="26 Dec, by drone" price="₹66" />
+        </History>
+      </PlainShell>
+    ),
+  },
   'RC-09': {
     'saved-addresses': () => (
       <Addresses
@@ -1291,15 +1331,17 @@ function SosShell({ children, bare }: { children: ReactNode; bare?: boolean }) {
   );
 }
 
-function RentShell({ children }: { children: ReactNode }) {
+function PlainShell({ children, tab }: { children: ReactNode; tab: 'rent' | 'profile' }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.background }}>
       {children}
-      <Tabs active="rent" width={390} bottom={0} onPress={none} />
+      <Tabs active={tab} width={390} bottom={0} onPress={none} />
     </View>
   );
 }
+
+const RentShell = ({ children }: { children: ReactNode }) => <PlainShell tab="rent">{children}</PlainShell>;
 
 // The design frame ends where the phone's system bar starts, so the bar acts as the frame's edge.
 function DesignFrame({ children }: { children: ReactNode }) {

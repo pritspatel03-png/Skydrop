@@ -1,36 +1,31 @@
 // S9-FE-02 · S9x-07: the person, what they have now, then the rows.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, ClipboardList, FileText, MapPin, RotateCcw, type LucideIcon } from 'lucide-react-native';
-import { Button, Screen, theme } from '@skydrop/ui-native';
+import { Screen, theme } from '@skydrop/ui-native';
 import { useAppStore } from '../../lib/store';
 import { logout } from '../../lib/auth';
 import { useT } from '../../lib/i18n';
-import { getActivity } from '../../lib/activity';
-import { ActivityRow } from '../../components/ActivityRow';
-import { Art } from '../../components/Art';
-
-const OVER = ['Delivered', 'Cancelled', 'Failed', 'Closed', 'Settled', 'Cannot deliver'];
-
-function Row({ Icon, label, onPress }: { Icon: LucideIcon; label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" style={s.row} onPress={onPress}>
-      <Icon size={20} color={theme.colors.ink} strokeWidth={2} />
-      <Text style={s.rowLabel}>{label}</Text>
-      <ChevronRight size={18} color={theme.colors.muted} strokeWidth={2} />
-    </Pressable>
-  );
-}
+import { getActivity, isOver } from '../../lib/activity';
+import { daysBetween, getBooking, listItems, shortDate, todayIST } from '../../lib/rent';
+import { getRefillSettings } from '../../lib/refill';
+import { ItemArt } from '../../components/design/S9x05';
+import { BagArt, NowRental, PackArt, ProfileView } from '../../components/design/S9x07';
 
 export default function Profile() {
   const t = useT();
   const router = useRouter();
   const user = useAppStore((x) => x.user);
+  const drop = useAppStore((x) => x.defaultDropPoint);
   const [busy, setBusy] = useState(false);
   const recent = useQuery({ queryKey: ['activity', 'now'], queryFn: () => getActivity(undefined, undefined, 10), enabled: !!user });
-  const now = recent.data?.items.filter((a) => !OVER.includes(a.status_label)).slice(0, 3) ?? [];
+  const now = recent.data?.items.filter((a) => !isOver(a)) ?? [];
+  const arriving = now.filter((a) => a.kind === 'order').length;
+  const rentalId = now.find((a) => a.kind === 'rental')?.id;
+  const rental = useQuery({ queryKey: ['rental', rentalId], queryFn: () => getBooking(rentalId!), enabled: !!rentalId }).data;
+  const items = useQuery({ queryKey: ['rent-items'], queryFn: listItems, enabled: !!rentalId }).data?.items;
+  const refill = useQuery({ queryKey: ['refill-settings'], queryFn: getRefillSettings, enabled: !!user }).data?.items.filter((i) => i.enabled).length ?? 0;
 
   const signOut = async () => {
     setBusy(true);
@@ -38,37 +33,35 @@ export default function Profile() {
     router.replace('/login');
   };
 
+  const total = rental ? Math.max(1, daysBetween(rental.from, rental.to)) : 1;
   return (
     <Screen padded={false}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-        <View style={s.head}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.name} accessibilityRole="header">{user?.name ?? t('profileCustomer')}</Text>
-            {user?.phone ? <Text style={s.phone}>{user.phone}</Text> : null}
-          </View>
-          <Art name="customer-portrait" size={110} />
-        </View>
-        <Text style={s.h2}>{t('profileNow')}</Text>
-        {recent.isError && <Text style={s.phone}>{(recent.error as Error).message}</Text>}
-        {!now.length && !recent.isLoading && !recent.isError && <Text style={s.phone}>{t('profileNothing')}</Text>}
-        {now.map((a) => <ActivityRow key={a.kind + a.id} a={a} />)}
-        <View>
-          <Row Icon={ClipboardList} label={t('profileAll')} onPress={() => router.push('/activity')} />
-          <Row Icon={FileText} label={t('profilePrescriptions')} onPress={() => router.push('/(tabs)/prescriptions')} />
-          <Row Icon={RotateCcw} label={t('profileRefill')} onPress={() => router.push('/refill-reminders')} />
-          <Row Icon={MapPin} label={t('profileAddress')} onPress={() => router.push('/drop-point')} />
-        </View>
-        <Button label={t('profileLogout')} variant="secondary" loading={busy} disabled={busy} onPress={signOut} />
-      </ScrollView>
+      <ProfileView
+        name={user?.name ?? t('profileCustomer')}
+        phone={user?.phone ? t('profilePhoneEnds', { last: user.phone.slice(-4) }) : undefined}
+        now={rental && ['in_use', 'late', 'return_booked'].includes(rental.status) && (
+          <NowRental
+            art={<ItemArt id={items?.find((i) => i.name === rental.item.name)?.id ?? ''} width={84} />}
+            title={t('profileRentalLeft', { item: rental.item.name, days: rental.days_left })}
+            backBy={t('rentalBack', { date: shortDate(rental.to) })}
+            done={daysBetween(rental.from, todayIST()) / total}
+            onPress={() => router.push(`/rentals/${rental.id}`)}
+          />
+        )}
+        status={recent.isError ? <Text accessibilityRole="alert" style={s.error}>{(recent.error as Error).message}</Text> : null}
+        rows={[
+          { label: t('profileOrders'), art: <BagArt />, value: arriving ? t('profileArriving', { n: arriving }) : undefined, live: true, onPress: () => router.push('/activity') },
+          { label: t('profileAddress'), icon: 'home', value: drop?.name, onPress: () => router.push('/drop-point') },
+          { label: t('profilePrescriptions'), art: <PackArt />, onPress: () => router.push('/(tabs)/prescriptions') },
+          { label: t('profileRefill'), icon: 'bell', value: refill ? t('profileRefillOn', { n: refill }) : undefined, onPress: () => router.push('/refill-reminders') },
+        ]}
+        note={t('profileSosKept')}
+        signOut={{ label: t('profileLogout'), disabled: busy, onPress: () => void signOut() }}
+      />
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.hub.leafTint, borderRadius: theme.radius.card, padding: 20 },
-  name: { fontFamily: theme.fonts.headingX, fontSize: 34, lineHeight: 40, color: theme.colors.ink },
-  phone: { fontFamily: theme.fonts.regular, fontSize: 15, color: theme.colors.muted },
-  h2: { fontFamily: theme.fonts.heading, fontSize: 20, color: theme.colors.ink },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderColor: theme.colors.border },
-  rowLabel: { flex: 1, fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.ink },
+  error: { padding: 20, fontFamily: theme.fonts.semibold, fontSize: 15, color: theme.colors.error },
 });
