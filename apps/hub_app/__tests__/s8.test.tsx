@@ -76,13 +76,13 @@ it('blocks hand-over until the cold box is confirmed', async () => {
   expect(screen.getByText('18%')).toBeTruthy();
   expect(screen.getByText('3%')).toBeTruthy();
   expect(screen.getByText(/Prefer bike today/)).toBeTruthy();
-  await press(screen.getByText('Packed — hand over'));
+  await press(screen.getByText('Packed, load it'));
   expect(packHubOrder).not.toHaveBeenCalled();
 
   await press(screen.getByText('Box packed with 2 ice packs'));
   await screen.findByText('✓ Box confirmed with 2 ice packs');
   expect(confirmColdBox).toHaveBeenCalledWith('ord_s8cold', 'insulated_2_packs');
-  await press(screen.getByText('Packed — hand over'));
+  await press(screen.getByText('Packed, load it'));
   await waitFor(() => expect(packHubOrder).toHaveBeenCalled());
 });
 

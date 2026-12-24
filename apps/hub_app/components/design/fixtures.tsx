@@ -9,6 +9,7 @@ import { HubLogin } from './RH01';
 import { BoxArt, DroneBack, HubBoard } from './RH02';
 import { HubQuiet } from './RH04';
 import { BoxSmall, PhoneBoard, PhoneLogin, PhoneReject, ShelfArt } from './RH12';
+import { CameraArt, GelS, NextBox, PadSmall, PhoneLaunchArt, PhoneLaunched, PhoneLoad, PhonePack, PhoneScaleArt, SachetsS, StripsS, SyrupS } from './RH13';
 import { HubRxQueue } from './RH10';
 import { HubRxReview } from './RH11';
 import { HubStock } from './RH08';
@@ -244,6 +245,41 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
           onAsk={none} onReject={none}
         />
       </Wide>
+    ),
+  },
+  'RH-13': {
+    pack: () => (
+      <View style={PHONE}>
+        <PhonePack
+          title="Pack SD-2413" onBack={none} leave="3 min"
+          scale={{ tone: 'good', headline: 'The weight is right', body: <PhoneScaleArt />, measuredG: 1424, expectedG: 1420, toleranceG: 50, limitG: 2500 }}
+          items={[
+            { key: 'strips', art: <StripsS />, count: 2, label: 'strips', ticked: true, onToggle: none },
+            { key: 'sachets', art: <SachetsS />, count: 10, label: 'sachets', ticked: true, onToggle: none },
+            { key: 'syrup', art: <SyrupS />, count: 2, label: 'syrup', ticked: true, onToggle: none },
+            { key: 'gel', art: <GelS />, count: 2, label: 'gel', ticked: true, onToggle: none },
+          ]}
+          status="All 4 items are in. Close the lid."
+          primary={btn('Packed, load it')} link={btn('Something is wrong')}
+        />
+      </View>
+    ),
+    scan: () => (
+      <View style={PHONE}>
+        <PhoneLoad
+          title="Load Garud-2" onBack={none} leave="2 min" frame={<CameraArt />} label="Point at label" code="2412" art={<PadSmall />}
+          after="Then close the latch and step back. It takes off by itself." button={btn('Type the code')}
+        />
+      </View>
+    ),
+    launched: () => (
+      <View style={PHONE}>
+        <PhoneLaunched
+          title="Garud-2 has left" code="SD-2412" arrives={'18:21\u201318:29'} note="It flies itself. You are done here." art={<PhoneLaunchArt />}
+          next={{ label: 'Next to leave, 6 min', code: 'SD-2413', note: '4 items, 1,420 g, not packed', art: <NextBox /> }}
+          primary={btn('Pack SD-2413')} link={btn('Back to orders')}
+        />
+      </View>
     ),
   },
   'RH-12': {
