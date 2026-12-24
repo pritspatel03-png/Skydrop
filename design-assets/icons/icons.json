@@ -1,0 +1,653 @@
+[
+ {
+  "name": "home",
+  "file": "home.svg",
+  "group": "navigation",
+  "meaning": "Home, or Today on the dashboard",
+  "used_in": "Customer tab, dashboard rail"
+ },
+ {
+  "name": "sos",
+  "file": "sos.svg",
+  "group": "navigation",
+  "meaning": "Emergency supplies",
+  "used_in": "Customer tab, dashboard rail, hub alert"
+ },
+ {
+  "name": "rent",
+  "file": "rent.svg",
+  "group": "navigation",
+  "meaning": "Rentals: a length of time between two days",
+  "used_in": "Customer tab, hub rail, dashboard rail"
+ },
+ {
+  "name": "profile",
+  "file": "profile.svg",
+  "group": "navigation",
+  "meaning": "Profile, or one person",
+  "used_in": "Customer tab"
+ },
+ {
+  "name": "orders",
+  "file": "orders.svg",
+  "group": "navigation",
+  "meaning": "Orders",
+  "used_in": "Customer header, hub rail, dashboard rail"
+ },
+ {
+  "name": "pack",
+  "file": "pack.svg",
+  "group": "navigation",
+  "meaning": "Pack a box",
+  "used_in": "Hub rail"
+ },
+ {
+  "name": "load",
+  "file": "load.svg",
+  "group": "navigation",
+  "meaning": "Load a box on a drone",
+  "used_in": "Hub rail"
+ },
+ {
+  "name": "stock",
+  "file": "stock.svg",
+  "group": "navigation",
+  "meaning": "Stock",
+  "used_in": "Hub rail, dashboard rail (Stock forecast)"
+ },
+ {
+  "name": "prescription",
+  "file": "prescription.svg",
+  "group": "navigation",
+  "meaning": "Prescription",
+  "used_in": "Hub rail, customer cart"
+ },
+ {
+  "name": "live-map",
+  "file": "live-map.svg",
+  "group": "navigation",
+  "meaning": "Live map",
+  "used_in": "Dashboard rail"
+ },
+ {
+  "name": "fleet",
+  "file": "fleet.svg",
+  "group": "navigation",
+  "meaning": "Fleet and safety",
+  "used_in": "Dashboard rail"
+ },
+ {
+  "name": "airspace",
+  "file": "airspace.svg",
+  "group": "navigation",
+  "meaning": "Airspace, a zone",
+  "used_in": "Dashboard rail"
+ },
+ {
+  "name": "demand",
+  "file": "demand.svg",
+  "group": "navigation",
+  "meaning": "Demand hotspots",
+  "used_in": "Dashboard rail"
+ },
+ {
+  "name": "peak-time",
+  "file": "peak-time.svg",
+  "group": "navigation",
+  "meaning": "Peak time forecast",
+  "used_in": "Dashboard rail"
+ },
+ {
+  "name": "reasons",
+  "file": "reasons.svg",
+  "group": "navigation",
+  "meaning": "Forecast reasons",
+  "used_in": "Dashboard, Peak time page"
+ },
+ {
+  "name": "hub-planner",
+  "file": "hub-planner.svg",
+  "group": "navigation",
+  "meaning": "Hub planner, a new hub",
+  "used_in": "Dashboard rail"
+ },
+ {
+  "name": "drone-vs-bike",
+  "file": "drone-vs-bike.svg",
+  "group": "navigation",
+  "meaning": "Straight line against streets",
+  "used_in": "Dashboard rail"
+ },
+ {
+  "name": "time",
+  "file": "time.svg",
+  "group": "navigation",
+  "meaning": "Time, delivery time accuracy",
+  "used_in": "Dashboard rail, any clock time"
+ },
+ {
+  "name": "locker",
+  "file": "locker.svg",
+  "group": "navigation",
+  "meaning": "Locker",
+  "used_in": "Dashboard rail, customer collect"
+ },
+ {
+  "name": "present",
+  "file": "present.svg",
+  "group": "navigation",
+  "meaning": "Pitch metrics and demo control",
+  "used_in": "Dashboard rail, admins in demo mode"
+ },
+ {
+  "name": "search",
+  "file": "search.svg",
+  "group": "actions",
+  "meaning": "Search",
+  "used_in": "All apps"
+ },
+ {
+  "name": "back",
+  "file": "back.svg",
+  "group": "actions",
+  "meaning": "Back",
+  "used_in": "All apps"
+ },
+ {
+  "name": "forward",
+  "file": "forward.svg",
+  "group": "actions",
+  "meaning": "Open, next",
+  "used_in": "All apps"
+ },
+ {
+  "name": "down",
+  "file": "down.svg",
+  "group": "actions",
+  "meaning": "Open a list",
+  "used_in": "All apps"
+ },
+ {
+  "name": "up",
+  "file": "up.svg",
+  "group": "actions",
+  "meaning": "Close a list",
+  "used_in": "All apps"
+ },
+ {
+  "name": "close",
+  "file": "close.svg",
+  "group": "actions",
+  "meaning": "Close, clear",
+  "used_in": "All apps"
+ },
+ {
+  "name": "check",
+  "file": "check.svg",
+  "group": "actions",
+  "meaning": "Done, correct",
+  "used_in": "All apps"
+ },
+ {
+  "name": "plus",
+  "file": "plus.svg",
+  "group": "actions",
+  "meaning": "Add, one more",
+  "used_in": "All apps"
+ },
+ {
+  "name": "minus",
+  "file": "minus.svg",
+  "group": "actions",
+  "meaning": "One less",
+  "used_in": "Customer cart, hub stock"
+ },
+ {
+  "name": "call",
+  "file": "call.svg",
+  "group": "actions",
+  "meaning": "Call a person",
+  "used_in": "All apps"
+ },
+ {
+  "name": "chat",
+  "file": "chat.svg",
+  "group": "actions",
+  "meaning": "Message a person",
+  "used_in": "Customer help, hub"
+ },
+ {
+  "name": "scan",
+  "file": "scan.svg",
+  "group": "actions",
+  "meaning": "Scan a box, shelf or tag",
+  "used_in": "Hub load, pack, rent"
+ },
+ {
+  "name": "camera",
+  "file": "camera.svg",
+  "group": "actions",
+  "meaning": "Take a photo",
+  "used_in": "Customer prescription, hub check-in"
+ },
+ {
+  "name": "photo",
+  "file": "photo.svg",
+  "group": "actions",
+  "meaning": "Choose a photo",
+  "used_in": "Customer prescription"
+ },
+ {
+  "name": "cart",
+  "file": "cart.svg",
+  "group": "actions",
+  "meaning": "Cart",
+  "used_in": "Customer cart bar"
+ },
+ {
+  "name": "mic",
+  "file": "mic.svg",
+  "group": "actions",
+  "meaning": "Talk",
+  "used_in": "Customer search"
+ },
+ {
+  "name": "mute",
+  "file": "mute.svg",
+  "group": "actions",
+  "meaning": "Sound off",
+  "used_in": "Customer talk"
+ },
+ {
+  "name": "sound",
+  "file": "sound.svg",
+  "group": "actions",
+  "meaning": "Sound on",
+  "used_in": "Customer talk, hub alert"
+ },
+ {
+  "name": "play",
+  "file": "play.svg",
+  "group": "actions",
+  "meaning": "Play, resume",
+  "used_in": "Dashboard hour slider, demo control"
+ },
+ {
+  "name": "stop",
+  "file": "stop.svg",
+  "group": "actions",
+  "meaning": "Stop",
+  "used_in": "Demo control"
+ },
+ {
+  "name": "pause",
+  "file": "pause.svg",
+  "group": "actions",
+  "meaning": "Pause a drone: it hovers",
+  "used_in": "Dashboard supervisor overrides"
+ },
+ {
+  "name": "return",
+  "file": "return.svg",
+  "group": "actions",
+  "meaning": "Return a drone to its hub",
+  "used_in": "Dashboard supervisor overrides"
+ },
+ {
+  "name": "land",
+  "file": "land.svg",
+  "group": "actions",
+  "meaning": "Land a drone at the nearest safe spot",
+  "used_in": "Dashboard supervisor overrides"
+ },
+ {
+  "name": "replay",
+  "file": "replay.svg",
+  "group": "actions",
+  "meaning": "Play again, try again",
+  "used_in": "Dashboard, customer errors"
+ },
+ {
+  "name": "refresh",
+  "file": "refresh.svg",
+  "group": "actions",
+  "meaning": "Run again, update",
+  "used_in": "Peak time failed, offline"
+ },
+ {
+  "name": "undo",
+  "file": "undo.svg",
+  "group": "actions",
+  "meaning": "Undo",
+  "used_in": "Customer cart, hub"
+ },
+ {
+  "name": "send",
+  "file": "send.svg",
+  "group": "actions",
+  "meaning": "Send",
+  "used_in": "Ask your data, chat"
+ },
+ {
+  "name": "edit",
+  "file": "edit.svg",
+  "group": "actions",
+  "meaning": "Edit",
+  "used_in": "Addresses, stock"
+ },
+ {
+  "name": "trash",
+  "file": "trash.svg",
+  "group": "actions",
+  "meaning": "Delete",
+  "used_in": "Addresses, cart"
+ },
+ {
+  "name": "filter",
+  "file": "filter.svg",
+  "group": "actions",
+  "meaning": "Filter",
+  "used_in": "Lists"
+ },
+ {
+  "name": "sort",
+  "file": "sort.svg",
+  "group": "actions",
+  "meaning": "Change the order of a list",
+  "used_in": "Stock forecast, tables"
+ },
+ {
+  "name": "download",
+  "file": "download.svg",
+  "group": "actions",
+  "meaning": "Export a file",
+  "used_in": "Stock forecast, pitch metrics"
+ },
+ {
+  "name": "copy",
+  "file": "copy.svg",
+  "group": "actions",
+  "meaning": "Copy",
+  "used_in": "Pitch metrics, order number"
+ },
+ {
+  "name": "link-out",
+  "file": "link-out.svg",
+  "group": "actions",
+  "meaning": "Opens another place",
+  "used_in": "Digital Sky link"
+ },
+ {
+  "name": "reassign",
+  "file": "reassign.svg",
+  "group": "actions",
+  "meaning": "Give to another vehicle",
+  "used_in": "Order detail, live map"
+ },
+ {
+  "name": "lock",
+  "file": "lock.svg",
+  "group": "actions",
+  "meaning": "Locked, cannot be edited",
+  "used_in": "Airspace, checkout, login"
+ },
+ {
+  "name": "unlock",
+  "file": "unlock.svg",
+  "group": "actions",
+  "meaning": "Unlocked, locker door open",
+  "used_in": "Customer collect"
+ },
+ {
+  "name": "eye",
+  "file": "eye.svg",
+  "group": "actions",
+  "meaning": "Show",
+  "used_in": "Map layers, prescription"
+ },
+ {
+  "name": "eye-off",
+  "file": "eye-off.svg",
+  "group": "actions",
+  "meaning": "Hide",
+  "used_in": "Map layers"
+ },
+ {
+  "name": "layers",
+  "file": "layers.svg",
+  "group": "actions",
+  "meaning": "Map layers",
+  "used_in": "Live map"
+ },
+ {
+  "name": "settings",
+  "file": "settings.svg",
+  "group": "actions",
+  "meaning": "Settings",
+  "used_in": "All apps"
+ },
+ {
+  "name": "sign-out",
+  "file": "sign-out.svg",
+  "group": "actions",
+  "meaning": "Sign out",
+  "used_in": "Customer profile, dashboard"
+ },
+ {
+  "name": "more",
+  "file": "more.svg",
+  "group": "actions",
+  "meaning": "More actions",
+  "used_in": "Rows"
+ },
+ {
+  "name": "torch",
+  "file": "torch.svg",
+  "group": "actions",
+  "meaning": "Torch while scanning",
+  "used_in": "Hub scan"
+ },
+ {
+  "name": "keyboard",
+  "file": "keyboard.svg",
+  "group": "actions",
+  "meaning": "Type it instead",
+  "used_in": "Hub scan, talk"
+ },
+ {
+  "name": "drone",
+  "file": "drone.svg",
+  "group": "things",
+  "meaning": "Drone",
+  "used_in": "All apps"
+ },
+ {
+  "name": "bike",
+  "file": "bike.svg",
+  "group": "things",
+  "meaning": "Bike and rider",
+  "used_in": "All apps"
+ },
+ {
+  "name": "walk",
+  "file": "walk.svg",
+  "group": "things",
+  "meaning": "Delivered on foot",
+  "used_in": "Dashboard, customer tracking"
+ },
+ {
+  "name": "hub",
+  "file": "hub.svg",
+  "group": "things",
+  "meaning": "Hub",
+  "used_in": "Dashboard, customer map"
+ },
+ {
+  "name": "drop-point",
+  "file": "drop-point.svg",
+  "group": "things",
+  "meaning": "Drop point",
+  "used_in": "Customer, dashboard map"
+ },
+ {
+  "name": "pin",
+  "file": "pin.svg",
+  "group": "things",
+  "meaning": "A place",
+  "used_in": "Customer addresses"
+ },
+ {
+  "name": "locate",
+  "file": "locate.svg",
+  "group": "things",
+  "meaning": "Where I am now",
+  "used_in": "Customer map, SOS"
+ },
+ {
+  "name": "parcel",
+  "file": "parcel.svg",
+  "group": "things",
+  "meaning": "Parcel, delivery box",
+  "used_in": "Tracking, orders"
+ },
+ {
+  "name": "bag",
+  "file": "bag.svg",
+  "group": "things",
+  "meaning": "Carry bag",
+  "used_in": "Customer collect"
+ },
+ {
+  "name": "medicine",
+  "file": "medicine.svg",
+  "group": "things",
+  "meaning": "Medicine",
+  "used_in": "Shop, orders"
+ },
+ {
+  "name": "weight",
+  "file": "weight.svg",
+  "group": "things",
+  "meaning": "Weight",
+  "used_in": "Hub pack, cart limit"
+ },
+ {
+  "name": "battery",
+  "file": "battery.svg",
+  "group": "things",
+  "meaning": "Battery",
+  "used_in": "Fleet, order detail"
+ },
+ {
+  "name": "charging",
+  "file": "charging.svg",
+  "group": "things",
+  "meaning": "Charging",
+  "used_in": "Fleet, tracking"
+ },
+ {
+  "name": "cold",
+  "file": "cold.svg",
+  "group": "things",
+  "meaning": "Keep cold",
+  "used_in": "Cold box, orders"
+ },
+ {
+  "name": "wind",
+  "file": "wind.svg",
+  "group": "things",
+  "meaning": "Wind and gusts",
+  "used_in": "Fleet and safety"
+ },
+ {
+  "name": "rain",
+  "file": "rain.svg",
+  "group": "things",
+  "meaning": "Rain",
+  "used_in": "Fleet, tracking"
+ },
+ {
+  "name": "heat",
+  "file": "heat.svg",
+  "group": "things",
+  "meaning": "Heat",
+  "used_in": "Fleet and safety"
+ },
+ {
+  "name": "fog",
+  "file": "fog.svg",
+  "group": "things",
+  "meaning": "Fog, low visibility",
+  "used_in": "Fleet and safety"
+ },
+ {
+  "name": "kite",
+  "file": "kite.svg",
+  "group": "things",
+  "meaning": "Kite season",
+  "used_in": "Fleet, customer cart"
+ },
+ {
+  "name": "calendar",
+  "file": "calendar.svg",
+  "group": "things",
+  "meaning": "A date",
+  "used_in": "Rent, dashboard filters"
+ },
+ {
+  "name": "bell",
+  "file": "bell.svg",
+  "group": "things",
+  "meaning": "Alerts",
+  "used_in": "Dashboard, hub"
+ },
+ {
+  "name": "warning",
+  "file": "warning.svg",
+  "group": "things",
+  "meaning": "Needs attention",
+  "used_in": "All apps, always with words"
+ },
+ {
+  "name": "help",
+  "file": "help.svg",
+  "group": "things",
+  "meaning": "Help",
+  "used_in": "All apps"
+ },
+ {
+  "name": "info",
+  "file": "info.svg",
+  "group": "things",
+  "meaning": "More about this",
+  "used_in": "All apps"
+ },
+ {
+  "name": "star",
+  "file": "star.svg",
+  "group": "things",
+  "meaning": "Rate a delivery",
+  "used_in": "Customer rating"
+ },
+ {
+  "name": "card",
+  "file": "card.svg",
+  "group": "things",
+  "meaning": "Payment card",
+  "used_in": "Customer checkout"
+ },
+ {
+  "name": "offline",
+  "file": "offline.svg",
+  "group": "things",
+  "meaning": "No connection",
+  "used_in": "All apps"
+ },
+ {
+  "name": "tools",
+  "file": "tools.svg",
+  "group": "things",
+  "meaning": "Service, repair",
+  "used_in": "Fleet, rental units"
+ }
+]
