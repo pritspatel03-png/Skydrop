@@ -9,6 +9,9 @@ import {
   HubButton, HubAlert, DroneCard, CameraScanner, StepList, ResultPanel,
   HubScreenTopBar, HubTabBar, useHubLayout, type HubTab,
 } from '../../../components/hub';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Art } from '@skydrop/ui-native/src/art';
+import { HubLaunched, HubLoad } from '../../../components/design/RH06';
 import { listHubOrders, loadHubDrone, shortOrderId, type LoadResult } from '../../../lib/hubOrders';
 import { useHubStore } from '../../../lib/store';
 
@@ -42,6 +45,7 @@ export default function Load() {
 
   const [manual, setManual] = useState(false);
   const [code, setCode] = useState('');
+  const [scanned, setScanned] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(preview('HM-05--wrong-box','S3x-08') ? 'Wrong box. Scan the box for this order.' : null);
   const [result, setResult] = useState<LoadResult | null>(preview('HM-05--launched','S3x-07') ? {id:orderId,status:'in_flight',flight:{id:'test',eta_at:new Date(Date.now()+720000).toISOString()}} : null);
 
@@ -71,12 +75,88 @@ export default function Load() {
   function submit(boxQr: string) {
     if (!drone) return setError('No drone assigned yet — accept the order first.');
     setError(null);
+    setScanned(boxQr.trim());
     load.mutate(boxQr.trim());
   }
 
   const currentStep = 1; // step 0 (packed) done; now scanning the box QR
 
   const shortId = shortOrderId(orderId);
+  const tail = (id: string) => shortOrderId(id).slice(3);
+  const wide = layout.wide && !!(result || drone);
+
+  if (wide && result) {
+    const now = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+    const next = ready.data?.items.find((o) => o.id !== orderId);
+    return (
+      <View style={layout.page}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+          <HubLaunched
+            title={drone ? `${drone.name} has left` : 'The drone has left'}
+            sub={`${shortId} is off your hands. It flies itself.`}
+            eta={result.flight?.eta_at ? { label: 'Arrives about', value: new Date(result.flight.eta_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) } : undefined}
+            art={<View style={{ paddingLeft: 260, paddingTop: 170 }}><Art name="drone-leaving" width={560} /></View>}
+            checks={[{ label: 'Right box', time: now }, ...(drone ? [{ label: `${drone.battery_pct}% charged`, time: now }] : [])]}
+            next={next ? { label: 'Next to leave', code: shortOrderId(next.id), note: `${next.items_count} items, packed` } : undefined}
+            button={next ? { label: `Load ${shortOrderId(next.id)}`, onPress: () => router.replace(`/orders/${next.id}/load`) } : { label: 'Back to orders', onPress: () => router.replace('/orders') }}
+          />
+        </SafeAreaView>
+        <HubTabBar active="load" onPress={onTab} isPharmacist={isPharmacist} />
+      </View>
+    );
+  }
+
+  if (wide && drone) {
+    const wrong = !!error;
+    const otherBox = scanned?.startsWith('box:ord_') && scanned !== `box:${orderId}` ? scanned.slice(4) : null;
+    return (
+      <View style={layout.page}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+          <HubLoad
+            headline={wrong ? (otherBox ? 'Wrong box' : 'Not launched') : `Scan ${shortId}`}
+            sub={error ?? `Point the camera at the label on the box. ${drone.name} is waiting.`}
+            wrong={wrong}
+            frame={
+              <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 32, gap: 12 }}>
+                {manual ? (
+                  <>
+                    <Text style={{ fontSize: 16, color: h.slate }}>Type the code printed under the box QR.</Text>
+                    <TextInput
+                      accessibilityLabel="Box code"
+                      value={code}
+                      onChangeText={setCode}
+                      placeholder="box:ord_000123"
+                      placeholderTextColor={h.slate}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      style={{ height: 64, borderRadius: 16, paddingHorizontal: 16, fontSize: 22, color: h.ink, borderWidth: 2, borderColor: h.ink, backgroundColor: h.bgCard }}
+                    />
+                    <HubButton
+                      label={load.isPending ? 'Launching\u2026' : 'Confirm loaded'}
+                      variant={code.trim() && !load.isPending ? 'primary' : 'disabled'}
+                      xl
+                      onPress={() => code.trim() && !load.isPending && submit(code)}
+                    />
+                  </>
+                ) : wrong ? null : (
+                  <CameraScanner hint="Point at the QR on the box" onTypeInstead={() => setManual(true)} onScanned={(data) => { if (!load.isPending) submit(data); }} />
+                )}
+              </View>
+            }
+            scanned={otherBox ? { label: 'You scanned', code: tail(otherBox), note: 'Not this order.\nPut it back on the rack.' } : undefined}
+            primary={wrong ? { label: 'Scan again', onPress: () => { setError(null); setScanned(null); setManual(false); } } : undefined}
+            title={`Load ${drone.name}`}
+            titleSub={`${drone.battery_pct}% charged`}
+            art={<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Art name="drone-side" width={420} /></View>}
+            needs={{ label: `${drone.name} needs`, code: tail(orderId), note: `Look on the rack for the label that ends in ${tail(orderId).slice(-2)}.` }}
+            secondary={{ label: manual ? 'Use camera' : 'Type the code', onPress: () => { setError(null); setManual(!manual); } }}
+            after="After the right box, close the latch. It checks itself and takes off."
+          />
+        </SafeAreaView>
+        <HubTabBar active="load" onPress={onTab} isPharmacist={isPharmacist} />
+      </View>
+    );
+  }
 
   if (result) {
     const eta = etaMinutes(result.flight?.eta_at ?? null);

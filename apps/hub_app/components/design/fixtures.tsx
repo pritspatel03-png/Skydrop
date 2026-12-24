@@ -7,6 +7,7 @@ import { HubTabBar, type HubTab } from '../hub';
 import { HubLogin } from './RH01';
 import { BoxArt, DroneBack, HubBoard } from './RH02';
 import { HubQuiet } from './RH04';
+import { BoxArt as LoadBox, HubLaunched, HubLoad, LaunchArt, PadArt } from './RH06';
 import { DroneReady, GelArt, HubPack, SachetsArt, ScaleArt, StripsArt, SyrupArt } from './RH05';
 import { GoingBack, RefundAmount, RejectView, ShelfCount } from './RH03';
 
@@ -89,6 +90,42 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
           problem={none}
           scale={{ tone: 'bad', headline: '165 g too heavy', hint: 'That is the weight of one cough syrup. Count them again.', body: <View style={{ position: 'absolute', left: 36, top: -81 }}><ScaleArt /></View>, measuredG: 1585, expectedG: 1420, toleranceG: 50, limitG: 2500 }}
           actions={{ primary: btn('Weigh again'), secondary: btn('Type weight') }}
+        />
+      </Wide>
+    ),
+  },
+  'RH-06': {
+    default: () => (
+      <Wide active="load">
+        <HubLoad
+          headline="Wrong box"
+          sub="Nothing took off. Garud-2 is waiting."
+          wrong
+          frame={<LoadBox />}
+          scanned={{ label: 'You scanned', code: '2410', note: 'Flies later, with Garud-3.\nPut it back on the rack.' }}
+          primary={btn('Scan again')}
+          title="Load Garud-2"
+          titleSub="Pad 2, 74% charged"
+          leave={{ value: '2 min', note: 'to leave' }}
+          art={<PadArt />}
+          needs={{ label: 'Garud-2 needs', code: '2412', note: 'Look on the rack for the label that ends in 12.' }}
+          secondary={btn('Type the code')}
+          after="After the right box, close the latch. It checks itself and takes off."
+        />
+      </Wide>
+    ),
+  },
+  'RH-07': {
+    default: () => (
+      <Wide active="load">
+        <HubLaunched
+          title="Garud-2 has left"
+          sub="SD-2412 is off your hands. It flies itself."
+          eta={{ label: 'Arrives', value: '18:21\u201318:29' }}
+          art={<LaunchArt />}
+          checks={[{ label: 'Right box', time: '18:10' }, { label: 'Latch closed', time: '18:11' }, { label: '78% charged', time: '18:12' }, { label: 'Route clear', time: '18:12' }]}
+          next={{ label: 'Next to leave', code: 'SD-2413', note: '6 min, not packed yet' }}
+          button={btn('Pack SD-2413')}
         />
       </Wide>
     ),
