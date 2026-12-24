@@ -104,6 +104,11 @@ const pages = {
       '', '', '', '', 'parted', '', '', '', '',
     ],
   ],
+  s7x02: ['1-customer-app/S7x-02-battery-kite/S7x-02-battery-kite', ['charging', 'gauge', 'bike', 'rail', 'bikeRow', 'droneRow', 'para', 'ors']],
+  s7x01: [
+    '1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order',
+    ['wave', 'bar', 'rowTelmi', 'rowOrs', 'pharmacist', 'thread', 'keptTelmi', 'keptOrs', ''],
+  ],
 };
 for (const [id, [path, names]] of Object.entries(pages)) {
   // 24 px icons come from the shared icon set instead.

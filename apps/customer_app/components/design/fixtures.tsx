@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { theme } from '@skydrop/ui-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Scene } from '@skydrop/ui-native/src/art';
+import { Icon, Scene } from '@skydrop/ui-native/src/art';
 import { RxView } from './RC05';
 import { CheckoutChoose, CheckoutConfirming, CheckoutDeclined, OptionRow } from './RC06';
 import { scenes as rc06 } from './scenes-rc06';
@@ -11,6 +11,10 @@ import { scenes as rc07 } from './scenes-rc07';
 import { CollectCode, DoorOpen, RateView } from './RC08';
 import { scenes as rc08 } from './scenes-rc08';
 import { Addresses, Offline, Privacy } from './RC09';
+import { HoldBar, Listening, Ordering, Refusal, SmallMic, TalkPage } from './S7x01';
+import { scenes as s7x01 } from './scenes-s7x01';
+import { BatteryWaiting, KiteCart } from './S7x02';
+import { scenes as s7x02 } from './scenes-s7x02';
 import { scenes as rc09 } from './scenes-rc09';
 import { scenes as rc05 } from './scenes-rc05';
 import { Code, Phone, Welcome } from './RC01';
@@ -20,6 +24,7 @@ import { NoResult, Product, Results } from './RC03';
 import { CartView, type CartRow } from './RC04';
 
 const none = () => {};
+const silent = { on: false, label: 'Silent', a11y: 'Replies are silent. Turn sound on', onPress: none };
 
 const drawnMap = (xml: string) => (width: number, height: number) => (
   <Scene xml={xml} width={width} height={height} fit="slice" />
@@ -619,6 +624,128 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       />
     ),
   },
+  'S7x-01': {
+    listening: () => (
+      <TalkPage onBack={none} sound={silent}>
+        <Listening
+          title={'Tell me what\nyou need'}
+          hint="Try “my dad’s BP tablets, same as last month”."
+          wave={<Scene xml={s7x01.wave} width={390} height={300} />}
+          status="Listening"
+          time="0:04"
+          mic={
+            <View style={sample.bigMic}>
+              <Icon name="mic" size={32} />
+            </View>
+          }
+          action="Let go to send"
+          note={'Up to 30 seconds. The recording is deleted\nonce it becomes text.'}
+          links={[
+            { label: 'Tap instead of hold', onPress: none },
+            { label: 'Type instead', onPress: none },
+          ]}
+        />
+      </TalkPage>
+    ),
+    'cart-filled': () => (
+      <TalkPage onBack={none} sound={silent}>
+        <Ordering
+          said={[
+            { me: true, text: '“my dad’s BP tablets, same as last month”' },
+            { me: false, text: 'Added the same strip as your order on 25\u00a0Jan.' },
+            { me: true, strong: true, text: '“and 2 packs of ORS”' },
+          ]}
+          reply={'Two packs added.\nAnything else?'}
+          bar={<HoldBar label="Hold to add more" mic={<SmallMic label="Hold to talk" />} />}
+          listTitle="Your order"
+          items={[
+            { id: 't', art: <Scene xml={s7x01.rowTelmi} width={64} height={64} />, name: 'Telmisartan 40 mg', sub: '30 tablets. Uses your\napproved prescription', price: '₹41' },
+            { id: 'o', art: <Scene xml={s7x01.rowOrs} width={64} height={64} />, name: 'ORS sachets', sub: '2 packs, 10 sachets', price: '₹210', undo: none },
+          ]}
+          totalLabel="Items"
+          total="₹251"
+          totalNote="Delivery is added in your cart. You pay there."
+          cta={{ label: 'View cart, ₹251', onPress: none }}
+        />
+      </TalkPage>
+    ),
+    refusal: () => (
+      <TalkPage onBack={none} sound={silent}>
+        <Refusal
+          said="“can I take 2 of these if my headache is bad?”"
+          title={'That’s one for\na pharmacist'}
+          body={'I can’t advise on doses or symptoms.\nKavya can.'}
+          pharmacist={{ name: 'Kavya J., pharmacist', sub: 'Usually replies in 5 min' }}
+          ask={{ label: 'Ask Kavya', onPress: none }}
+          kept={{
+            art: (
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <Scene xml={s7x01.keptTelmi} width={40} height={40} />
+                <Scene xml={s7x01.keptOrs} width={40} height={40} />
+              </View>
+            ),
+            text: '2 items kept in your order',
+            view: { label: 'View', onPress: none },
+          }}
+          bar={<HoldBar label="Hold to add more" mic={<SmallMic label="Hold to talk" />} />}
+        />
+      </TalkPage>
+    ),
+  },
+  'S7x-02': {
+    'battery-wait': () => (
+      <BatteryWaiting
+        onBack={none}
+        title="Order SD-2412"
+        arrives="Arrives"
+        window="18:21–18:29"
+        sub="With about 8 min waiting for a charged drone"
+        art={
+          <View>
+            <Scene xml={s7x02.charging} width={390} height={304} />
+            <Text style={[sample.artLabel, { left: 20, top: 14 }]}>Garud-2 is charging</Text>
+            <Text style={[sample.artLabel, { left: 283, top: 128, width: 110, textAlign: 'center' }]}>Your home</Text>
+          </View>
+        }
+        battery={62}
+        needed={78}
+        charged="62% charged"
+        leaves="Leaves at 78%, about 18:12"
+        note="Drones only take trips they can finish with 20% battery left."
+        bikeArt={<Scene xml={s7x02.bike} width={92} height={73.274} />}
+        bikeLabel="Bike would take"
+        bikeValue="32–40 min"
+        action={{ label: 'Switch to bike', onPress: none }}
+      />
+    ),
+    'kite-season': () => (
+      <KiteCart
+        onBack={none}
+        title="Your cart"
+        date="Thu 14 Jan"
+        headline={'Drones rest until\n19:30'}
+        body={'Kite strings can bring a drone down. Until 17\u00a0Jan they fly only before 07:00 and after 19:30.'}
+        rail={<Scene xml={s7x02.rail} width={350} height={150} />}
+        now={{ label: 'Now 17:16', left: 165.8 }}
+        hours={[
+          { label: '00', left: 0 },
+          { label: '07:00', left: 84, strong: true },
+          { label: '19:30', left: 262.4, strong: true },
+          { label: '24', left: 332 },
+        ]}
+        options={[
+          { key: 'bike', art: <Scene xml={s7x02.bikeRow} width={78} height={62.124} />, name: 'Bike now', value: '28–36 min', on: true, onPress: none },
+          { key: 'drone', art: <Scene xml={s7x02.droneRow} width={78} height={54.6} />, name: 'Drone tonight', value: '19:34–19:42', on: false, onPress: none },
+        ]}
+        rows={[
+          { art: <Scene xml={s7x02.para} width={44} height={44} />, name: 'Paracetamol 650 mg, 2 strips', price: '₹64' },
+          { art: <Scene xml={s7x02.ors} width={44} height={44} />, name: 'ORS, 5 sachets', price: '₹105' },
+          { name: 'Delivery', price: '₹25' },
+        ]}
+        cta={{ label: 'Go to payment, ₹194', onPress: none }}
+      />
+    ),
+  },
   'RC-09': {
     'saved-addresses': () => (
       <Addresses
@@ -813,6 +940,8 @@ const c = theme.colors;
 const f = theme.fonts;
 const ink = { includeFontPadding: false, color: c.ink, fontFamily: f.regular } as const;
 const sample = StyleSheet.create({
+  artLabel: { ...ink, position: 'absolute', fontFamily: f.semibold, fontSize: 15 },
+  bigMic: { width: 88, height: 88, borderRadius: 44, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
   stamp: {
     ...ink,
     position: 'absolute',

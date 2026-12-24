@@ -29,6 +29,7 @@ const reply = (over: object) => ({
 });
 
 async function type(message: string) {
+  if (!screen.queryByLabelText('Type instead…')) await act(async () => fireEvent.press(screen.getByText('Type instead')));
   const input = screen.getByLabelText('Type instead…');
   await act(async () => fireEvent.changeText(input, message));
   await act(async () => fireEvent(screen.getByLabelText('Type instead…'), 'submitEditing'));
@@ -50,8 +51,8 @@ describe('talk to order', () => {
     await type('add milk');
     expect(await screen.findByText('Added milk.')).toBeTruthy();
     expect(applyChanges).toHaveBeenCalledWith(changes);
-    expect(screen.getByText('✓ Milk × 2')).toBeTruthy();
-    expect(screen.getByText('View cart ·')).toBeTruthy();
+    expect(screen.getByText('2 × ₹30')).toBeTruthy();
+    expect(screen.getByText('View cart, ₹60')).toBeTruthy();
   });
 
   it('offers a pharmacist after a refusal', async () => {
@@ -74,7 +75,8 @@ describe('talk to order', () => {
     jest.mocked(sendMessage).mockResolvedValue(reply({}) as never);
     await show(<Talk />);
     await act(async () => fireEvent(screen.getByLabelText('Hold to talk'), 'pressIn'));
-    expect(screen.getByText('Listening… 0:02')).toBeTruthy();
+    expect(screen.getByText('Listening')).toBeTruthy();
+    expect(screen.getByText('0:02')).toBeTruthy();
     await act(async () => fireEvent(screen.getByLabelText('Hold to talk'), 'pressOut'));
     expect(mockRecorder.stop).toHaveBeenCalled();
     expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ audioUri: 'file:///m.m4a' }));
@@ -107,9 +109,10 @@ describe('waiting for a charged drone', () => {
   it('explains the wait and lets the customer keep the drone', async () => {
     await show(<BatteryWaitView id="ord_ABC123456" wait={wait} onBack={() => {}} />);
     expect(screen.getByText('15:35–15:43')).toBeTruthy();
-    expect(screen.getByText(/SD-2 is charging \(40% of 58% needed\)/)).toBeTruthy();
+    expect(screen.getByText('SD-2 is charging')).toBeTruthy();
+    expect(screen.getByText('40% charged')).toBeTruthy();
     expect(screen.getByText('Simulated data')).toBeTruthy();
     await act(async () => fireEvent.press(screen.getByText('Keep drone')));
-    expect(screen.queryByText('Faster by bike now?', { exact: false })).toBeNull();
+    expect(screen.queryByText('Keep drone')).toBeNull();
   });
 });

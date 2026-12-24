@@ -2,32 +2,23 @@
 import { CallButton } from '../components/SosParts';
 import { callNumber, getSosConfig, useSos } from '../lib/sos';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, {
-  FadeIn,
-  Keyframe,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import {
   AudioModule,
   RecordingPresets,
   setAudioModeAsync,
   useAudioPlayer,
-  useAudioPlayerStatus,
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
 import * as Speech from 'expo-speech';
-import { Ionicons } from '@expo/vector-icons';
-import { formatPaise } from '@skydrop/shared';
-import { BackButton, Body, Button, Caption, H1, RollingNumber, Screen, haptics, theme, useMotion } from '@skydrop/ui-native';
+import { Body, Button, Caption, haptics, theme, useMotion } from '@skydrop/ui-native';
+import { Art, Icon, Scene } from '@skydrop/ui-native/src/art';
+import { HoldBar, Listening, Ordering, Refusal, SmallMic, TalkPage } from '../components/design/S7x01';
+import { scenes } from '../components/design/scenes-s7x01';
+import { packArt, rupees } from '../lib/shop';
 import { applyChanges, audioUrl, sendMessage, type AssistantReply } from '../lib/assistant';
 import { cartSubtotalPaise, useAppStore } from '../lib/store';
 import { useT } from '../lib/i18n';
@@ -43,7 +34,7 @@ export default function Talk() {
   const router = useRouter();
   const sosNumber = useSos((x) => x.number) ?? '112';
   const t = useT();
-  const { reduced } = useMotion();
+
   const name = useAppStore((s) => s.user?.name?.split(' ')[0]);
   const cart = useAppStore((s) => s.cart);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -52,16 +43,19 @@ export default function Talk() {
   const [error, setError] = useState('');
   const [recording, setRecording] = useState(false);
   const [screenReader, setScreenReader] = useState(false);
+  const [soundOn, setSoundOn] = useState(false); // replies can name a medicine
+  const [tapMode, setTapMode] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [undo, setUndo] = useState<Record<string, number>>({}); // product id → qty before the last reply
+  const [askOpen, setAskOpen] = useState(false);
   const session = useRef<string | undefined>(undefined);
   const counter = useRef(0);
   const holding = useRef(false);
-  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
   const meter = useAudioRecorderState(recorder, 50);
   const seconds = recording ? Math.floor(meter.durationMillis / 1000) : 0;
   const player = useAudioPlayer();
-  const playing = useAudioPlayerStatus(player).playing;
 
   useEffect(() => {
     void AccessibilityInfo.isScreenReaderEnabled().then(setScreenReader);
@@ -90,8 +84,12 @@ export default function Talk() {
         ...m.map((x) => (x.id === mine ? { ...x, text: reply.transcript } : x)),
         { id: ++counter.current, from: 'bot', text: reply.reply_text, audio: reply.reply_audio_url, refused: reply.refused, emergency: reply.actions?.includes('emergency') },
       ]);
-      say({ text: reply.reply_text, audio: reply.reply_audio_url });
+      if (soundOn) say({ text: reply.reply_text, audio: reply.reply_audio_url });
+      setAskOpen(false);
+      const before = useAppStore.getState().cart;
       await applyChanges(reply.cart_changes);
+      setUndo(Object.fromEntries(reply.cart_changes.filter((c) => c.op === 'add')
+        .map((c) => [c.product_id, before.find((i) => i.product_id === c.product_id)?.qty ?? 0])));
       if (reply.cart_changes.length) haptics.light();
     } catch (e) {
       const code = (e as { code?: string }).code;
@@ -133,7 +131,15 @@ export default function Talk() {
     if (recording && meter.durationMillis >= MAX_S * 1000) void stopRecording();
   }, [recording, meter.durationMillis]);
 
-  const refused = [...messages].reverse().find((m) => m.from === 'bot')?.refused === true;
+  useEffect(() => {
+    if (!Object.keys(undo).length) return;
+    const timer = setTimeout(() => setUndo({}), 6000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  const tap = tapMode || screenReader;
+  const bot = [...messages].reverse().find((m) => m.from === 'bot');
+  const refused = bot?.from === 'bot' && bot.refused;
   const typed = () => {
     const value = text.trim();
     if (!value || busy) return;
@@ -141,133 +147,171 @@ export default function Talk() {
     void send({ text: value });
   };
 
+  const micPress = {
+    disabled: busy,
+    label: t(tap ? (recording ? 'talkTapStop' : 'talkTapStart') : 'talkHold'),
+    onPressIn: tap ? undefined : startRecording,
+    onPressOut: tap ? undefined : stopRecording,
+    onPress: tap ? () => (recording ? stopRecording() : startRecording()) : undefined,
+  };
+  const input = typing && (
+    <TextInput
+      style={styles.input}
+      value={text}
+      onChangeText={setText}
+      onSubmitEditing={typed}
+      returnKeyType="send"
+      autoFocus
+      placeholder={t('talkType')}
+      placeholderTextColor={theme.colors.muted}
+      accessibilityLabel={t('talkType')}
+      maxLength={500}
+    />
+  );
+  const alert = !!error && (
+    <Caption accessibilityRole="alert" style={styles.error}>
+      {error}
+    </Caption>
+  );
+  const listening = recording || !bot;
+  const bar = (
+    <HoldBar
+      label={t(tap ? 'talkMoreTap' : 'talkMore')}
+      mic={<SmallMic {...micPress} />}
+    />
+  );
+  const typeLink = (
+    <Pressable accessibilityRole="button" onPress={() => setTyping((v) => !v)} style={styles.typeLink}>
+      <Body style={styles.typeLinkText}>{t('talkTypeLink')}</Body>
+    </Pressable>
+  );
+  const emergency = bot?.from === 'bot' && bot.emergency;
+
+  let body: React.ReactNode;
+  if (listening) {
+    body = (
+      <Listening
+        title={t('talkAsk')}
+        hint={name ? t('talkHello', { name }) : t('talkTry')}
+        wave={<Wave recording={recording} level={meter.metering} />}
+        status={recording ? t('talkListen') : busy ? '…' : t('talkHoldStatus')}
+        warn={seconds >= WARN_S}
+        time={recording ? `0:${String(seconds).padStart(2, '0')}` : undefined}
+        mic={<Mic recording={recording} level={meter.metering} {...micPress} />}
+        action={recording ? t(tap ? 'talkTapStop' : 'talkRelease') : micPress.label}
+        note={t('talkPrivacy')}
+        links={[
+          { label: t(tapMode ? 'talkHoldMode' : 'talkTapMode'), onPress: () => setTapMode((v) => !v) },
+          { label: t('talkTypeLink'), onPress: () => setTyping((v) => !v) },
+        ]}
+      />
+    );
+  } else if (refused) {
+    body = (
+      <Refusal
+        said={quoted(messages, 1)}
+        title={t('talkRefuseTitle')}
+        body={t('talkRefuseBody')}
+        ask={{ label: t('talkAskPharmacist'), onPress: () => setAskOpen(true) }}
+        extra={
+          <View style={styles.extra}>
+            <Body>{bot!.text}</Body>
+            {askOpen && <Caption>{t('talkPharmacistHub')}</Caption>}
+            {emergency && (
+              <>
+                <CallButton number={sosNumber} onPress={() => void getSosConfig()
+                  .then((c) => callNumber(sosNumber, router, c.demo), () => callNumber(sosNumber, router))} />
+                <Button label={t('talkSos')} variant="secondary" onPress={() => router.push('/(tabs)/sos')} />
+              </>
+            )}
+            {typeLink}
+          </View>
+        }
+        kept={cart.length ? {
+          art: <View style={styles.keptArt}>{cart.slice(0, 2).map((i) => <Art key={i.product_id} name={artFor(i.name)} width={40} />)}</View>,
+          text: cart.length === 1 ? t('talkKeptOne') : t('talkKept', { n: cart.length }),
+          view: { label: t('talkView'), onPress: () => router.push('/cart') },
+        } : undefined}
+        bar={bar}
+      />
+    );
+  } else {
+    const total = rupees(cartSubtotalPaise(cart));
+    body = (
+      <Ordering
+        said={[
+          ...(quoted(messages, 1) ? [{ me: true, strong: true, text: quoted(messages, 1) }] : []),
+        ]}
+        reply={busy ? '…' : bot!.text}
+        bar={bar}
+        listTitle={t('talkOrder')}
+        items={cart.map((i) => ({
+          id: i.product_id,
+          art: <Art name={artFor(i.name)} width={64} />,
+          name: i.name,
+          sub: t('talkQty', { qty: i.qty, price: rupees(i.price_paise) }),
+          price: rupees(i.qty * i.price_paise),
+          undo: i.product_id in undo ? () => {
+            useAppStore.getState().setQty(i.product_id, undo[i.product_id]!);
+            setUndo((u) => Object.fromEntries(Object.entries(u).filter(([id]) => id !== i.product_id)));
+          } : undefined,
+        }))}
+        totalLabel={t('talkItems')}
+        total={total}
+        totalNote={t('talkDelivery')}
+        cta={{ label: t('talkViewCartTotal', { total }), onPress: () => router.push('/cart') }}
+      />
+    );
+  }
+
   return (
-    <Screen avoidKeyboard>
-      <View style={styles.header}>
-        <BackButton onPress={() => router.back()} />
-        <H1 style={{ fontSize: 24 }}>{t('talkTitle')}</H1>
-      </View>
-
-      <ScrollView
-        ref={scroller}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
-        onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: !reduced })}
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <TalkPage
+        onBack={() => router.back()}
+        sound={{
+          on: soundOn,
+          label: t(soundOn ? 'talkSoundOn' : 'talkSilent'),
+          a11y: t(soundOn ? 'talkSoundOffA11y' : 'talkSoundOnA11y'),
+          onPress: () => {
+            if (soundOn) {
+              Speech.stop();
+              player.pause();
+            } else if (bot?.from === 'bot') say(bot);
+            setSoundOn(!soundOn);
+          },
+        }}
       >
-        <View style={styles.bot}>
-          <Body>{t('talkHello', { name: name ?? t('friend') })}</Body>
-        </View>
-        {messages.map((m) =>
-          m.from === 'me' ? (
-            <Animated.View key={m.id} entering={reduced ? FadeIn.duration(150) : rise(300)} style={styles.me}>
-              {m.voice && <Waveform />}
-              <Words text={m.text} animate={m.voice} />
-            </Animated.View>
-          ) : (
-            <View key={m.id} style={{ gap: 8 }}>
-              <Animated.View entering={reduced ? FadeIn.duration(150) : grow} style={styles.bot}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('talkPlay')}
-                  hitSlop={16}
-                  onPress={() => say(m)}
-                  style={{ marginBottom: 2 }}
-                >
-                  {playing && m.id === counter.current ? (
-                    <Equalizer />
-                  ) : (
-                    <Ionicons name="volume-medium-outline" size={18} color={theme.colors.primary} />
-                  )}
-                </Pressable>
-                <Body>{m.text}</Body>
-              </Animated.View>
-              {m.emergency ? (
-                <View style={{ gap: 8 }}>
-                  <CallButton number={sosNumber} onPress={() => void getSosConfig()
-                    .then((c) => callNumber(sosNumber, router, c.demo), () => callNumber(sosNumber, router))} />
-                  <Button label={t('talkSos')} variant="secondary" onPress={() => router.push('/(tabs)/sos')} />
-                </View>
-              ) : m.refused && <PharmacistHandoff />}
-            </View>
-          ),
-        )}
-        {busy && <Typing />}
-      </ScrollView>
-
-      {!!error && (
-        <Caption accessibilityRole="alert" style={{ color: theme.colors.error, marginBottom: 8 }}>
-          {error}
-        </Caption>
-      )}
-
-      {!!cart.length && !recording && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-          {cart.map((item) => (
-            <Animated.View
-              key={item.product_id}
-              entering={reduced ? FadeIn.duration(150) : popIn}
-              style={[styles.chip, refused && styles.chipQuiet]}
-            >
-              <Body style={[styles.chipText, refused && { color: theme.colors.ink }]}>
-                {(refused ? '' : '✓ ') + `${item.name} × ${item.qty}`}
-              </Body>
-            </Animated.View>
-          ))}
-        </ScrollView>
-      )}
-
-      {recording && (
-        <Body
-          accessibilityLiveRegion="polite"
-          style={[styles.listening, seconds >= WARN_S && { color: theme.colors.warningText }]}
-        >
-          {t('talkListening', { time: `0:${String(seconds).padStart(2, '0')}` })}
-        </Body>
-      )}
-      <View style={[styles.inputRow, recording && { justifyContent: 'center' }]}>
-        {!recording && (
-          <TextInput
-            style={styles.input}
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={typed}
-            returnKeyType="send"
-            placeholder={t('talkType')}
-            placeholderTextColor={theme.colors.muted}
-            accessibilityLabel={t('talkType')}
-            maxLength={500}
-          />
-        )}
-        <Mic
-          recording={recording}
-          level={meter.metering}
-          disabled={busy}
-          label={t(screenReader ? (recording ? 'talkTapStop' : 'talkTapStart') : 'talkHold')}
-          onPressIn={screenReader ? undefined : startRecording}
-          onPressOut={screenReader ? undefined : stopRecording}
-          onPress={screenReader ? () => (recording ? stopRecording() : startRecording()) : undefined}
-        />
-      </View>
-      {recording ? (
-        <Caption style={{ textAlign: 'center', marginTop: 8 }}>{t('talkLetGo')}</Caption>
-      ) : cart.length && !refused ? (
-        <Pressable accessibilityRole="button" style={styles.viewCart} onPress={() => router.push('/cart')}>
-          <Body style={{ fontFamily: theme.fonts.bold, fontSize: 17 }}>{t('talkViewCart')}</Body>
-          <RollingNumber value={formatPaise(cartSubtotalPaise(cart))} style={{ fontFamily: theme.fonts.bold, fontSize: 17, color: theme.colors.ink }} />
-        </Pressable>
-      ) : null}
-    </Screen>
+        {body}
+        {alert}
+        {input}
+        {!listening && !refused && !typing ? typeLink : null}
+      </TalkPage>
+    </KeyboardAvoidingView>
   );
 }
 
-// ---- motion pieces ----
-const rise = (ms: number) => new Keyframe({ 0: { opacity: 0, transform: [{ translateY: 40 }] }, 100: { opacity: 1, transform: [{ translateY: 0 }] } }).duration(ms);
-const grow = new Keyframe({ 0: { opacity: 0, transform: [{ scale: 0.92 }] }, 100: { opacity: 1, transform: [{ scale: 1 }] } }).duration(220);
-const popIn = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.6 }] },
-  70: { opacity: 1, transform: [{ scale: 1.1 }] },
-  100: { opacity: 1, transform: [{ scale: 1 }] },
-}).duration(300);
+const quoted = (messages: Message[], back: number) => {
+  const mine = messages.filter((m) => m.from === 'me');
+  const m = mine[mine.length - back];
+  return m ? `“${m.text}”` : '';
+};
+const artFor = (name: string) => packArt({ name, pack_size: null, needs_prescription: false });
+
+// The design's string; while recording it rises with the mic level.
+function Wave({ recording, level }: { recording: boolean; level?: number }) {
+  const { reduced } = useMotion();
+  const loud = recording ? Math.max(0, Math.min(1, ((level ?? -60) + 60) / 60)) : 0;
+  const v = useSharedValue(1);
+  useEffect(() => {
+    v.value = reduced ? 1 : withTiming(recording ? 0.3 + loud : 0.15, { duration: 80 });
+  }, [recording, loud, reduced, v]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: v.value }] }));
+  return (
+    <Animated.View style={style}>
+      <Scene xml={scenes.wave} width={390} height={300} />
+    </Animated.View>
+  );
+}
 
 function Mic({ recording, level, disabled, label, ...press }: {
   recording: boolean; level?: number; disabled: boolean; label: string;
@@ -287,10 +331,10 @@ function Mic({ recording, level, disabled, label, ...press }: {
   const button = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const inner = useAnimatedStyle(() => ({ transform: [{ scale: 1.15 + ring.value * 0.35 }] }));
   const outer = useAnimatedStyle(() => ({ transform: [{ scale: 1.3 + ring.value * 0.7 }] }));
-  const size = recording ? 84 : 56;
+  const size = 88;
   const circle = { width: size, height: size, borderRadius: size / 2 };
   return (
-    <View style={recording ? { marginVertical: 14 } : undefined}>
+    <View>
       {recording && !reduced && <Animated.View style={[styles.ring, circle, outer, { opacity: 0.12 }]} />}
       {recording && <Animated.View style={[styles.ring, circle, inner, { opacity: 0.25 }]} />}
       <Animated.View style={button}>
@@ -299,107 +343,22 @@ function Mic({ recording, level, disabled, label, ...press }: {
           disabled={disabled}
           accessibilityRole="button"
           accessibilityLabel={label}
-          style={[circle, styles.mic, recording && { backgroundColor: theme.colors.error }, disabled && { opacity: 0.4 }]}
+          style={[circle, styles.mic, disabled && { opacity: 0.4 }]}
         >
-          <Ionicons name="mic" size={recording ? 32 : 24} color={recording ? theme.colors.surface : theme.colors.ink} />
+          <Icon name="mic" size={32} color={theme.colors.ink} />
         </Pressable>
       </Animated.View>
     </View>
   );
 }
 
-const WAVE = [6, 12, 18, 9, 22, 16, 8, 18, 24, 12, 6, 16, 10];
-function Waveform() {
-  return (
-    <View style={styles.wave} accessibilityElementsHidden>
-      {WAVE.map((h, i) => (
-        <View key={i} style={{ width: 2.5, height: h, borderRadius: 2, backgroundColor: theme.colors.accent }} />
-      ))}
-    </View>
-  );
-}
-
-// The transcript arrives in one piece; show it word by word.
-function Words({ text, animate }: { text: string; animate: boolean }) {
-  const { reduced } = useMotion();
-  const words = text.split(' ');
-  const [shown, setShown] = useState(animate && !reduced ? 1 : words.length);
-  useEffect(() => {
-    if (!animate || reduced) return setShown(words.length);
-    if (shown >= words.length) return;
-    const timer = setTimeout(() => setShown((n) => n + 1), 60);
-    return () => clearTimeout(timer);
-  }, [shown, words.length, animate, reduced]);
-  return <Body style={{ color: theme.colors.surface }}>{words.slice(0, shown).join(' ')}</Body>;
-}
-
-function Bar({ delay, low, high, style }: { delay: number; low: number; high: number; style: object }) {
-  const { reduced } = useMotion();
-  const v = useSharedValue(low);
-  useEffect(() => {
-    if (!reduced) v.value = withDelay(delay, withRepeat(withSequence(withTiming(high, { duration: 450 }), withTiming(low, { duration: 450 })), -1));
-  }, [reduced, delay, low, high, v]);
-  const animated = useAnimatedStyle(() => ({ transform: [{ scaleY: v.value }] }));
-  return <Animated.View style={[style, animated]} />;
-}
-
-function Equalizer() {
-  return (
-    <View style={{ flexDirection: 'row', gap: 2, height: 18, alignItems: 'center' }}>
-      {[0, 150, 300].map((d) => (
-        <Bar key={d} delay={d} low={0.35} high={1} style={{ width: 3, height: 16, borderRadius: 2, backgroundColor: theme.colors.primary }} />
-      ))}
-    </View>
-  );
-}
-
-function Typing() {
-  return (
-    <View style={[styles.bot, { flexDirection: 'row', gap: 5 }]} accessibilityRole="progressbar">
-      {[0, 150, 300].map((d) => (
-        <Bar key={d} delay={d} low={1} high={1.8} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.muted }} />
-      ))}
-    </View>
-  );
-}
-
-// S7-M4: calm hand-over. There is no in-app pharmacist chat yet, so it says where to ask.
-function PharmacistHandoff() {
-  const t = useT();
-  const { reduced } = useMotion();
-  const [open, setOpen] = useState(false);
-  const glow = useSharedValue(0);
-  useEffect(() => {
-    if (!reduced) glow.value = withDelay(250, withSequence(withTiming(6, { duration: 400 }), withTiming(0, { duration: 400 })));
-  }, [reduced, glow]);
-  const ring = useAnimatedStyle(() => ({ padding: glow.value, margin: -glow.value }));
-  return (
-    <Animated.View entering={reduced ? FadeIn.duration(150) : rise(250)} style={{ width: '82%', gap: 6 }}>
-      <Animated.View style={[{ borderRadius: 30, backgroundColor: theme.hub.leafTint }, ring]}>
-        <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.pharmacist}>
-          <Ionicons name="chatbox-outline" size={18} color={theme.colors.surface} />
-          <Body style={{ color: theme.colors.surface, fontFamily: theme.fonts.bold }}>{t('talkAskPharmacist')}</Body>
-        </Pressable>
-      </Animated.View>
-      {open && <Caption>{t('talkPharmacistHub')}</Caption>}
-    </Animated.View>
-  );
-}
-
-const bubble = { paddingVertical: 10, paddingHorizontal: 14, borderRadius: theme.radius.card, maxWidth: '82%' as const };
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  bot: { ...bubble, alignSelf: 'flex-start', backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderBottomLeftRadius: 6 },
-  me: { ...bubble, alignSelf: 'flex-end', backgroundColor: theme.colors.ink, borderBottomRightRadius: 6, gap: 6 },
-  wave: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 26 },
-  chip: { paddingHorizontal: 12, height: 36, borderRadius: 18, justifyContent: 'center', backgroundColor: theme.hub.leafTint },
-  chipQuiet: { backgroundColor: theme.colors.sand },
-  chipText: { fontSize: 14, fontFamily: theme.fonts.semibold, color: theme.colors.success },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  input: { flex: 1, height: 48, borderRadius: 24, paddingHorizontal: 16, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, fontFamily: theme.fonts.regular, fontSize: 15, color: theme.colors.ink },
   mic: { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.accent },
   ring: { position: 'absolute', backgroundColor: theme.colors.error },
-  listening: { textAlign: 'center', fontFamily: theme.fonts.bold, color: theme.colors.error },
-  pharmacist: { height: 48, borderRadius: 24, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.success },
-  viewCart: { height: 56, borderRadius: 28, marginTop: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.accent },
+  input: { height: 48, marginHorizontal: 20, marginBottom: 8, borderRadius: theme.radius.input, paddingHorizontal: 16, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, fontFamily: theme.fonts.regular, fontSize: 15, color: theme.colors.ink },
+  error: { color: theme.colors.error, marginHorizontal: 20, marginVertical: 8 },
+  typeLink: { minHeight: theme.spacing.minTapTarget, alignItems: 'center', justifyContent: 'center' },
+  typeLinkText: { fontFamily: theme.fonts.semibold, fontSize: 15 },
+  keptArt: { flexDirection: 'row', gap: 6 },
+  extra: { gap: 8, marginTop: 12, marginHorizontal: 20 },
 });

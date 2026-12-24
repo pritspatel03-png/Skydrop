@@ -7,5 +7,7 @@
   "RC-06": { "dir": "1-customer-app/RC-06-checkout/RC-06-checkout", "states": { "choose": ["1-choose"], "confirming": ["2-confirming"], "declined": ["3-declined"] } },
   "RC-07": { "dir": "1-customer-app/RC-07-tracking/RC-07-tracking", "states": { "drone": ["1-drone"], "around-zone": ["2-around-zone"], "bike": ["3-bike"], "why-changed": ["4-why-changed"] } },
   "RC-08": { "dir": "1-customer-app/RC-08-collect/RC-08-collect", "states": { "arrived": ["1-arrived"], "open": ["2-open"], "rate": ["3-rate"] } },
-  "RC-09": { "dir": "1-customer-app/RC-09-account/RC-09-account", "states": { "saved-addresses": ["1-saved-addresses"], "privacy": ["2-privacy"], "offline": ["3-offline"] } }
+  "RC-09": { "dir": "1-customer-app/RC-09-account/RC-09-account", "states": { "saved-addresses": ["1-saved-addresses"], "privacy": ["2-privacy"], "offline": ["3-offline"] } },
+  "S7x-01": { "dir": "1-customer-app/S7x-01-talk-to-order/S7x-01-talk-to-order", "states": { "listening": ["1-listening"], "cart-filled": ["2-cart-filled"], "refusal": ["3-refusal"] } },
+  "S7x-02": { "dir": "1-customer-app/S7x-02-battery-kite/S7x-02-battery-kite", "states": { "battery-wait": ["1-battery-wait"], "kite-season": ["2-kite-season"] } }
 }
