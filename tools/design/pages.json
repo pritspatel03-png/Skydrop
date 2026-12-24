@@ -13,5 +13,6 @@
   "S8x-03": { "dir": "1-customer-app/S8x-03-refill/S8x-03-refill", "states": { "home-card": ["1-home-card"], "settings": ["2-settings"] } },
   "S9x-01": { "dir": "1-customer-app/S9x-01-home/S9x-01-home", "states": { "live-order": ["1-live-order"], "new-user": ["2-new-user"] } },
   "S9x-02": { "dir": "1-customer-app/S9x-02-sos-ask/S9x-02-sos-ask", "states": { "call-first": ["1-call-first"], "choose-item": ["2-choose-item"], "confirm-place": ["3-confirm-place"] } },
-  "S9x-03": { "dir": "1-customer-app/S9x-03-sos-follow/S9x-03-sos-follow", "states": { "waiting": ["1-waiting"], "on-the-way": ["2-on-the-way"], "cant-bring": ["3-cant-bring"] } }
+  "S9x-03": { "dir": "1-customer-app/S9x-03-sos-follow/S9x-03-sos-follow", "states": { "waiting": ["1-waiting"], "on-the-way": ["2-on-the-way"], "cant-bring": ["3-cant-bring"] } },
+  "S9x-04": { "dir": "1-customer-app/S9x-04-sos-hospital/S9x-04-sos-hospital", "states": { "request": ["1-request"], "tracking": ["2-tracking"] } }
 }

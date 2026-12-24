@@ -15,6 +15,7 @@ import { HoldBar, Listening, Ordering, Refusal, SmallMic, TalkPage } from './S7x
 import { scenes as s7x01 } from './scenes-s7x01';
 import { CantView, FollowFrame, OwnerHeader, SentHeader, StayBlock, Status, WaitingArt } from './S9x03';
 import { scenes as s9x03 } from './scenes-s9x03';
+import { HospitalRequest, HospitalTracking, TripMap } from './S9x04';
 import { SosCallFirst, SosItems, SosPlace, SosTop } from './S9x02';
 import { scenes as s9x02 } from './scenes-s9x02';
 import { DemoNotice } from '../SosParts';
@@ -951,6 +952,42 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
           call={act('Call 112')}
           hub={act('Call hub')}
           other={act('Other item')}
+        />
+      </SosShell>
+    ),
+  },
+  'S9x-04': {
+    request: () => (
+      <SosShell>
+        <HospitalRequest
+          name="Riverside Hospital"
+          verified=", verified"
+          call={act('Call 112')}
+          parts={[
+            { text: 'Bring' }, { text: '2 units of red cells', onPress: none }, { lead: 'in a', text: 'cold box', onPress: none },
+            { text: 'from' }, { text: 'the blood bank', onPress: none }, { lead: 'to', text: 'Lakeview Hospital,', onPress: none },
+            { text: 'operating theatre 2.', onPress: none }, { text: 'Hand' }, { lead: 'to', text: 'Dr. N. Rao.', onPress: none },
+          ]}
+          from="Riverside"
+          to="Lakeview"
+          estimate={{ label: 'Estimate if sent now', value: '12:21–12:26' }}
+          reference={{ label: 'Your reference', value: 'RH-5521', edit: 'Edit', onEdit: none }}
+          send={{ label: 'Send request', onPress: none }}
+        />
+      </SosShell>
+    ),
+    tracking: () => (
+      <SosShell bare>
+        <HospitalTracking
+          other={act('Other tabs')}
+          cancel={act('Cancel request')}
+          label="Estimate, may change"
+          estimate="12:21–12:26"
+          carrying="2 units of red cells, cold box, RH-5521"
+          map={<TripMap from="Riverside, blood bank" handed="Handed over" drone="Garud-5" carries="has the box" rider="Farid" to="Lakeview, theatre 2" signs="Dr. N. Rao signs with a code" />}
+          follows="Farid follows by road. If the drone has to land, Farid takes the box."
+          owner="Karan at Navrangpura hub follows this. Updated 4 seconds ago."
+          calls={[act('Call hub'), act('Call Dr. Rao')]}
         />
       </SosShell>
     ),

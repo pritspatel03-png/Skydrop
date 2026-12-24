@@ -1,12 +1,13 @@
 // S9-FE-05 · S9x-04: verified hospital staff. A time is always labelled an estimate.
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BackButton, Button, Screen, theme, H1, Body, Caption } from '@skydrop/ui-native';
 import { api } from '../lib/api';
 import { useT } from '../lib/i18n';
-import { DEMO_BUILD, type SosView } from '../lib/sos';
+import { callNumber, DEMO_BUILD, type SosView } from '../lib/sos';
+import { HospitalRequest } from '../components/design/S9x04';
 import { uuidv4 } from '../lib/uuid';
 import { DemoNotice } from '../components/SosParts';
 import { SosFollow } from '../components/SosFollow';
@@ -18,10 +19,6 @@ interface OrgMe {
   last_sites: { from_site_id: string; to_site_id: string; receiver_name: string } | null;
 }
 
-/** A filled word in the sentence: tap to move to the next choice. */
-const Word = ({ label, onPress }: { label: string; onPress: () => void }) => (
-  <Pressable accessibilityRole="button" style={s.word} onPress={onPress}><Text style={s.wordText}>{label}</Text></Pressable>
-);
 const next = <T,>(list: T[], current: T) => list[(list.indexOf(current) + 1) % list.length];
 
 export default function Hospital() {
@@ -33,6 +30,7 @@ export default function Hospital() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [temp, setTemp] = useState('');
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState(false);
   const [key, setKey] = useState(uuidv4);
 
   useEffect(() => {
@@ -78,48 +76,58 @@ export default function Hospital() {
           <SosFollow r={r} onDone={() => setOpenId(null)}
             onCancel={() => void api.post<SosView>(`/api/v1/sos/requests/${openId}/cancel`, {}).then((next) => qc.setQueryData(['org-sos', openId], next)).catch(failed)} />
         </View>
-      ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
+      ) : org.data?.organisation?.status === 'verified' ? ((d) => (
+        <HospitalRequest
+          name={d.organisation!.name}
+          verified={t('hospVerified')}
+          call={{ label: t('sosCall', { number: '112' }), onPress: () => callNumber('112', router) }}
+          parts={[
+            { text: t('hospSend') },
+            { text: `${t('hospQty', { qty: form.qty })} ${d.items.find((i) => i.id === form.item_id)?.name ?? '...'}`, onPress: () => {
+              // Past six units, move on to the next item.
+              if (form.qty < 6) return setForm({ ...form, qty: form.qty + 1 });
+              const item = next(d.items, d.items.find((i) => i.id === form.item_id)!);
+              setForm({ ...form, qty: 1, item_id: item.id, cold_box: item.cold_box });
+            } },
+            { lead: t(form.cold_box ? 'hospInA' : 'hospWith'), text: t(form.cold_box ? 'hospCold' : 'hospNoCold'), onPress: () => setForm({ ...form, cold_box: !form.cold_box }) },
+            { text: t('hospFrom') },
+            { text: site(form.from_site_id), onPress: () => setForm({ ...form, from_site_id: next(d.sites.filter((x) => x.own).map((x) => x.id), form.from_site_id) }) },
+            { lead: t('hospTo'), text: site(form.to_site_id), onPress: () => setForm({ ...form, to_site_id: next(d.sites.map((x) => x.id).filter((id) => id !== form.from_site_id), form.to_site_id) }) },
+            { lead: t('hospHandTo'), text: form.receiver_name || t('hospReceiver'), onPress: () => setEditing(true) },
+          ]}
+          from={site(form.from_site_id)}
+          to={site(form.to_site_id)}
+          reference={{ label: t('hospRef'), value: form.reference || '—', edit: t('hospEdit'), onEdit: () => setEditing(true) }}
+          extra={
+            <View style={s.fields}>
+              {(editing || !form.receiver_name.trim() || !form.reference.trim()) && (
+                <>
+                  <TextInput style={s.input} value={form.receiver_name} onChangeText={(v) => setForm({ ...form, receiver_name: v })} placeholder={t('hospReceiver')} accessibilityLabel={t('hospReceiver')} maxLength={60} />
+                  <TextInput style={s.input} value={form.reference} onChangeText={(v) => setForm({ ...form, reference: v })} placeholder={t('hospRef')} accessibilityLabel={t('hospRef')} maxLength={30} />
+                </>
+              )}
+              {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+            </View>
+          }
+          send={{ label: t('sosSend'), disabled: !form.receiver_name.trim() || !form.reference.trim() || !form.from_site_id || !form.to_site_id, onPress: send }}
+        />
+      ))(org.data) : (
+        <View style={{ padding: 20, gap: 16 }}>
           <H1>{t('hospTitle')}</H1>
           {org.isLoading && <Body>…</Body>}
           {org.isError && <><Body>{t('sosError')}</Body><Button label={t('retry')} onPress={() => void org.refetch()} /></>}
           {org.data && !org.data.organisation && <Body>{t('hospNotMember')}</Body>}
-          {org.data?.organisation && org.data.organisation.status !== 'verified' && (
+          {org.data?.organisation && (
             <Body>{t(org.data.organisation.status === 'pending' ? 'hospPending' : 'hospSuspended', { number: '112' })}</Body>
           )}
-          {org.data?.organisation?.status === 'verified' && ((d) => (
-            <>
-              <Caption>{d.organisation!.name}</Caption>
-              <View style={s.sentence}>
-                <Text style={s.join}>{t('hospSend')}</Text>
-                <Word label={t('hospQty', { qty: form.qty })} onPress={() => setForm({ ...form, qty: (form.qty % 6) + 1 })} />
-                <Word label={d.items.find((i) => i.id === form.item_id)?.name ?? '...'} onPress={() => {
-                  const item = next(d.items, d.items.find((i) => i.id === form.item_id)!);
-                  setForm({ ...form, item_id: item.id, cold_box: item.cold_box });
-                }} />
-                <Word label={t(form.cold_box ? 'hospCold' : 'hospNoCold')} onPress={() => setForm({ ...form, cold_box: !form.cold_box })} />
-                <Text style={s.join}>{t('hospFrom')}</Text>
-                <Word label={site(form.from_site_id)} onPress={() => setForm({ ...form, from_site_id: next(d.sites.filter((x) => x.own).map((x) => x.id), form.from_site_id) })} />
-                <Text style={s.join}>{t('hospTo')}</Text>
-                <Word label={site(form.to_site_id)} onPress={() => setForm({ ...form, to_site_id: next(d.sites.map((x) => x.id).filter((id) => id !== form.from_site_id), form.to_site_id) })} />
-              </View>
-              <TextInput style={s.input} value={form.receiver_name} onChangeText={(v) => setForm({ ...form, receiver_name: v })} placeholder={t('hospReceiver')} accessibilityLabel={t('hospReceiver')} maxLength={60} />
-              <TextInput style={s.input} value={form.reference} onChangeText={(v) => setForm({ ...form, reference: v })} placeholder={t('hospRef')} accessibilityLabel={t('hospRef')} maxLength={30} />
-              {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
-              <Button label={t('sosSend')} disabled={!form.receiver_name.trim() || !form.reference.trim() || !form.from_site_id || !form.to_site_id} onPress={send} />
-            </>
-          ))(org.data)}
-        </ScrollView>
+        </View>
       )}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  sentence: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  join: { fontFamily: theme.fonts.heading, fontSize: 26, lineHeight: 46, color: theme.colors.muted },
-  word: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 3, borderColor: theme.colors.primary },
-  wordText: { fontFamily: theme.fonts.heading, fontSize: 26, color: theme.colors.ink },
+  fields: { gap: 8, marginTop: 8, marginHorizontal: 20 },
   input: { minHeight: 52, borderWidth: 1, borderColor: theme.colors.borderInput, borderRadius: theme.radius.input, paddingHorizontal: 14, fontFamily: theme.fonts.regular, fontSize: 16, color: theme.colors.ink, backgroundColor: theme.colors.surface },
   error: { color: theme.colors.error, fontFamily: theme.fonts.semibold, fontSize: 15 },
 });
