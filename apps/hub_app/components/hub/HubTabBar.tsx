@@ -2,21 +2,20 @@
 import { View, Text, Pressable, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { theme, Pop, haptics } from '@skydrop/ui-native';
+import { theme, haptics } from '@skydrop/ui-native';
 
 const h = theme.hub;
 
 export type HubTab = 'orders' | 'pack' | 'load' | 'stock' | 'rent' | 'rx';
 
-const TABS: { key: HubTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { key: 'orders', label: 'Orders', icon: 'file-tray-full-outline' },
-  { key: 'pack', label: 'Pack', icon: 'cube-outline' },
-  { key: 'load', label: 'Load', icon: 'qr-code-outline' },
-  { key: 'stock', label: 'Stock', icon: 'file-tray-stacked-outline' },
-  { key: 'rent', label: 'Rent', icon: 'calendar-outline' },
-  { key: 'rx', label: 'Rx', icon: 'document-text-outline' },
+const TABS: { key: HubTab; label: string }[] = [
+  { key: 'orders', label: 'Orders' },
+  { key: 'pack', label: 'Pack' },
+  { key: 'load', label: 'Load' },
+  { key: 'stock', label: 'Stock' },
+  { key: 'rent', label: 'Rent' },
+  { key: 'rx', label: 'Rx' },
 ];
 
 const RAIL_WIDTH = 104;
@@ -46,7 +45,9 @@ export function useHubLayout() {
   };
 }
 
-export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }: {
+export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true, flush = false }: {
+  /** The gallery frame already sits above the navigation bar. */
+  flush?: boolean;
   active: HubTab;
   onPress: (key: HubTab) => void;
   badges?: Partial<Record<HubTab, number>>;
@@ -56,8 +57,8 @@ export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }:
   const router = useRouter();
   const tabs = TABS.filter((t) => t.key !== 'rx' || isPharmacist);
   return (
-    <SafeAreaView edges={wide ? ['top', 'left', 'bottom'] : ['bottom']} style={[{ backgroundColor: h.ink }, wide && {position: 'absolute', left: 0, top: 0, bottom: 0}]}>
-      <View style={wide ? {width: RAIL_WIDTH, paddingHorizontal: 10, gap: 8} : { flexDirection: 'row', height: 64, paddingHorizontal: 4 }}>
+    <SafeAreaView edges={wide ? ['top', 'left', 'bottom'] : flush ? [] : ['bottom']} style={[{ backgroundColor: h.ink }, wide && {position: 'absolute', left: 0, top: 0, bottom: 0}]}>
+      <View style={wide ? {width: RAIL_WIDTH, paddingHorizontal: 10, gap: 8} : { flexDirection: 'row', height: 80, paddingHorizontal: 6, paddingBottom: 8 }}>
         {wide && (
           <View style={{ height: 88, alignItems: 'center', paddingTop: 26 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Svg width={40} height={40} viewBox="0 0 40 40"><Rect x={9} y={9} width={22} height={22} rx={3.3} transform="rotate(45 20 20)" fill={h.marigold} /></Svg>
@@ -66,7 +67,7 @@ export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }:
         {tabs.map((t) => {
           const on = t.key === active;
           const badge = badges[t.key];
-          const Pill = on ? Pop : View;
+          const tone = on ? (wide ? h.ink : h.marigold) : '#E8EEF7';
           return (
             <Pressable
               key={t.key}
@@ -74,33 +75,17 @@ export function HubTabBar({ active, onPress, badges = {}, isPharmacist = true }:
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={t.label}
-              style={[{ alignItems: 'center', justifyContent: 'center', gap: 3 }, wide ? { height: 80, gap: 6, borderRadius: 16, backgroundColor: on ? h.marigold : 'transparent' } : { flex: 1 }]}
+              style={[{ alignItems: 'center', justifyContent: 'center' }, wide ? { height: 80, gap: 6, borderRadius: 16, backgroundColor: on ? h.marigold : 'transparent' } : { flex: 1, gap: 4 }]}
             >
-              {wide ? (
-                <>
-                  <Svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke={on ? h.ink : '#E8EEF7'} strokeWidth={2} strokeLinejoin="round">
-                    <Path d={RAIL_ICONS[t.key]} />
-                  </Svg>
-                  {badge ? (
-                    <View style={{ position: 'absolute', top: 6, right: 14, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: h.rose, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{badge}</Text>
-                    </View>
-                  ) : null}
-                  <Text style={{ includeFontPadding: false, fontSize: 16, lineHeight: 20, fontFamily: on ? theme.fonts.bold : theme.fonts.regular, color: on ? h.ink : '#E8EEF7' }}>{t.label}</Text>
-                </>
-              ) : (
-                <>
-              <Pill style={{ width: 56, height: 32, borderRadius: 16, backgroundColor: on ? h.marigold : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={t.icon} size={22} color={on ? h.ink : '#E8EEF7'} />
-                {badge ? (
-                  <View style={{ position: 'absolute', top: -5, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: h.rose, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{badge}</Text>
-                  </View>
-                ) : null}
-              </Pill>
-              <Text style={{ fontSize: 12, fontWeight: on ? '800' : '600', color: on ? h.marigold : '#E8EEF7' }}>{t.label}</Text>
-                </>
-              )}
+              <Svg width={wide ? 28 : 26} height={wide ? 28 : 26} viewBox="0 0 24 24" fill="none" stroke={tone} strokeWidth={2} strokeLinejoin="round">
+                <Path d={RAIL_ICONS[t.key]} />
+              </Svg>
+              {badge ? (
+                <View style={{ position: 'absolute', top: 6, right: wide ? 14 : 8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: h.rose, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{badge}</Text>
+                </View>
+              ) : null}
+              <Text style={{ includeFontPadding: false, fontSize: wide ? 16 : 15, lineHeight: wide ? 20 : 18, fontFamily: on ? theme.fonts.bold : theme.fonts.regular, color: tone }}>{t.label}</Text>
             </Pressable>
           );
         })}

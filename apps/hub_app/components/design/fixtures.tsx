@@ -8,6 +8,7 @@ import { HubTabBar, type HubTab } from '../hub';
 import { HubLogin } from './RH01';
 import { BoxArt, DroneBack, HubBoard } from './RH02';
 import { HubQuiet } from './RH04';
+import { BoxSmall, PhoneBoard, PhoneLogin, PhoneReject, ShelfArt } from './RH12';
 import { HubRxQueue } from './RH10';
 import { HubRxReview } from './RH11';
 import { HubStock } from './RH08';
@@ -39,6 +40,20 @@ const Placeholder = ({ left, top }: { left: number; top: number }) => (
   <View style={{ position: 'absolute', left, top, backgroundColor: 'rgba(14,27,44,.88)', borderRadius: 6, paddingHorizontal: 12, paddingVertical: 4 }}>
     <Text style={{ includeFontPadding: false, color: '#FFFFFF', fontFamily: theme.fonts.semibold, fontSize: 16, lineHeight: 22 }}>Placeholder picture</Text>
   </View>
+);
+// The design's phone height; the emulator's window is a little taller.
+const PHONE = { height: 844, overflow: 'hidden' as const };
+const phoneBoard = () => (
+  <PhoneBoard
+    tabs={['All 9', 'New 2', 'Packing 0', 'Ready 2', 'Way 5'].map((t, i) => ({ key: t, label: t.split(' ')[0]!, count: Number(t.split(' ')[1]), on: i === 0, onPress: none }))}
+    open={{ label: 'Hub open', toggle: none }}
+    orders={[
+      { key: 'a', big: 8, unit: 'min', code: 'SD-2412', tag: { label: 'Priority', tone: 'urgent' }, lines: ['Packed, 215 g. Load it on Garud-2, pad 2'], art: <BoxSmall />, trip: { leave: 8, promised: 25, mode: 'drone', leaveAt: '18:12', promisedAt: 'promised 18:29' }, action: btn('Load it') },
+      { key: 'b', big: 14, unit: 'min', code: 'SD-2413', tag: { label: 'New', tone: 'plain' }, lines: ['New, drone'], trip: { leave: 14, promised: 29, mode: 'drone', promisedAt: '' }, action: btn('Accept') },
+      { key: 'c', big: 15, unit: 'min', code: 'SD-2410', tag: { label: 'Packed', tone: 'done' }, lines: ['Packed, Garud-3'], trip: { leave: 20, promised: 34, mode: 'drone', promisedAt: '' } },
+      { key: 'd', big: 23, unit: 'min', code: 'SD-2414', tag: { label: 'New', tone: 'plain' }, lines: ['New, bike'], trip: { leave: 23, promised: 50, mode: 'bike', promisedAt: '' }, action: btn('Accept') },
+    ]}
+  />
 );
 const btn = (label: string) => ({ label, onPress: none });
 const drone = (leave: number, promised: number, promisedAt: string, leaveAt?: string) => ({ leave, promised, promisedAt, leaveAt, mode: 'drone' as const });
@@ -229,6 +244,43 @@ const PAGES: Record<string, Record<string, () => ReactNode>> = {
           onAsk={none} onReject={none}
         />
       </Wide>
+    ),
+  },
+  'RH-12': {
+    login: () => <PhoneLogin phase="phone" value="9825012345" onText={none} canSubmit onSubmit={none} link={btn('My number does not work')} />,
+    orders: () => (
+      <View style={PHONE}>
+        {phoneBoard()}
+        <HubTabBar active="orders" onPress={none} flush />
+      </View>
+    ),
+    reject: () => (
+      <View style={PHONE}>
+        {phoneBoard()}
+        <PhoneReject
+          title={'Why can\u2019t you fill\nSD-2414?'}
+          reasons={[
+            { key: 'out_of_stock', label: 'Out of stock', sub: 'Antacid gel: 8 needed, 2 free' },
+            { key: 'prescription_invalid', label: 'Prescription not valid' },
+            { key: 'hub_closing', label: 'Hub is closing' },
+            { key: 'other', label: 'Something else' },
+          ]}
+          selected="out_of_stock" onSelect={none} keep={none}
+          confirm={{ label: 'Reject and refund \u20b91,702', onPress: none }}
+          shelf={
+            <View style={{ paddingHorizontal: 16, height: 138 }}>
+              <ShelfArt />
+              <Text style={{ fontFamily: theme.fonts.regular, fontSize: 17, lineHeight: 24, color: theme.colors.ink, marginTop: 12 }}>Shelf C3, next delivery Mon 22 Feb</Text>
+            </View>
+          }
+          money={
+            <View style={{ flexDirection: 'row', borderTopWidth: 2, borderColor: theme.colors.ink, paddingTop: 8, height: 70 }}>
+              <Text style={{ fontFamily: theme.fonts.heading, fontSize: 50, lineHeight: 58, letterSpacing: -1, color: theme.colors.ink, marginLeft: -4, width: 192 }}>{'\u20b91,702'}</Text>
+              <Text style={{ flex: 1, fontFamily: theme.fonts.regular, fontSize: 17, lineHeight: 24, color: theme.colors.ink, marginTop: 4 }}>back to the customer, told now</Text>
+            </View>
+          }
+        />
+      </View>
     ),
   },
   'RH-02': { default: () => board() },

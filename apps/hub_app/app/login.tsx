@@ -5,6 +5,8 @@ import { useRouter } from 'expo-router';
 import { theme } from '@skydrop/ui-native';
 import { ApiError } from '@skydrop/shared';
 import { HubLogin } from '../components/design/RH01';
+import { PhoneLogin } from '../components/design/RH12';
+import { useHubLayout } from '../components/hub';
 import { requestOtp, verifyOtp, bootstrap } from '../lib/auth';
 
 const PHONE_RE = /^[6-9]\d{9}$/;
@@ -12,6 +14,7 @@ const PHONE_RE = /^[6-9]\d{9}$/;
 // HM-01 / S3-FE-01 Hub staff login: own phone OTP (app='hub'); only hub_staff/admin get in.
 export default function Login() {
   const router = useRouter();
+  const { wide } = useHubLayout();
   const showCode = preview('HM-01--code','S3x-02');
   const [phase, setPhase] = useState<'phone' | 'code'>(showCode ? 'code' : 'phone');
   const [phone, setPhone] = useState(preview() ? '9825012345' : '');
@@ -81,6 +84,26 @@ export default function Login() {
     if (entering) setCode((v) => v.slice(0, -1));
     else setPhone((v) => v.slice(0, -1));
   };
+
+  if (!wide) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <PhoneLogin
+          phase={phase}
+          value={entering ? code : digits}
+          onText={(v) => { setError(null); if (entering) setCode(v.slice(0, 6)); else setPhone(v.slice(0, 10)); }}
+          canSubmit={!busy && (entering ? code.length === 6 : PHONE_RE.test(digits))}
+          busy={busy}
+          onSubmit={() => void (entering ? verify() : send())}
+          link={entering
+            ? { label: 'Use another number', onPress: () => { setPhase('phone'); setError(null); } }
+            : { label: 'My number does not work', onPress: () => setError('Ask your hub manager to check the number on your staff account.') }}
+          note={devOtp ? `Dev mode: code ${devOtp}` : undefined}
+          error={error}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
