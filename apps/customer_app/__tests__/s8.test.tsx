@@ -66,15 +66,15 @@ it('Not now snoozes that medicine', async () => {
   await waitFor(() => expect(saveRefill).toHaveBeenCalledWith({ product_id: 'prd_t', snooze: true }));
 });
 
-it('toggles are off by default and persist through Save', async () => {
+it('toggles are off by default and save at once', async () => {
   await show(<RefillReminders />);
   const toggle = await screen.findByRole('switch', { name: 'Remind me about Telmisartan 40 mg' });
   expect(toggle.props.accessibilityState.checked).toBe(false);
   expect(screen.getByRole('switch', { name: 'Remind me about Vitamin D3' }).props.accessibilityState.disabled).toBe(true);
   await act(async () => fireEvent.press(toggle));
   await act(async () => fireEvent.press(screen.getByText('5 days before')));
-  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Save' })));
-  await waitFor(() => expect(saveRefill).toHaveBeenCalledWith({ product_id: 'prd_t', enabled: true, days_before: 5 }));
+  await waitFor(() => expect(saveRefill).toHaveBeenCalledWith({ product_id: 'prd_t', enabled: true, days_before: 3 }));
+  expect(saveRefill).toHaveBeenCalledWith({ days_before: 5 });
 });
 
 it('shows an error state with a way to retry', async () => {

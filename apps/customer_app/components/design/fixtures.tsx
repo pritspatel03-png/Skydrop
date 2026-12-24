@@ -13,6 +13,8 @@ import { scenes as rc08 } from './scenes-rc08';
 import { Addresses, Offline, Privacy } from './RC09';
 import { HoldBar, Listening, Ordering, Refusal, SmallMic, TalkPage } from './S7x01';
 import { scenes as s7x01 } from './scenes-s7x01';
+import { RefillHome, RefillSettingsView } from './S8x03';
+import { scenes as s8x03 } from './scenes-s8x03';
 import { BatteryWaiting, KiteCart } from './S7x02';
 import { scenes as s7x02 } from './scenes-s7x02';
 import { scenes as rc09 } from './scenes-rc09';
@@ -746,6 +748,67 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       />
     ),
   },
+  'S8x-03': {
+    'home-card': () => (
+      <RefillHome
+        place="Home, Satellite"
+        initial="M"
+        onPlace={none}
+        onProfile={none}
+        greeting="Good morning, Meena"
+        headline={'Telmisartan\nmay run out in\nabout 4 days'}
+        art={<Scene xml={s8x03.strips} width={196} height={196} />}
+        timeline={<Scene xml={s8x03.timeline} width={390} height={70} />}
+        marks={[
+          { text: '25 Jan\nlast order', left: 20, width: 90 },
+          { text: '20 Feb\ntoday', left: 205.8, width: 100, tone: 'today' },
+          { text: '22–26\nFeb', left: 312.2, width: 60, tone: 'end' },
+        ]}
+        detail="Telmisartan 40 mg, ordered about every 30 days. Your prescription is valid until 31 Mar."
+        reorder={{ label: 'Reorder, ₹41', onPress: none }}
+        notNow={{ label: 'Not now', onPress: none }}
+        advice="Only a reminder. Your doctor or pharmacist decides doses and changes."
+        search={{ label: 'Search medicines, essentials', onPress: none }}
+        tiles={['Medicines', 'Upload prescription', 'Daily essentials', 'Talk to order'].map((label) => ({ label, onPress: none }))}
+      />
+    ),
+    settings: () => (
+      <RefillSettingsView
+        onBack={none}
+        title="Refill reminders"
+        saved="Saved"
+        heading={'A nudge before a regular\nmedicine runs out'}
+        sub="Off until you choose. Dots are your past orders."
+        today={
+          <View pointerEvents="none">
+            <View style={sample.todayLine}>
+              <Scene xml={s8x03.today} width={390} height={440} />
+            </View>
+            <Text style={sample.todayText}>Today</Text>
+          </View>
+        }
+        rows={[
+          { id: 't', name: 'Telmisartan 40 mg', about: 'Every 30 days, next about 24 Feb', on: true, onToggle: none, history: <Scene xml={s8x03.telmi} width={390} height={40} /> },
+          { id: 'm', name: 'Metformin 500 mg', about: 'Every 30 days, next about 2 Mar', on: true, onToggle: none, history: <Scene xml={s8x03.metformin} width={390} height={40} /> },
+          { id: 'v', name: 'Vitamin D3', about: 'Not regular enough to predict', on: false, disabled: true, onToggle: none, history: <Scene xml={s8x03.vitamin} width={390} height={40} /> },
+        ]}
+        months={
+          <View style={{ height: 40 }}>
+            {[['Dec', 38], ['Jan', 135], ['Feb', 232], ['Mar', 320]].map(([m, x]) => (
+              <Text key={m} style={[sample.month, { left: x as number }]}>{m}</Text>
+            ))}
+          </View>
+        }
+        daysTitle="Remind me"
+        days={[
+          { label: '3 days before', on: false, onPress: none },
+          { label: '5 days before', on: true, onPress: none },
+        ]}
+        note="We only use your own order dates. Turn a reminder off and its history is deleted within 30 days. Doses are for your doctor or pharmacist."
+        switchLabel={(n) => `Remind me about ${n}`}
+      />
+    ),
+  },
   'RC-09': {
     'saved-addresses': () => (
       <Addresses
@@ -940,6 +1003,9 @@ const c = theme.colors;
 const f = theme.fonts;
 const ink = { includeFontPadding: false, color: c.ink, fontFamily: f.regular } as const;
 const sample = StyleSheet.create({
+  todayLine: { position: 'absolute', left: 0, top: -30 },
+  todayText: { ...ink, position: 'absolute', left: 247.5, top: -30, width: 120, textAlign: 'center', color: c.primary, fontFamily: f.semibold, fontSize: 14, lineHeight: 20 },
+  month: { ...ink, position: 'absolute', top: 8, color: c.muted, fontSize: 14, lineHeight: 20 },
   artLabel: { ...ink, position: 'absolute', fontFamily: f.semibold, fontSize: 15 },
   bigMic: { width: 88, height: 88, borderRadius: 44, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
   stamp: {
