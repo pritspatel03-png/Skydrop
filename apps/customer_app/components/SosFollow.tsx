@@ -1,24 +1,22 @@
 // S9-FE-04 · S9x-03: only what is true right now. No minutes, no countdown, no arrival time.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
-import { ChevronDown } from 'lucide-react-native';
 import { haptics, theme } from '@skydrop/ui-native';
 import { useT } from '../lib/i18n';
 import { callNumber, DONE, type SosView } from '../lib/sos';
-import { Art } from './Art';
-import { CallButton, Choice, Stay } from './SosParts';
+import { Choice } from './SosParts';
+import { CantView, FollowFrame, OwnerHeader, SentHeader, StayBlock, Status, WaitingArt } from './design/S9x03';
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const WHY: Record<string, 'sosWhyWeather' | 'sosWhyNoVehicle' | 'sosWhyNoKit' | 'sosWhyArea'> = {
   WEATHER_AND_NO_RIDER: 'sosWhyWeather', NO_VEHICLE: 'sosWhyNoVehicle', NO_KIT: 'sosWhyNoKit', OUT_OF_AREA: 'sosWhyArea',
 };
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** S9-M4: a dot travels the slack Line only while nobody has answered. */
-function Waiting({ hub }: { hub: string }) {
+function Travel() {
   const reduced = useReducedMotion();
   const at = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -27,20 +25,15 @@ function Waiting({ hub }: { hub: string }) {
     loop.start();
     return () => loop.stop();
   }, [at, reduced]);
+  if (reduced) return null;
+  // The same curve as the design's line, from you to the hub.
   return (
-    <View style={s.scene} accessible accessibilityLabel={hub}>
-      <Svg viewBox="0 0 390 200" width="100%" height={200}>
-        <Circle cx={36} cy={90} r={11} fill={theme.colors.primary} />
-        <Path d="M36 90 Q160 170 270 90" fill="none" stroke={theme.colors.muted} strokeWidth={3} />
-        <Circle cx={320} cy={78} r={60} fill="none" stroke={theme.colors.muted} strokeWidth={2} strokeDasharray="6 6" />
-        {!reduced && (
-          <AnimatedCircle r={5} fill={theme.colors.ink}
-            cx={at.interpolate({ inputRange: [0, 0.5, 1], outputRange: [36, 156, 270] })}
-            cy={at.interpolate({ inputRange: [0, 0.5, 1], outputRange: [90, 130, 90] })} />
-        )}
-      </Svg>
-      <Text style={s.sceneLabel}>{hub}</Text>
-    </View>
+    <Animated.View
+      style={[s.dot, {
+        left: at.interpolate({ inputRange: [0, 0.5, 1], outputRange: [57, 149, 239] }),
+        top: at.interpolate({ inputRange: [0, 0.5, 1], outputRange: [119, 159, 119] }),
+      }]}
+    />
   );
 }
 
@@ -78,13 +71,15 @@ function Lines({ r }: { r: SosView }) {
   );
 }
 
+const clockS = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
 export function SosFollow({ r, onCancel, onDone }: { r: SosView; onCancel: () => void; onDone: () => void }) {
   const t = useT();
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const number = r.emergency_number;
-  const call = () => callNumber(number, router, r.demo);
-  const hub = r.hub_phone ? <View style={{ flex: 1 }}><Choice label={t('sosCallHub')} onPress={() => callNumber(r.hub_phone!, router, r.demo)} /></View> : null;
+  const call = { label: t('sosCall', { number }), onPress: () => callNumber(number, router, r.demo) };
+  const hub = r.hub_phone ? { label: t('sosCallHub'), onPress: () => callNumber(r.hub_phone!, router, r.demo) } : undefined;
 
   // S9-M5: one firm tap when a real person confirms.
   const hadOwner = useRef(!!r.owner);
@@ -95,29 +90,27 @@ export function SosFollow({ r, onCancel, onDone }: { r: SosView; onCancel: () =>
 
   if (DONE.includes(r.status)) {
     const cant = r.status === 'cannot_deliver';
+    const closed = t('sosClosedNote', { id: r.id });
+    if (!cant) {
+      return (
+        <ScrollView contentContainerStyle={s.body}>
+          <Text style={s.title} accessibilityRole="header">{t(r.status === 'cancelled' ? 'sosCancelled' : 'sosClosed')}</Text>
+          <Text style={s.muted}>{closed}</Text>
+          <Choice label={t('sosNewRequest')} onPress={onDone} />
+        </ScrollView>
+      );
+    }
     return (
-      <ScrollView contentContainerStyle={s.body}>
-        <Text style={s.title} accessibilityRole="header">{t(cant ? 'sosCant' : r.status === 'cancelled' ? 'sosCancelled' : 'sosClosed')}</Text>
-        {cant && <Text style={s.lead}>{t('sosStayWith', { number })}</Text>}
-        {cant && (
-          <View style={s.scene}>
-            <Svg viewBox="0 0 390 80" width="100%" height={80}>
-              <Line x1={40} y1={40} x2={220} y2={40} stroke={theme.colors.ink} strokeWidth={4} />
-              <Rect x={217} y={28} width={6} height={24} fill={theme.colors.warning} />
-              <Line x1={228} y1={40} x2={340} y2={40} stroke={theme.colors.muted} strokeWidth={3} strokeDasharray="3 7" />
-              <Circle cx={350} cy={40} r={10} fill={theme.colors.primary} />
-            </Svg>
-            <Text style={s.sceneLabel}>{t('sosHeld')}</Text>
-          </View>
-        )}
-        {cant && <Text style={s.text}>{t(WHY[r.reason ?? ''] ?? 'sosWhyOther')}</Text>}
-        <Text style={s.muted}>{t('sosClosedNote', { id: r.id })}</Text>
-        {cant && <CallButton number={number} onPress={call} />}
-        <View style={s.row}>
-          {cant && hub}
-          <View style={{ flex: 1 }}><Choice label={t(cant ? 'sosOtherItem' : 'sosNewRequest')} onPress={onDone} /></View>
-        </View>
-      </ScrollView>
+      <CantView
+        title={t('sosCant')}
+        stay={t('sosStayWith', { number })}
+        item={{ name: r.item.name, you: r.place.label ?? t('sosYou'), held: t('sosHeld') }}
+        why={t(WHY[r.reason ?? ''] ?? 'sosWhyOther')}
+        closed={closed}
+        call={call}
+        hub={hub}
+        other={{ label: t('sosOtherItem'), onPress: onDone }}
+      />
     );
   }
 
@@ -125,54 +118,45 @@ export function SosFollow({ r, onCancel, onDone }: { r: SosView; onCancel: () =>
   const drone = r.vehicles.find((v) => v.kind === 'drone' && v.status !== 'aborted');
   const moving = r.vehicles.some((v) => v.position);
   const hubName = t('sosHubName', { hub: r.owner?.hub ?? 'SkyDrop' });
+  const last = r.vehicles.map((v) => v.updated_at).filter((x): x is string => !!x).sort().pop();
+  const ago = last ? Math.max(0, Math.round((Date.now() - Date.parse(last)) / 1000)) : null;
+  const collect = r.collect || (drone && rider) ? t('sosDroneCollect', { item: r.item.name, where: r.collect?.where ?? drone!.goes_to }) : undefined;
+  const riding = rider
+    ? t(rider.status === 'arrived' ? 'sosRiderArrived' : 'sosRiding', { name: rider.name })
+    : drone ? t('sosDroneFlying', { name: drone.name }) : undefined;
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.body}>
-        <View style={s.topRow}>
-          <Pressable accessibilityRole="button" style={s.link} onPress={() => router.navigate('/home')}>
-            <ChevronDown size={20} color={theme.colors.ink} />
-            <Text style={s.linkText}>{t('sosOtherTabs')}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" style={s.link} onPress={() => setAsking(true)}>
-            <Text style={[s.linkText, { textDecorationLine: 'underline' }]}>{t('sosCancel')}</Text>
-          </Pressable>
+    <FollowFrame
+      other={{ label: t('sosOtherTabs'), onPress: () => router.navigate('/home') }}
+      cancel={{ label: t('sosCancel'), onPress: () => setAsking(true) }}
+      call={call}
+      hub={hub}
+    >
+      {asking && (
+        <View style={s.ask} accessibilityRole="alert">
+          <Text style={s.lead}>{t('sosCancelConfirm')}</Text>
+          <View style={s.row}>
+            <View style={{ flex: 1 }}><Choice label={t('sosKeep')} onPress={() => setAsking(false)} /></View>
+            <View style={{ flex: 1 }}><Choice label={t('sosYesCancel')} onPress={onCancel} /></View>
+          </View>
         </View>
-        {asking && (
-          <View style={{ gap: 10 }} accessibilityRole="alert">
-            <Text style={s.lead}>{t('sosCancelConfirm')}</Text>
-            <View style={s.row}>
-              <View style={{ flex: 1 }}><Choice label={t('sosKeep')} onPress={() => setAsking(false)} /></View>
-              <View style={{ flex: 1 }}><Choice label={t('sosYesCancel')} onPress={onCancel} /></View>
-            </View>
-          </View>
-        )}
-        {r.owner ? (
-          <View style={s.ownerRow}>
-            <Art name="hub-coordinator" size={82} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.ownerName} accessibilityRole="header" accessibilityLiveRegion="polite">{t('sosFollowing', { name: r.owner.name })}</Text>
-              <Text style={s.muted}>{t('sosHubSince', { hub: r.owner.hub ?? 'SkyDrop', time: clock(r.owner.confirmed_at) })}</Text>
-            </View>
-          </View>
-        ) : (
-          <>
-            <Text style={s.title} accessibilityRole="header">{t('sosSent')}</Text>
-            <Text style={s.muted}>{t('sosSentTo', { item: r.item.name, place: r.place.label ?? t('sosPinned') })} {t('sosSentAt', { time: clock(r.sent_at) })}</Text>
-          </>
-        )}
-        {moving ? <Lines r={r} /> : <Waiting hub={hubName} />}
-        {!r.owner && <Text style={s.strong} accessibilityLiveRegion="polite">{t('sosNobody')}</Text>}
-        {rider && <Text style={s.strong}>{t(rider.status === 'arrived' ? 'sosRiderArrived' : 'sosRiding', { name: rider.name })}</Text>}
-        {drone && !rider && <Text style={s.strong}>{t('sosDroneFlying', { name: drone.name })}</Text>}
-        {(r.collect || (drone && rider)) && <Text style={s.text}>{t('sosDroneCollect', { item: r.item.name, where: r.collect?.where ?? drone!.goes_to })}</Text>}
-        <Stay number={number} />
-        <Text style={s.muted}>{t('sosNoPromise')}</Text>
-      </ScrollView>
-      <View style={s.dock}>
-        <CallButton size="dock" number={number} onPress={call} />
-        {hub}
-      </View>
-    </View>
+      )}
+      {r.owner ? (
+        <OwnerHeader
+          title={t('sosFollowing', { name: r.owner.name })}
+          since={t('sosHubSince', { hub: r.owner.hub ?? 'SkyDrop', time: clock(r.owner.confirmed_at) })}
+          updated={ago === null ? undefined : t('sosUpdated', { n: ago })}
+        />
+      ) : (
+        <SentHeader
+          title={t('sosSent')}
+          sub={`${t('sosSentTo', { item: r.item.name, place: r.place.label ?? t('sosPinned') })} ${t('sosSentAt', { time: clockS(r.sent_at) })}`}
+        />
+      )}
+      {moving ? <Lines r={r} /> : <WaitingArt you={t('sosYou')} hub={hubName} dot={<Travel />} />}
+      {!r.owner && <Status first={t('sosNobody')} />}
+      {(riding || collect) && <Status strong first={riding ?? collect!} second={riding ? collect : undefined} />}
+      <StayBlock stay={t('sosStay', { number })} alone={t('sosAlone')} note={t('sosNoPromise')} tight={!!(riding && collect)} />
+    </FollowFrame>
   );
 }
 
@@ -180,16 +164,10 @@ const s = StyleSheet.create({
   body: { padding: 20, gap: 14 },
   title: { fontFamily: theme.fonts.headingX, fontSize: 36, lineHeight: 42, color: theme.colors.ink },
   lead: { fontFamily: theme.fonts.bold, fontSize: 22, lineHeight: 29, color: theme.colors.ink },
-  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  ownerName: { fontFamily: theme.fonts.heading, fontSize: 24, color: theme.colors.ink },
-  strong: { fontFamily: theme.fonts.bold, fontSize: 18, color: theme.colors.ink },
-  text: { fontFamily: theme.fonts.regular, fontSize: 16, lineHeight: 23, color: theme.colors.ink },
+  ask: { gap: 10, marginHorizontal: 20, marginTop: 8 },
   muted: { fontFamily: theme.fonts.regular, fontSize: 15, lineHeight: 21, color: theme.colors.muted },
-  scene: { backgroundColor: theme.colors.sandSoft, marginHorizontal: -20, paddingVertical: 8 },
+  scene: { backgroundColor: theme.colors.sandSoft, paddingVertical: 8, marginTop: 8 },
   sceneLabel: { textAlign: 'center', fontFamily: theme.fonts.semibold, fontSize: 14, color: theme.colors.ink },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  linkText: { fontFamily: theme.fonts.semibold, fontSize: 16, color: theme.colors.ink },
   row: { flexDirection: 'row', gap: 16 },
-  dock: { flexDirection: 'row', gap: 16, padding: 20 },
+  dot: { position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.ink },
 });

@@ -13,6 +13,8 @@ import { scenes as rc08 } from './scenes-rc08';
 import { Addresses, Offline, Privacy } from './RC09';
 import { HoldBar, Listening, Ordering, Refusal, SmallMic, TalkPage } from './S7x01';
 import { scenes as s7x01 } from './scenes-s7x01';
+import { CantView, FollowFrame, OwnerHeader, SentHeader, StayBlock, Status, WaitingArt } from './S9x03';
+import { scenes as s9x03 } from './scenes-s9x03';
 import { SosCallFirst, SosItems, SosPlace, SosTop } from './S9x02';
 import { scenes as s9x02 } from './scenes-s9x02';
 import { DemoNotice } from '../SosParts';
@@ -917,6 +919,42 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
       </SosShell>
     ),
   },
+  'S9x-03': {
+    waiting: () => (
+      <SosShell bare>
+        <FollowFrame other={act('Other tabs')} cancel={act('Cancel request')} call={act('Call 112')} hub={act('Call hub')}>
+          <SentHeader title="Request sent" sub={'AED to Law Garden, Ellisbridge.\nSent 11:42:08.'} />
+          <WaitingArt you="You" hub="Navrangpura hub" />
+          <Status first="Nobody at SkyDrop has confirmed yet." />
+          <StayBlock stay={'Stay on the phone with 112.\nDo what they tell you.'} alone="Don’t leave the person alone." note={'We can’t promise when it will arrive.\nDon’t wait for it.'} />
+        </FollowFrame>
+      </SosShell>
+    ),
+    'on-the-way': () => (
+      <SosShell bare>
+        <FollowFrame other={act('Other tabs')} cancel={act('Cancel request')} call={act('Call 112')} hub={act('Call hub')}>
+          <OwnerHeader title="Asha is following this" since="Navrangpura hub, since 11:42" updated="Updated 5 seconds ago" />
+          <Scene xml={s9x03.map} width={390} height={300} />
+          <Status strong first="Imran is riding to you." second="The drone takes a second AED to the east gate, only useful if someone else can fetch it." />
+          <StayBlock stay={'Stay on the phone with 112.\nDo what they tell you.'} alone="Don’t leave the person alone." tight note="Don’t wait for us. We can’t promise a time." />
+        </FollowFrame>
+      </SosShell>
+    ),
+    'cant-bring': () => (
+      <SosShell>
+        <CantView
+          title={'We can’t\nbring this'}
+          stay={'Stay with 112.\nDo what they tell you.'}
+          item={{ name: 'First-aid kit', you: 'You, Bopal', held: 'Held' }}
+          why="The weather has stopped drones. No rider is free near Bopal."
+          closed="SOS-0032, today 11:58. This request is closed."
+          call={act('Call 112')}
+          hub={act('Call hub')}
+          other={act('Other item')}
+        />
+      </SosShell>
+    ),
+  },
   'RC-09': {
     'saved-addresses': () => (
       <Addresses
@@ -1087,13 +1125,15 @@ const screens: Record<string, Record<string, () => ReactElement>> = {
   },
 };
 
-function SosShell({ children }: { children: ReactNode }) {
+const act = (label: string) => ({ label, onPress: none });
+
+function SosShell({ children, bare }: { children: ReactNode; bare?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.background }}>
       <DemoNotice />
       {children}
-      <Tabs active="sos" width={390} bottom={0} onPress={none} />
+      {!bare && <Tabs active="sos" width={390} bottom={0} onPress={none} />}
     </View>
   );
 }

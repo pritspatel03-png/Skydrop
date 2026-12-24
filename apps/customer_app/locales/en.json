@@ -162,6 +162,7 @@
   "talkListening": "Listening… {time}",
   "talkLetGo": "Let go to send · up to 30 seconds",
     "talkPlay": "Play reply",
+  "sosUpdated": "Updated {n} seconds ago",
   "refillReorder": "Reorder, {price}",
   "notNow": "Not now",
   "waitingCharge": "Waiting for charge",
