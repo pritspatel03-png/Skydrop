@@ -49,6 +49,16 @@ User instruction (2026-12-23): "continue till all is completed" — do every pag
 | RO-06, RO-07 | peak time, failed forecast | 0.13 / 0.21 % | week grid shows share of the busiest hour, not order counts; job steps and "Ask a second operator" gallery only; motion |
 | RO-08 | stock forecast | 0.18 % | run-out range, delivery day, price, stock history and "Send to hub": gallery only (not in the API); motion |
 | RO-09 | fleet and safety | 0.24 % | real page counts flights instead of placing them on the clock, no gust history or landing spot (not in the API); motion |
+| RO-10..13 | time accuracy, forecast reasons, pitch, demo | 0.26 / 0.37 / 0.15 / 0.67 % | motion |
+| S7x-03 | airspace | 0.21 % | motion |
+| S7x-04 | today and ask your data | 0.72 % | motion |
+| S7x-06 | kite season | 0.30 % | motion |
+| S8x-01 | drone vs bike | 0.39 % | average distances left out (not in the API) |
+| S8x-02 | hub planner | 0.21 % | real page draws the demand cells without streets; motion |
+| S8x-04 | photo checks | 1.03 % | motion |
+| S9x-11 | SOS board | 0.56 % | drone height, kit numbers and named spare drones and riders: gallery only (not in the API); real page adds "We cannot bring it" and organisation checks; motion |
+| S9x-12 | rental board | 0.79 % | "Call customer", "Message them" and "Change amount": gallery only (no API); real page adds the "By item" table; motion |
+| IDx-01..03 | infra overview, deployments, service detail | 0.06 / 0.70 / 0.05 % | gallery only: no infrastructure app, API or ticket exists |
 
 Real screens of RC-01..04 are covered by type-check and tests only: not yet run on the emulator against a live API.
 New files need an app restart (`up.ps1`) before `shoot.mjs`, otherwise the capture is blank.
@@ -61,4 +71,4 @@ Real dashboard pages above were opened in a browser on the built-in sample data 
 
 `tools/visual` cases S2x-04, S2x-05, S4x-07 and S5x-11 compare with the older designs and no longer match.
 
-Left: RO-10..13, S7x-03, S7x-04, S7x-06, S8x-01, S8x-02, S8x-04, S9x-11, S9x-12, IDx-01..03.
+Every page of the kit is built. Not done anywhere: motion, small-phone, 200% text and screen-reader checks, and real screens against a live API.

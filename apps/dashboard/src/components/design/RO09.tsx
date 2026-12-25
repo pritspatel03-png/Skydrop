@@ -277,7 +277,7 @@ export function ConfirmPanel(p: { title: string; text: string; reason?: { value:
           <label className="s block" htmlFor="why" style={{ marginTop: 12, fontSize: 14, lineHeight: '18px' }}>
             Why? You must give a reason
           </label>
-          <textarea id="why" required value={p.reason.value} onChange={(e) => p.reason!.onChange(e.target.value)} className="why" />
+          <textarea id="why" required value={p.reason.value} onChange={(e) => p.reason!.onChange(e.target.value)} className="reason-box" />
           <p style={{ marginTop: 8, lineHeight: '19px', color: '#C7D3E6' }}>{p.reason.note}</p>
         </>
       )}

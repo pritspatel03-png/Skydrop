@@ -113,7 +113,7 @@ body {
   border: 1px solid #30435e;
   box-shadow: 0 24px 72px #0006;
 }
-.night th {
+.night th:where(:not(.op th)) {
   font-size: 12px;
   color: #9fb0c7;
   font-weight: 500;

@@ -599,7 +599,7 @@
 .op .override[data-land='true'] {
   border-color: #e8eef7;
 }
-.op .why {
+.op .reason-box {
   display: block;
   width: 100%;
   height: 76px;
@@ -1633,4 +1633,58 @@
     height: auto;
     overflow: visible;
   }
+}
+
+/* IDx-02 deployments (gallery only) */
+.infra-runs {
+  table-layout: fixed;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+.op .infra-runs th {
+  padding: 0 0 0 24px;
+  color: #e8eef7;
+  font-size: 13px;
+  font-weight: 600;
+}
+.op .infra-runs thead {
+  height: 24px;
+}
+.op .infra-runs thead th {
+  padding: 0;
+  color: #9fb0c7;
+  font-size: 12px;
+  font-weight: 400;
+}
+.op .infra-runs thead th:first-child {
+  padding-left: 24px;
+}
+.infra-runs tbody tr {
+  height: 42px;
+  background: linear-gradient(#18263b, #18263b) 24px 0 / 892px 1px no-repeat;
+}
+.infra-runs th:nth-child(1) {
+  width: 106px;
+}
+.infra-runs th:nth-child(2) {
+  width: 276px;
+}
+.infra-runs th:nth-child(3) {
+  width: 70px;
+}
+.infra-runs th:nth-child(4) {
+  width: 104px;
+}
+.infra-runs th:nth-child(5) {
+  width: 134px;
+}
+.infra-runs th:nth-child(6) {
+  width: 82px;
+}
+.infra-runs th:nth-child(7) {
+  width: 80px;
+}
+.infra-runs th:nth-child(8) {
+  width: 88px;
 }

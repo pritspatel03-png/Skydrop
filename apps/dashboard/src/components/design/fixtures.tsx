@@ -26,6 +26,7 @@ import { PhotoChecksView } from '../../pages/s8/PhotoChecks';
 import { samplePhotos } from '../../pages/s8/Gallery';
 import { DamageView, Decided, RentalView, type RentalBar } from './S9x12';
 import { scenes as rent } from './scenes-s9x12';
+import { InfraDeployments, InfraOverview, InfraService } from './Infra';
 import { SosView } from './S9x11';
 import { scenes as sos } from './scenes-s9x11';
 import { scenes as planner } from './scenes-s8x02';
@@ -781,6 +782,9 @@ const PAGES: Record<string, () => JSX.Element> = {
       />
     </Shell>
   ),
+  'IDx-01': InfraOverview,
+  'IDx-02': InfraDeployments,
+  'IDx-03': InfraService,
   'S9x-12': () => (
     <Shell path="/rentals">
       <RentalView
