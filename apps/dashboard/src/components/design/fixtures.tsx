@@ -21,6 +21,8 @@ import { AirField, AirList, AirspaceView, AirTitle, Compare, DayLine, LOCK } fro
 import { Answered, Asked, AskView, Refused, TodayView } from './S7x04';
 import { KiteView } from './S7x06';
 import { Assumed, VersusView } from './S8x01';
+import { HEAT, PlannerView, Steps } from './S8x02';
+import { scenes as planner } from './scenes-s8x02';
 import { scenes as versus } from './scenes-s8x01';
 import { scenes as air } from './scenes-s7x03';
 import { scenes as today } from './scenes-s7x04';
@@ -764,6 +766,39 @@ const PAGES: Record<string, () => JSX.Element> = {
             <p style={{ marginTop: 8 }}>Bike route from OpenRouteService, times the traffic factor (1.6 at 19:00), plus 3 min to park. All costs are team estimates.</p>
           </Assumed>
         }
+      />
+    </Shell>
+  ),
+  'S8x-02': () => (
+    <Shell path="/hub-planner">
+      <PlannerView
+        text="Approximate map, forecast for 30 days"
+        map={<Placed xml={planner.map} left={0} top={0} />}
+        legend
+        shows="plan"
+        onShows={none}
+        steps={<Steps done={{ 3: 73, 4: 86.1, 5: 90.7 }} today={3} chosen={5} onChoose={none} />}
+        lead="With 5 hubs we reach"
+        figure="91%"
+        sentence="of 196 forecast orders a day. Two new hubs, in Gota and Bopal."
+        rows={[
+          ['Hubs', '3', '5'],
+          ['Orders reached a day', '142', '178'],
+          ['Average flight', '5.3 min', '5.4 min'],
+        ]}
+        uncovered={[
+          { id: 'a', name: 'Vatva', colour: HEAT[3], orders: '6 a day' },
+          { id: 'b', name: 'Naroda', colour: HEAT[2], orders: '3 a day' },
+          { id: 'c', name: 'Nikol', colour: HEAT[1], orders: '2 a day' },
+          { id: 'd', name: 'Chandkheda', colour: HEAT[0], orders: '2 a day' },
+        ]}
+        keep
+        onKeep={none}
+        yellow
+        onYellow={none}
+        range={<span className="range n">5 km</span>}
+        run={{ label: 'Run plan again', onRun: none }}
+        note="Last run took 1.8 s. New hubs are never placed inside the airport’s red zone."
       />
     </Shell>
   ),

@@ -215,6 +215,22 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
     }
     if (p === 'ops/settings/cost-assumptions') return Object.assign(costs, body, { version: costs.version + 1 });
     if (p === 'compare/drone-vs-bike') return trip;
+    if (p === 'insights/hub-plan') {
+      const k = Number(body.k);
+      const spot = (name: string, lat: number, lng: number, old: string | null, i: number) => ({ rank: i + 1, center: { lat, lng }, existing_hub_id: old, area_name: name });
+      const spots = [
+        spot('Navrangpura', 23.037, 72.552, 'h1', 0), spot('Satellite', 23.018, 72.52, 'h2', 1), spot('Maninagar', 22.997, 72.6, 'h3', 2), spot('Gota', 23.1, 72.54, null, 3),
+        spot('Bopal', 23.03, 72.465, null, 4), spot('Nikol', 23.04, 72.67, null, 5), spot('Vatva', 22.95, 72.62, null, 6), spot('Sarkhej', 22.98, 72.49, null, 7),
+      ];
+      return {
+        hubs: spots.slice(0, Math.max(3, k)),
+        existing_hubs: spots.slice(0, 3).map((h) => ({ id: h.existing_hub_id, name: h.area_name, ...h.center })),
+        cells: gridDisk(latLngToCell(23.03, 72.57, 8), 11).map((h3, i) => ({ h3, orders_per_day: Math.round(30 / (1 + i / 40)) / 10 })),
+        zones: zones.map((z) => ({ zone_type: z.properties.zone_type, geometry: z.geometry })),
+        coverage_pct: [73, 73, 73, 86, 91, 94, 96, 97][k - 1], avg_flight_min: 5.4, current: { coverage_pct: 73, avg_flight_min: 5.3 },
+        uncovered_top_cells: [{ h3: 'a', area_name: 'Vatva', orders_per_day: 6 }, { h3: 'b', area_name: 'Naroda', orders_per_day: 3 }], solve_time_ms: 1800,
+      };
+    }
     if (p === 'ops/copilot/ask') {
       if (/delete|update|remove|change/i.test(String(body.question)))
         throw new ApiError('QUERY_BLOCKED', 'Only read-only questions are allowed', 422, { reason: 'NOT_SELECT' });

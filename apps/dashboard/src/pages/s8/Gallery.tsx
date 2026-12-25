@@ -1,7 +1,5 @@
 // S8-UI-00: gallery states with fixed simulated numbers that match the reference pictures.
-import { cellToLatLng, gridDisk, latLngToCell } from 'h3-js';
 import { Sidebar } from '../../components/Sidebar';
-import { HubPlannerView, type Plan } from './HubPlanner';
 import { PhotoChecksView, type PhotoDetail, type PhotoRow } from './PhotoChecks';
 import { PICTURES } from './placeholders';
 
@@ -14,24 +12,6 @@ function Frame({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-
-const centre = latLngToCell(23.035, 72.55, 8);
-const cells = gridDisk(centre, 5).map((h3) => {
-  const [lat, lng] = cellToLatLng(h3);
-  return { h3, orders_per_day: Math.max(1, Math.round(30 - 500 * Math.hypot(lat - 23.035, lng - 72.55))) };
-});
-const hub = (rank: number, lat: number, lng: number, existing: string | null, name: string) =>
-  ({ rank, center: { lat, lng }, existing_hub_id: existing, area_name: name });
-const plan: Plan = {
-  cells,
-  existing_hubs: [{ id: 'h1', name: 'Navrangpura', lat: 23.037, lng: 72.542 }, { id: 'h2', name: 'Satellite', lat: 23.022, lng: 72.562 }],
-  hubs: [hub(1, 23.037, 72.542, 'h1', 'Navrangpura'), hub(2, 23.022, 72.562, 'h2', 'Satellite'),
-    hub(3, 23.012, 72.532, null, 'Vejalpur'), hub(4, 23.058, 72.575, null, 'Shahibaug')],
-  zones: [{ zone_type: 'red', geometry: { type: 'Polygon', coordinates: [[[72.585, 23.0], [72.605, 23.0], [72.605, 23.015], [72.585, 23.015], [72.585, 23.0]]] } }],
-  coverage_pct: 89, avg_flight_min: 6.1, current: { coverage_pct: 71, avg_flight_min: 8.4 },
-  uncovered_top_cells: [{ h3: 'a', area_name: 'Chandkheda', orders_per_day: 31 }, { h3: 'b', area_name: 'Vatva', orders_per_day: 18 }],
-  solve_time_ms: 1800,
-};
 
 // Same data as the reference picture: Sat 20 Feb 2027, 71 photos today, 3 to check.
 const NOW = '2027-02-20T12:00:00Z';
@@ -57,11 +37,6 @@ const detail: PhotoDetail = {
 };
 
 export const S8_GALLERIES: Record<string, () => JSX.Element> = {
-  'S8x-02': () => (
-    <Frame>
-      <HubPlannerView input={{ k: 4, range_km: 2, exclude_yellow: true, keep_existing_hubs: true }} onInput={nothing} onRun={nothing} plan={plan} />
-    </Frame>
-  ),
   'S8x-04': () => (
     <Frame>
       <PhotoChecksView rows={rows} waiting={3} selected={rows[0].id} onSelect={nothing} detail={detail} onDecide={nothing} placeholder now={NOW} />

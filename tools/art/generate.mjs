@@ -133,6 +133,7 @@ const pages = {
   s7x04: ['3-ops-dashboard/S7x-04-copilot/S7x-04-copilot', ['', 'day', 'flying', '', '', '', 'charging', '', 'ready', '']],
   s7x06: ['3-ops-dashboard/S7x-06-kite-mode/S7x-06-kite-mode', ['', '', '', '', '', '', '', 'bike', 'drone']],
   s8x01: ['3-ops-dashboard/S8x-01-drone-vs-bike/S8x-01-drone-vs-bike', ['', 'race', 'map']],
+  s8x02: ['3-ops-dashboard/S8x-02-hub-planner/S8x-02-hub-planner', ['', 'map', '']],
   ro01: ['3-ops-dashboard/RO-01-login/RO-01-login', ['city', 'logo']],
   ro02: ['3-ops-dashboard/RO-02-live-map/RO-02-live-map', ['', '', 'flying', 'home', 'charging', 'held', 'ready', 'locker', 'desk', 'garden', 'closed', '', '', '', 'bike', '', '', '', '', '', 'walk', '', '', '', '', '', '', '']],
   ro02map: ['3-ops-dashboard/RO-02-live-map/RO-02-live-map', ['', 'map', ...Array(26).fill('')]],

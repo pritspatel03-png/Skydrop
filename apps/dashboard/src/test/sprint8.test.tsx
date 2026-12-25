@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cellToLatLng, gridDisk, latLngToCell } from 'h3-js';
 import { MemoryRouter } from 'react-router-dom';
 import { S8_GALLERIES } from '../pages/s8/Gallery';
 import { CompareView, type Assumptions } from '../pages/s8/Compare';
 import DesignPage from '../components/design/fixtures';
+import { HubPlannerView, reached, type Plan } from '../pages/s8/HubPlanner';
 import { PhotoChecksView } from '../pages/s8/PhotoChecks';
 import { setMotionPref } from '../motion';
 
@@ -59,13 +61,46 @@ describe('S8-FE-01 drone vs bike', () => {
 });
 
 describe('S8-FE-02 hub planner', () => {
-  it('shows the current and suggested hubs with coverage numbers', async () => {
-    setMotionPref('reduced'); // jsdom frames do not advance the number roll
-    show('S8x-02');
-    expect(screen.getByText('Suggested A')).toBeInTheDocument();
-    expect(screen.getByText('Suggested B')).toBeInTheDocument();
-    expect(await screen.findByText('89%', {}, { timeout: 3000 })).toBeInTheDocument();
+  const centre = latLngToCell(23.035, 72.55, 8);
+  const cells = gridDisk(centre, 5).map((h3) => {
+    const [lat, lng] = cellToLatLng(h3);
+    return { h3, orders_per_day: Math.max(1, Math.round(30 - 500 * Math.hypot(lat - 23.035, lng - 72.55))) };
+  });
+  const hub = (rank: number, lat: number, lng: number, existing: string | null, name: string) =>
+    ({ rank, center: { lat, lng }, existing_hub_id: existing, area_name: name });
+  const plan: Plan = {
+    cells,
+    existing_hubs: [{ id: 'h1', name: 'Navrangpura', lat: 23.037, lng: 72.542 }, { id: 'h2', name: 'Satellite', lat: 23.022, lng: 72.562 }],
+    hubs: [hub(1, 23.037, 72.542, 'h1', 'Navrangpura'), hub(2, 23.022, 72.562, 'h2', 'Satellite'),
+      hub(3, 23.012, 72.532, null, 'Vejalpur'), hub(4, 23.058, 72.575, null, 'Shahibaug')],
+    zones: [{ zone_type: 'red', geometry: { type: 'Polygon', coordinates: [[[72.585, 23.0], [72.605, 23.0], [72.605, 23.015], [72.585, 23.015], [72.585, 23.0]]] } }],
+    coverage_pct: 89, avg_flight_min: 6.1, current: { coverage_pct: 71, avg_flight_min: 8.4 },
+    uncovered_top_cells: [{ h3: 'a', area_name: 'Chandkheda', orders_per_day: 31 }, { h3: 'b', area_name: 'Vatva', orders_per_day: 18 }],
+    solve_time_ms: 1800,
+  };
+
+  it('shows the new hubs, the coverage and what is left out', () => {
+    render(<HubPlannerView input={{ k: 4, range_km: 2, exclude_yellow: true, keep_existing_hubs: true }} onInput={() => {}} onRun={() => {}} plan={plan} />);
+    expect(screen.getByText('Vejalpur, new')).toBeInTheDocument();
+    expect(screen.getByText('Shahibaug, new')).toBeInTheDocument();
+    expect(screen.getByText('89%', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByText('Chandkheda')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Today' }));
+    expect(screen.queryByText('Vejalpur, new')).not.toBeInTheDocument();
+  });
+
+  it('choosing another number of hubs runs the plan for it', () => {
+    const onRun = vi.fn();
+    render(<HubPlannerView input={{ k: 4, range_km: 2, exclude_yellow: true, keep_existing_hubs: true }} onInput={() => {}} onRun={onRun} plan={plan} />);
+    fireEvent.click(screen.getByRole('button', { name: '6 hubs, not worked out yet' }));
+    expect(onRun).toHaveBeenCalledWith(expect.objectContaining({ k: 6, range_km: 2 }));
+  });
+
+  it('a red zone between hub and cell blocks the flight', () => {
+    const red: [number, number][][] = [[[72.54, 23], [72.56, 23], [72.56, 23.1], [72.54, 23.1]]];
+    expect(reached([72.57, 23.05], [[72.53, 23.05]], 5, [])).toBe(true);
+    expect(reached([72.57, 23.05], [[72.53, 23.05]], 5, red)).toBe(false);
+    expect(reached([72.57, 23.05], [[72.53, 23.05]], 2, [])).toBe(false);
   });
 });
 
