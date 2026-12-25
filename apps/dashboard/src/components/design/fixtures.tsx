@@ -20,6 +20,8 @@ import { ConfirmPanel, DroneSide, FleetView, type DroneRow } from './RO09';
 import { AirField, AirList, AirspaceView, AirTitle, Compare, DayLine, LOCK } from './S7x03';
 import { Answered, Asked, AskView, Refused, TodayView } from './S7x04';
 import { KiteView } from './S7x06';
+import { Assumed, VersusView } from './S8x01';
+import { scenes as versus } from './scenes-s8x01';
 import { scenes as air } from './scenes-s7x03';
 import { scenes as today } from './scenes-s7x04';
 import { scenes as stock } from './scenes-ro08';
@@ -724,6 +726,44 @@ const PAGES: Record<string, () => JSX.Element> = {
         }}
         message="Kite season: drone deliveries only before 07:00 and after 19:30 until 17 Jan. Bikes deliver all day."
         phone={{ title: 'Drones rest until 19:30', bike: '28–36 min', drone: ['Tonight', '19:34–19:42'] }}
+      />
+    </Shell>
+  ),
+  'S8x-01': () => (
+    <Shell path="/compare">
+      <VersusView
+        tools={['November 2026', 'All hubs'].map((v) => (
+          <button key={v} className="s flex items-center" style={{ height: 36, gap: 6 }}>{v}<Icon d="M6 9l6 6 6-6" size={16} /></button>
+        ))}
+        headline="The drone gets there while the bike is still in traffic"
+        text="Faster on 94.2% of 3,120 delivered orders. The averages below are drawn on one clock."
+        race={{ drone: 10.8, bike: 29.4 }}
+        pairs={[
+          { title: 'Cost of one delivery', drone: 36.95, bike: 54.75, format: (n) => `₹${n.toFixed(2)}` },
+          { title: 'CO₂ of one delivery', drone: 11.1, bike: 206.5, format: (n) => `${n.toFixed(1)} g` },
+        ]}
+        map={<Svg xml={versus.map} />}
+        trip="Sample trip at 19:00. Drone ₹37.02, bike ₹55.75"
+        assumed={
+          <Assumed
+            version={4}
+            canEdit
+            onSave={none}
+            values={[
+              { key: 'a', label: 'Drone, each flight', value: 15, before: '₹' },
+              { key: 'b', label: 'Drone, each km', value: 3.5, before: '₹' },
+              { key: 'c', label: 'Operator, each hour', value: 250, before: '₹' },
+              { key: 'd', label: 'Drones for one operator', value: 5 },
+              { key: 'e', label: 'Bike, each delivery', value: 40, before: '₹' },
+              { key: 'f', label: 'Bike, each km', value: 2.5, before: '₹' },
+              { key: 'g', label: 'Drone CO₂, each km', value: 3, after: 'g' },
+              { key: 'h', label: 'Bike CO₂, each km', value: 35, after: 'g' },
+            ]}
+          >
+            <p>Average trip: drone 3.7 km, bike 5.9 km. Drone time adds 2 min for takeoff and landing and 0.5 min to lower the box.</p>
+            <p style={{ marginTop: 8 }}>Bike route from OpenRouteService, times the traffic factor (1.6 at 19:00), plus 3 min to park. All costs are team estimates.</p>
+          </Assumed>
+        }
       />
     </Shell>
   ),

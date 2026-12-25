@@ -41,6 +41,7 @@
   "S7x-03": { "dir": "3-ops-dashboard/S7x-03-airspace/S7x-03-airspace", "states": { "default": [""] } },
   "S7x-04": { "dir": "3-ops-dashboard/S7x-04-copilot/S7x-04-copilot", "states": { "default": [""] } },
   "S7x-06": { "dir": "3-ops-dashboard/S7x-06-kite-mode/S7x-06-kite-mode", "states": { "default": [""] } },
+  "S8x-01": { "dir": "3-ops-dashboard/S8x-01-drone-vs-bike/S8x-01-drone-vs-bike", "states": { "default": [""] } },
   "RO-01": { "dir": "3-ops-dashboard/RO-01-login/RO-01-login", "states": { "default": [""] } },
   "RO-02": { "dir": "3-ops-dashboard/RO-02-live-map/RO-02-live-map", "states": { "default": [""] } },
   "RO-03": { "dir": "3-ops-dashboard/RO-03-drones-off/RO-03-drones-off", "states": { "default": [""] } },

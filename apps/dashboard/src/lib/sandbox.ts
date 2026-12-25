@@ -85,6 +85,15 @@ const safety = {
   thresholds: { wind_mps: 10, gust_mps: 13, rain_mm_h: 2, temp_c: 45, visibility_km: 1 },
   weather: { wind_mps: 6.4, gust_mps: 9.2, rain_mm_h: 0.4, temp_c: 31, visibility_km: 6 },
 };
+const costs = {
+  version: 4, drone_cost_per_km_inr: 3.5, drone_fixed_cost_per_flight_inr: 15, operator_cost_per_hour_inr: 250, drones_per_operator: 5,
+  bike_cost_per_delivery_inr: 40, bike_cost_per_km_inr: 2.5, bike_co2_g_per_km: 35, drone_co2_g_per_km: 3, traffic_factor_by_hour: { '19': 1.6 },
+};
+const trip = {
+  drone: { eta_min: 9.2, distance_km: 4.1, cost_inr: 37.02, co2_g: 12.3 },
+  bike: { eta_min: 27, distance_km: 6.3, cost_inr: 55.75, co2_g: 220.5 },
+  savings: { minutes: 17.8, cost_inr: 18.73, co2_g: 208.2 },
+};
 const square = (lng: number, lat: number, r: number) => ({
   type: 'Polygon',
   coordinates: [[[lng - r, lat - r], [lng + r, lat - r], [lng + r, lat + r], [lng - r, lat + r], [lng - r, lat - r]]],
@@ -204,6 +213,8 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
       )[String(body.action)];
       return drone;
     }
+    if (p === 'ops/settings/cost-assumptions') return Object.assign(costs, body, { version: costs.version + 1 });
+    if (p === 'compare/drone-vs-bike') return trip;
     if (p === 'ops/copilot/ask') {
       if (/delete|update|remove|change/i.test(String(body.question)))
         throw new ApiError('QUERY_BLOCKED', 'Only read-only questions are allowed', 422, { reason: 'NOT_SELECT' });
@@ -257,6 +268,18 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
         generated_at: time(-600),
         model: 'sample',
       };
+    case 'insights/comparison-summary':
+      return {
+        orders: 3120, assumptions_version: costs.version, share_faster_pct: 94.2,
+        avg: { drone_min: 10.8, bike_min: 29.4, drone_cost_inr: 36.95, bike_cost_inr: 54.75, drone_co2_g: 11.1, bike_co2_g: 206.5 },
+        sample_trip: {
+          ...trip, hub_name: 'Navrangpura', drop_name: 'Lake Road', hour: 19, traffic_factor: 1.6, bike_source: 'openrouteservice',
+          drone_route: { coordinates: [[72.552, 23.037], [72.59, 23.01]] },
+          bike_route: { coordinates: [[72.552, 23.037], [72.549, 23.024], [72.547, 23.012], [72.568, 23.008], [72.59, 23.01]] },
+        },
+      };
+    case 'ops/settings/cost-assumptions':
+      return costs;
     case 'ops/copilot/history':
       return { items: [] };
     case 'drop-points/nearby':

@@ -2,7 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { S8_GALLERIES } from '../pages/s8/Gallery';
-import { CompareView, gap, type Assumptions } from '../pages/s8/Compare';
+import { CompareView, type Assumptions } from '../pages/s8/Compare';
+import DesignPage from '../components/design/fixtures';
 import { PhotoChecksView } from '../pages/s8/PhotoChecks';
 import { setMotionPref } from '../motion';
 
@@ -24,32 +25,36 @@ describe('S8-FE-01 drone vs bike', () => {
       <CompareView assumptions={assumptions} months={[]} month="" onMonth={() => {}} hubFilter="" onHubFilter={() => {}}
         canEdit onSave={onSave} single={{ hub_id: '', drop_point_id: '', hour: 19 }} onSingle={() => {}} hubs={[]} drops={[]} />,
     );
-    fireEvent.change(screen.getByLabelText('Bike cost per delivery (₹)'), { target: { value: '55' } });
+    fireEvent.change(screen.getByLabelText('Bike, each delivery'), { target: { value: '55' } });
     fireEvent.click(screen.getByRole('button', { name: 'Recalculate' }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ bike_cost_per_delivery_inr: 55 }));
   });
 
   it('assumptions are always visible, and the data is labelled simulated', () => {
-    show('S8x-01');
-    expect(screen.getByText('Assumptions (always shown)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Drones per operator')).toHaveValue(5);
+    render(<MemoryRouter><DesignPage id="S8x-01" /></MemoryRouter>);
+    expect(screen.getByText('What we assumed')).toBeInTheDocument();
+    expect(screen.getByLabelText('Drones for one operator')).toHaveValue(5);
     expect(screen.getByText('Simulated data')).toBeInTheDocument();
   });
 
-  it('says dearer rather than cheaper when the drone costs more', () => {
-    expect(gap(50, 40, 'cheaper', 'dearer')).toBe('25% dearer');
-    expect(gap(36, 44, 'cheaper', 'dearer')).toBe('18% cheaper');
+  it('says later and more when the drone is slower and costs more', () => {
+    const none = () => {};
+    const avg = { drone_min: 30, bike_min: 20, drone_cost_inr: 50, bike_cost_inr: 40, drone_co2_g: 10, bike_co2_g: 200 };
+    render(
+      <CompareView data={{ orders: 4, assumptions_version: 2, share_faster_pct: 0, avg, sample_trip: null }} assumptions={assumptions} months={[]} month="" onMonth={none}
+        hubFilter="" onHubFilter={none} canEdit onSave={none} single={{ hub_id: '', drop_point_id: '', hour: 19 }} onSingle={none} hubs={[]} drops={[]} />,
+    );
+    expect(screen.getByRole('heading', { name: 'The bike gets there first here' })).toBeInTheDocument();
+    expect(screen.getByText('10.0 min later')).toBeInTheDocument();
+    expect(screen.getByText('₹10.00 more by drone')).toBeInTheDocument();
   });
 
-  it('S8-M1: with reduce motion the final numbers show at once and nothing animates', () => {
+  it('S8-M1: with reduce motion the race does not play and has no replay', () => {
     setMotionPref('reduced');
-    const animate = vi.fn();
-    const before = Element.prototype.animate;
-    Element.prototype.animate = animate;
-    show('S8x-01');
-    expect(screen.getByLabelText('Average time')).toHaveTextContent('10.8');
-    expect(animate).not.toHaveBeenCalled();
-    Element.prototype.animate = before;
+    const { container } = render(<MemoryRouter><DesignPage id="S8x-01" /></MemoryRouter>);
+    expect(screen.getByText('18.6 min sooner')).toBeInTheDocument();
+    expect(container.querySelector('.race')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Replay' })).not.toBeInTheDocument();
   });
 });
 

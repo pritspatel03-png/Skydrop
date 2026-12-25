@@ -1,7 +1,6 @@
 // S8-UI-00: gallery states with fixed simulated numbers that match the reference pictures.
 import { cellToLatLng, gridDisk, latLngToCell } from 'h3-js';
 import { Sidebar } from '../../components/Sidebar';
-import { CompareView, type Assumptions, type Summary } from './Compare';
 import { HubPlannerView, type Plan } from './HubPlanner';
 import { PhotoChecksView, type PhotoDetail, type PhotoRow } from './PhotoChecks';
 import { PICTURES } from './placeholders';
@@ -15,25 +14,6 @@ function Frame({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-
-const assumptions: Assumptions = {
-  version: 4, drone_cost_per_km_inr: 3.5, drone_fixed_cost_per_flight_inr: 15, operator_cost_per_hour_inr: 250,
-  drones_per_operator: 5, bike_cost_per_delivery_inr: 40, bike_cost_per_km_inr: 2.5, bike_co2_g_per_km: 35,
-  drone_co2_g_per_km: 3, traffic_factor_by_hour: { '19': 1.6 },
-};
-const drone = { eta_min: 9.2, distance_km: 4.1, cost_inr: 38.5, co2_g: 12 };
-const bike = { eta_min: 27, distance_km: 6.3, cost_inr: 45, co2_g: 220 };
-const savings = { minutes: 17.8, cost_inr: 6.5, co2_g: 208 };
-const summary: Summary = {
-  orders: 3120, assumptions_version: 4, share_faster_pct: 94.2,
-  avg: { drone_min: 10.8, bike_min: 29.4, drone_cost_inr: 36, bike_cost_inr: 44, drone_co2_g: 11, bike_co2_g: 205 },
-  sample_trip: {
-    drone, bike, savings, hub_name: 'Navrangpura', drop_name: 'CG Road Locker', hour: 19, traffic_factor: 1.6,
-    bike_source: 'openrouteservice cycling-regular x traffic factor',
-    drone_route: { coordinates: [[72.55, 23.02], [72.58, 23.045]] },
-    bike_route: { coordinates: [[72.55, 23.02], [72.55, 23.032], [72.565, 23.032], [72.565, 23.048], [72.58, 23.048], [72.58, 23.045]] },
-  },
-};
 
 const centre = latLngToCell(23.035, 72.55, 8);
 const cells = gridDisk(centre, 5).map((h3) => {
@@ -77,15 +57,6 @@ const detail: PhotoDetail = {
 };
 
 export const S8_GALLERIES: Record<string, () => JSX.Element> = {
-  'S8x-01': () => (
-    <Frame>
-      <CompareView data={summary} assumptions={assumptions} months={[{ id: '2026-11', name: 'Nov 2026' }]} month="2026-11"
-        onMonth={nothing} hubFilter="" onHubFilter={nothing} canEdit onSave={nothing}
-        single={{ hub_id: 'h', drop_point_id: 'd', hour: 19 }} onSingle={nothing}
-        hubs={[{ id: 'h', name: 'Navrangpura' }]} drops={[{ id: 'd', name: 'CG Road Locker' }]}
-        singleResult={{ drone, bike, savings }} />
-    </Frame>
-  ),
   'S8x-02': () => (
     <Frame>
       <HubPlannerView input={{ k: 4, range_km: 2, exclude_yellow: true, keep_existing_hubs: true }} onInput={nothing} onRun={nothing} plan={plan} />
