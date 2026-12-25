@@ -1,4 +1,4 @@
-import { ApiClient } from '@skydrop/shared';
+import { ApiClient, ApiError } from '@skydrop/shared';
 import { gridDisk, latLngToCell } from 'h3-js';
 export const sandbox =
   location.pathname === '/sandbox' || location.pathname.startsWith('/sandbox/');
@@ -85,6 +85,18 @@ const safety = {
   thresholds: { wind_mps: 10, gust_mps: 13, rain_mm_h: 2, temp_c: 45, visibility_km: 1 },
   weather: { wind_mps: 6.4, gust_mps: 9.2, rain_mm_h: 0.4, temp_c: 31, visibility_km: 6 },
 };
+const square = (lng: number, lat: number, r: number) => ({
+  type: 'Polygon',
+  coordinates: [[[lng - r, lat - r], [lng + r, lat - r], [lng + r, lat + r], [lng - r, lat + r], [lng - r, lat - r]]],
+});
+const zones = [
+  { id: 'zn_1', name: 'Airport (red)', zone_type: 'red', at: square(72.63, 23.08, 0.03) },
+  { id: 'zn_2', name: 'Airport, max 60 m', zone_type: 'yellow', at: square(72.63, 23.08, 0.055) },
+  { id: 'zn_3', name: 'Festival ground', zone_type: 'temporary', at: square(72.54, 23.045, 0.007) },
+].map(({ at, id, ...z }) => ({
+  type: 'Feature', id, geometry: at,
+  properties: { ...z, note: null, is_seed: z.zone_type !== 'temporary', active_from: z.zone_type === 'temporary' ? time(-120) : null, active_to: z.zone_type === 'temporary' ? time(180) : null },
+}));
 const kite = {
   enabled: false, date_from: '2027-01-10', date_to: '2027-01-17', blocked_hours: [{ from: '07:00', to: '19:30' }],
   allowed_drop_point_ids: [] as string[], message: 'Kite season: drones only before 7 AM and after 7:30 PM.',
@@ -192,6 +204,20 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
       )[String(body.action)];
       return drone;
     }
+    if (p === 'ops/copilot/ask') {
+      if (/delete|update|remove|change/i.test(String(body.question)))
+        throw new ApiError('QUERY_BLOCKED', 'Only read-only questions are allowed', 422, { reason: 'NOT_SELECT' });
+      return {
+        question: body.question, sql: 'SELECT hub_name, orders, late_pct FROM v_orders_daily LIMIT 200', columns: ['hub_name', 'orders', 'late_pct'],
+        rows: [['Navrangpura', 56, 12.5], ['Maninagar', 28, 10.7], ['Satellite', 31, 0]], chart: { type: 'bar', x: 'hub_name', y: 'late_pct' },
+        explanation: 'Navrangpura had the most late orders.', ms: 84,
+      };
+    }
+    if (p === 'ops/routes/plan') {
+      const { from, to } = body as Record<string, { lat: number; lng: number }>;
+      const km = Math.hypot((to.lng - from.lng) * 102, (to.lat - from.lat) * 111);
+      return { feasible: true, waypoints: [from, to], distance_km: km, straight_km: km, detour_pct: 0, est_flight_min: km * 1.3, energy_wh: km * 9, zones_avoided: [], reason: null };
+    }
     if (p === 'ml/runs') return { accepted: true };
     throw Error('This action is unavailable in test mode');
   }
@@ -221,7 +247,18 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
     case 'ops/settings/kite-mode':
       return kite;
     case 'airspace/zones':
-      return { type: 'FeatureCollection', features: [] };
+      return { type: 'FeatureCollection', features: zones };
+    case 'ops/summaries/daily':
+      return {
+        date: time(-1440).slice(0, 10),
+        headline: 'A rain hold from 18:10 to 18:40 made most of the late orders late.',
+        bullets: ['ORS sachets ran out at one hub.', 'All other hubs stayed inside the promise.'],
+        numbers: { orders: 142, delivered: 138, late: 10, cancelled: 4, holds: 1, stockouts: 3 },
+        generated_at: time(-600),
+        model: 'sample',
+      };
+    case 'ops/copilot/history':
+      return { items: [] };
     case 'drop-points/nearby':
       return { items: drones.map((d) => ({ id: d.id, name: d.name, location: d.location })) };
     case 'ops/kpis':

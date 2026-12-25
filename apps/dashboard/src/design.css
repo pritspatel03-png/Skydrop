@@ -733,3 +733,227 @@
     overflow-x: auto;
   }
 }
+
+/* S7x-03 airspace */
+.air {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 328px;
+  height: 100%;
+  background: #0a1320;
+}
+.air-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 18px;
+  background: #111c2e;
+}
+.air-side > * {
+  flex: none;
+}
+.air-modes {
+  display: flex;
+  gap: 2px;
+  border-radius: 12px;
+  background: #111c2e;
+}
+.air-modes button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.air-modes button[aria-pressed='true'] {
+  background: #e8eef7;
+  color: #0e1b2c;
+}
+.air-legend {
+  position: absolute;
+  left: 432px;
+  top: 60px;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 8px;
+  border-radius: 12px;
+  background: #111c2e;
+}
+.air-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.air-legend i {
+  width: 18px;
+  height: 14px;
+  border: 1.5px solid;
+  border-radius: 3px;
+}
+.air-row {
+  display: grid;
+  grid-template-columns: 1fr 62px 62px;
+  align-items: center;
+  height: 32px;
+  border-top: 1px solid #18263b;
+}
+.air-row > :not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+.air-field > :is(span:last-child, input) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #18263b;
+  font-weight: 600;
+  color-scheme: dark;
+}
+.air-list {
+  margin-top: 8px;
+}
+.air-list li {
+  border-top: 1px solid #24344d;
+}
+.air-list li > :is(button, div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 39px;
+  text-align: left;
+}
+.air-list li > button:hover {
+  text-decoration: underline;
+}
+
+/* S7x-04 today */
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 416px;
+  height: 100%;
+  overflow: hidden;
+  background: #0a1320;
+}
+.today > div {
+  overflow: auto;
+}
+.today-row {
+  display: grid;
+  grid-template-columns: 200px 1fr auto;
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px solid #24344d;
+  font-size: 14px;
+}
+.today-drones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 108px);
+  gap: 6px 5.7px;
+  margin-top: 28px;
+}
+.ask {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #111c2e;
+}
+.ask-box {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 56px;
+  margin: 0 24px 32px;
+  padding: 0 8px 0 16px;
+  border: 1.5px solid #5c7294;
+  border-radius: 14px;
+  background: #0a1320;
+  font-size: 14px;
+}
+.ask-box:focus-within {
+  border-color: #8fbaff;
+}
+.op .ask-box input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+}
+.ask-box input::placeholder {
+  color: #9fb0c7;
+  opacity: 1;
+}
+.ask-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ask-table th {
+  height: 30px;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+.ask-table td {
+  height: 44px;
+  border-top: 1px solid #24344d;
+}
+.ask-table .right {
+  text-align: right;
+}
+.ask-table .bar {
+  width: 166px;
+  padding-left: 18px;
+}
+.ask-sql {
+  margin: 16px 0 0 -6px;
+}
+.ask-sql summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  cursor: pointer;
+  list-style: none;
+}
+.ask-sql[open] summary svg {
+  rotate: 90deg;
+}
+.ask-sql pre {
+  margin-left: 6px;
+  white-space: pre-wrap;
+  font: 12px/18px ui-monospace, monospace;
+  color: #9fb0c7;
+}
+.ask-idea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #24344d;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: left;
+}
+@media (max-width: 1100px) {
+  .air {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 60vh auto;
+    height: auto;
+  }
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+}

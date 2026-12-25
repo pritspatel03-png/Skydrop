@@ -129,6 +129,8 @@ const pages = {
   s7x08: ['2-hub-app/S7x-08-expiry-phone/S7x-08-expiry-phone', ['big', 'syrup', '', 'strips', '', 'sachet', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'batch', 'stripEnd']],
   s8x05: ['2-hub-app/S8x-05-cold-box/S8x-05-cold-box', ['', 'bottle', 'rider', '', 'coldbox', '', '']],
   s9x08: ['2-hub-app/S9x-08-hub-sos/S9x-08-hub-sos', ['', '', 'aed', 'drone', 'rider', 'map']],
+  s7x03: ['3-ops-dashboard/S7x-03-airspace/S7x-03-airspace', ['', 'map', 'strip']],
+  s7x04: ['3-ops-dashboard/S7x-04-copilot/S7x-04-copilot', ['', 'day', 'flying', '', '', '', 'charging', '', 'ready', '']],
   ro01: ['3-ops-dashboard/RO-01-login/RO-01-login', ['city', 'logo']],
   ro02: ['3-ops-dashboard/RO-02-live-map/RO-02-live-map', ['', '', 'flying', 'home', 'charging', 'held', 'ready', 'locker', 'desk', 'garden', 'closed', '', '', '', 'bike', '', '', '', '', '', 'walk', '', '', '', '', '', '', '']],
   ro02map: ['3-ops-dashboard/RO-02-live-map/RO-02-live-map', ['', 'map', ...Array(26).fill('')]],

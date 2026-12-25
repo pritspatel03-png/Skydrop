@@ -60,7 +60,7 @@ export function Sidebar({ current }: { current?: string }) {
         <ul id="ops-nav">
           {shown.map((item, i) => (
             <li key={item.path} className={i && shown[i - 1].group !== item.group ? 'rail-gap ' + item.group : undefined}>
-              <Link to={item.path} aria-current={item.path === pathname ? 'page' : undefined} aria-label={item.label} onClick={() => setOpen(false)}>
+              <Link to={item.path} ref={item.path === pathname ? (el) => void el?.scrollIntoView?.({ block: 'nearest' }) : undefined} aria-current={item.path === pathname ? 'page' : undefined} aria-label={item.label} onClick={() => setOpen(false)}>
                 <Icon d={icons[item.path]} size={22} width={1.9} />
                 <span className="rail-label">{item.label}</span>
               </Link>

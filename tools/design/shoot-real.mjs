@@ -13,7 +13,7 @@ await tab.goto(`${base}/sandbox/${path}`);
 await tab.locator('.ops-rail').waitFor({ timeout: 60000 });
 await tab.waitForTimeout(6000);
 if (click) {
-  await tab.getByLabel(click).first().click();
+  await tab.getByLabel(click).or(tab.getByRole('button', { name: click })).first().click();
   await tab.waitForTimeout(3000);
 }
 await tab.screenshot({ path: out, timeout: 60000 });

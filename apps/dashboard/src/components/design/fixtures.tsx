@@ -17,6 +17,10 @@ import { DemoView, PitchView } from './RO12';
 import { METRICS, REASONS, SCENES } from './examples';
 import { StockSide, StockView } from './RO08';
 import { ConfirmPanel, DroneSide, FleetView, type DroneRow } from './RO09';
+import { AirField, AirList, AirspaceView, AirTitle, Compare, DayLine, LOCK } from './S7x03';
+import { Answered, Asked, AskView, Refused, TodayView } from './S7x04';
+import { scenes as air } from './scenes-s7x03';
+import { scenes as today } from './scenes-s7x04';
 import { scenes as stock } from './scenes-ro08';
 import { scenes as fleet } from './scenes-ro09';
 import { FLIGHTS, HOURS, OLDER, STOCK, TODAY, WEEK } from './samples';
@@ -610,6 +614,120 @@ const PAGES: Record<string, () => JSX.Element> = {
             }
             foot="Model risk_v1, trained on simulated orders"
           />
+        }
+      />
+    </Shell>
+  ),
+  'S7x-03': () => (
+    <Shell path="/airspace">
+      <AirspaceView
+        mode="draw"
+        onMode={none}
+        map={<Placed xml={air.map} left={0} top={0} />}
+        legend={false}
+        onLegend={none}
+        yellow
+        onYellow={none}
+        strip={
+          <div className="relative" style={{ height: 211 }}>
+            <Placed xml={air.strip} left={0} top={-1} />
+            <div className="absolute" style={{ left: 0, top: 127, width: 1040 }}>
+              <DayLine
+                date="Sat 20 Feb"
+                now={{ at: 12.667, label: '12:40 now' }}
+                zones={[
+                  { name: 'VIP movement, Ashram Road', from: 8, to: 14, chosen: true },
+                  { name: 'Festival ground, GMDC', from: 19, to: 23.98 },
+                ]}
+              />
+            </div>
+          </div>
+        }
+        side={
+          <>
+            <AirTitle title="VIP movement, Ashram Road">Saved at 12:39. Garud-1 planned its own way around.</AirTitle>
+            <Compare
+              rows={[
+                { label: 'Distance', before: '3.6 km', now: '4.1 km' },
+                { label: 'Flight time', before: '4.6 min', now: '5.2 min' },
+                { label: 'Longer than straight', before: '0%', now: '13.9%' },
+                { label: 'Energy', before: '33 Wh', now: '38 Wh' },
+              ]}
+            />
+            <div className="grid grid-cols-2 gap-3" style={{ marginTop: 22 }}>
+              <AirField label="Starts"><span className="n">Today 08:00</span></AirField>
+              <AirField label="Ends"><span className="n">Today 14:00</span></AirField>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <AirField label="Note"><span className="n">Police notice, ref 4471</span></AirField>
+            </div>
+            <button className="mb" style={{ marginTop: 18 }}>Done</button>
+            <div className="flex justify-between" style={{ marginTop: 14 }}>
+              <button className="lk" style={{ height: 32 }}>Edit shape</button>
+              <button className="s" style={{ height: 32, color: '#FF8F92' }}>Remove zone</button>
+            </div>
+            <AirList title="Other temporary zones">
+              <li><div>Festival ground, GMDC<span className="dm n">19:00–23:59</span></div></li>
+              <li><div>Hospital helipad works<span className="dm n">until Fri</span></div></li>
+            </AirList>
+            <AirList title="Fixed zones" top={26}>
+              <li>
+                <div>
+                  <span className="flex items-center gap-2"><Icon d={LOCK} size={16} color="#9FB0C7" />Airport, 3 bands</span>
+                  <span className="dm">Cannot be edited</span>
+                </div>
+              </li>
+            </AirList>
+          </>
+        }
+      />
+    </Shell>
+  ),
+  'S7x-04': () => (
+    <Shell path="/today">
+      <TodayView
+        when="Sat 20 Feb, 14:10"
+        figure="93%"
+        sentence="on time yesterday. A rain hold at 18:10 caused 9 of the 10 late orders."
+        middle={
+          <div className="relative" style={{ height: 124 }}>
+            <Svg xml={today.day} />
+            <p className="dm absolute" style={{ left: 0, top: 10, fontSize: 12 }}>Fri 19 Feb, 142 orders</p>
+          </div>
+        }
+        rows={[
+          { label: 'Stock-outs', text: '3, all ORS at Maninagar', link: ['See stock', '#'] },
+          { label: 'Delivery time error', text: '4.8 min on average, 82% inside the promised range', link: ['See accuracy', '#'] },
+          { label: 'Fleet', text: 'Garud-6 is back from maintenance', link: ['See fleet', '#'] },
+        ]}
+        note="Written at 02:41 from stored numbers only."
+        now="Right now, 4 of 8 drones are flying"
+        drones={[
+          ...[1, 3, 4, 7].map((n) => ({ id: `${n}`, name: `Garud-${n}`, mark: 'flying' as const, sub: 'Flying' })),
+          { id: '2', name: 'Garud-2', mark: 'charging', sub: 'Charging, 48%', battery: 48 },
+          { id: '8', name: 'Garud-8', mark: 'charging', sub: 'Charging, 71%', battery: 71 },
+          { id: '5', name: 'Garud-5', mark: 'ready', sub: 'Ready' },
+          { id: '6', name: 'Garud-6', mark: 'ready', sub: 'Ready' },
+        ]}
+        orders="61 orders so far today. 58 arrived inside the promise and 3 were late."
+        ask={
+          <AskView ideas={['Which items ran out this week?', 'Which drop points are slowest?']} onAsk={none} value="" onChange={none}>
+            <Asked first>Which hubs had more than 10% late orders yesterday when it rained?</Asked>
+            <Answered
+              text="Two hubs: Navrangpura and Maninagar. Satellite had none."
+              columns={[{ label: 'Hub' }, { label: 'Orders', right: true }, { label: 'Late', right: true }, { label: 'Late share', bar: true }]}
+              rows={[
+                { cells: ['Navrangpura', '56', '7', '12.5%'], share: 1 },
+                { cells: ['Maninagar', '28', '3', '10.7%'], share: 0.86 },
+              ]}
+              sql=""
+              ms={84}
+              note="Shown on yesterday’s line, 18:10 to 18:40"
+            />
+            <div style={{ height: 18 }} />
+            <Asked>Delete the cancelled orders</Asked>
+            <Refused text="I can only read data, not change it." idea="How many orders were cancelled this week?" onAsk={none} />
+          </AskView>
         }
       />
     </Shell>

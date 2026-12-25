@@ -5,13 +5,13 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { TerraDraw, TerraDrawPolygonMode } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'motion/react';
 import { tokens } from '@skydrop/shared';
 import { api } from '../lib/auth';
 import { getFleetFlights } from '../lib/ops';
 import { CountUp } from '../motion/CountUp';
-import { prefersReduced, useReducedMotion } from '../motion';
-import { Empty } from '../components/Scene';
+import { prefersReduced } from '../motion';
+import { AirField, AirList, AirspaceView, AirTitle, Compare, DayLine, LOCK, type AirMode } from '../components/design/S7x03';
+import { Icon } from '../components/design/Svg';
 
 const C = tokens.dashboard;
 const BBOX = '72.35,22.88,72.80,23.20';
@@ -31,22 +31,30 @@ type Plan = {
 };
 type Form = { id: string | null; name: string; from: string; to: string; note: string; ring: number[][] | null };
 
-const panel = 'rounded-xl border border-d-line bg-d-panel p-[14px]';
-const field = 'min-h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5 text-sm';
-const label = 'mb-1 block text-xs font-semibold text-d-muted';
-const ghost = 'min-h-12 rounded-full border border-d-line bg-d-panel px-4 text-[13px] font-semibold disabled:opacity-40';
-const primary = 'min-h-12 rounded-full bg-accent px-4 text-[13px] font-bold text-ink disabled:opacity-40';
-
 const local = (iso: string | null) =>
   iso ? new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 function when(z: Zone) {
   const { active_from: from, active_to: to } = z.properties;
-  if (!to) return 'no end';
+  if (!to) return 'no end time';
   const sameDay = from && new Date(from).toDateString() === new Date(to).toDateString();
-  return sameDay ? `${hhmm(from!)}–${hhmm(to)}` : 'till ' + new Date(to).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  return sameDay ? `${hhmm(from!)}–${hhmm(to)}` : 'until ' + new Date(to).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 }
+
+/** Hours since midnight, cut to today. */
+const hour = (iso: string | null, open: number) => {
+  if (!iso) return open;
+  return Math.max(0, Math.min(24, (Date.parse(iso) - new Date().setHours(0, 0, 0, 0)) / 3600000));
+};
+const clock = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const outcome = (a: Affected) =>
+  ({
+    rerouted: `${a.drone_name} planned its own way around, +${a.added_km} km and +${a.added_min} min.`,
+    returning: `${a.drone_name} has no safe way through and is returning to the hub.`,
+    returning_home: `${a.drone_name} is already flying home.`,
+    recheck_at_takeoff: `${a.drone_name} plans again at take-off.`,
+  })[a.action];
 
 // ---- line animation helpers ----
 function resample(line: number[][], n = 60): number[][] {
@@ -98,19 +106,21 @@ function hatch(): ImageData {
 
 export function Airspace() {
   const client = useQueryClient();
-  const reduce = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const drawRef = useRef<TerraDraw | null>(null);
   const drawing = useRef(false);
+  const checking = useRef(false);
   const picked = useRef<number[][]>([]);
   const oldRoutes = useRef(new Map<string, number[][]>());
   const [ready, setReady] = useState(false);
   const [yellow, setYellow] = useState(true);
   const [form, setForm] = useState<Form | null>(null);
   const [ends, setEnds] = useState<number[][]>([]);
-  const [affected, setAffected] = useState<Affected[] | null>(null);
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ name: string; at: string; affected: Affected[] } | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [mode, setMode] = useState<AirMode>('look');
+  const [legend, setLegend] = useState(false);
 
   const zones = useQuery({
     queryKey: ['zones'],
@@ -136,7 +146,9 @@ export function Airspace() {
     drawRef.current?.setMode('static');
     if (mapRef.current) setData(mapRef.current, 'draft', lines([]));
     setForm(null);
+    setConfirm(false);
     save.reset();
+    remove.reset();
   };
   const save = useMutation({
     mutationFn: (f: Form) => {
@@ -152,9 +164,10 @@ export function Airspace() {
         ? api.patch<{ affected?: Affected[] }>('/api/v1/ops/airspace/zones/' + f.id, body)
         : api.post<{ affected?: Affected[] }>('/api/v1/ops/airspace/zones', body);
     },
-    onSuccess: (result) => {
+    onSuccess: (result, f) => {
       close();
-      setAffected(result.affected ?? null);
+      setMode('look');
+      setSaved({ name: f.name, at: clock(new Date()), affected: result.affected ?? [] });
       void client.invalidateQueries({ queryKey: ['zones'] });
       void client.invalidateQueries({ queryKey: ['flights'] });
     },
@@ -162,7 +175,8 @@ export function Airspace() {
   const remove = useMutation({
     mutationFn: (id: string) => api.request('/api/v1/ops/airspace/zones/' + id, { method: 'DELETE' }),
     onSuccess: () => {
-      setConfirm(null);
+      close();
+      setMode('look');
       void client.invalidateQueries({ queryKey: ['zones'] });
     },
   });
@@ -173,6 +187,7 @@ export function Airspace() {
     mapRef.current = map;
     map.on('load', () => {
       const empty = { type: 'geojson' as const, data: lines([]) };
+      map.addLayer({ id: 'night-tint', type: 'background', paint: { 'background-color': '#102643', 'background-opacity': 0.42 } });
       map.addImage('hatch', hatch());
       map.addSource('zones', empty);
       map.addSource('zone-labels', empty);
@@ -218,7 +233,7 @@ export function Airspace() {
       setReady(true);
     });
     map.on('click', (e) => {
-      if (drawing.current) return;
+      if (!checking.current) return;
       const next = picked.current.length === 2 ? [] : picked.current;
       picked.current = [...next, [e.lngLat.lng, e.lngLat.lat]];
       setEnds(picked.current);
@@ -282,7 +297,6 @@ export function Airspace() {
   const start = () => {
     const now = new Date();
     drawing.current = true;
-    setAffected(null);
     drawRef.current?.clear();
     drawRef.current?.setMode('polygon');
     setForm({ id: null, name: '', from: local(now.toISOString()), to: local(new Date(now.getTime() + 6 * 3600000).toISOString()), note: '', ring: null });
@@ -290,174 +304,193 @@ export function Airspace() {
   const temporary = (zones.data?.features ?? []).filter((z) => z.properties.zone_type === 'temporary');
   const plan = route.data;
   const names = new Map((zones.data?.features ?? []).map((z) => [z.id, z.properties.name]));
-  const stats: [string, number | null | undefined, (n: number) => string][] = [
-    ['Distance', plan?.distance_km, (n) => n.toFixed(1) + ' km'],
-    ['Straight line', plan?.straight_km, (n) => n.toFixed(1) + ' km'],
-    ['Detour', plan?.detour_pct, (n) => '+' + n.toFixed(1) + '%'],
-    ['Flight', plan?.est_flight_min, (n) => n.toFixed(1) + ' min'],
-  ];
+  const fixed = (zones.data?.features ?? []).filter((z) => z.properties.zone_type !== 'temporary');
+  const change = (next: AirMode) => {
+    close();
+    setSaved(null);
+    setEnds((picked.current = []));
+    checking.current = next === 'check';
+    setMode(next);
+    if (next === 'draw') start();
+  };
+  const edit = (z: Zone) => {
+    change('look');
+    setForm({ id: z.id, name: z.properties.name, from: local(z.properties.active_from), to: local(z.properties.active_to), note: z.properties.note ?? '', ring: null });
+  };
+  const now = new Date();
+  const count = (n: number | null | undefined, format: (v: number) => string) => <CountUp to={n ?? 0} startAt={0} duration={400} format={format} />;
+
+  const others = temporary.filter((z) => z.id !== form?.id);
+  const lists = (
+    <>
+      <AirList title={form ? 'Other temporary zones' : 'Temporary zones'}>
+        {others.map((z) => (
+          <li key={z.id}>
+            <button type="button" onClick={() => edit(z)}>
+              {z.properties.name}
+              <span className="dm n whitespace-nowrap">{when(z)}</span>
+            </button>
+          </li>
+        ))}
+        {zones.data && !others.length && (
+          <li>
+            <div className="dm">None. Draw one when an area closes.</div>
+          </li>
+        )}
+      </AirList>
+      {fixed.length > 0 && (
+        <AirList title="Fixed zones" top={26}>
+          {fixed.map((z) => (
+            <li key={z.id}>
+              <div>
+                <span className="flex items-center gap-2">
+                  <Icon d={LOCK} size={16} color="#9FB0C7" />
+                  {z.properties.name}
+                </span>
+              </div>
+            </li>
+          ))}
+          <li>
+            <div className="dm">These cannot be edited.</div>
+          </li>
+        </AirList>
+      )}
+    </>
+  );
 
   return (
-    <div className="flex h-full min-w-0 flex-col text-sm text-d-text">
-      <header className="flex flex-wrap items-center gap-3 px-5 py-3 xl:pr-64">
-        <h1 className="font-head text-xl font-bold">Airspace</h1>
-        <span className="rounded-full bg-d-packingBg px-2.5 py-1 text-xs font-bold text-d-packing">
-          Approximate – verify on Digital Sky
-        </span>
-        <span className="text-xs text-d-muted">Simulated data</span>
-        <div className="ml-auto flex gap-3">
-          <button className={ghost} aria-pressed={yellow} onClick={() => setYellow(!yellow)}>
-            Show yellow zones{yellow ? ' ✓' : ''}
-          </button>
-          <button className={primary} disabled={!ready || !!form} onClick={start}>+ Draw temporary zone</button>
-        </div>
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col border-t border-d-line lg:flex-row">
-        <div className="relative min-h-[320px] flex-1">
-          <div ref={box} className="absolute inset-0" />
-          {zones.isLoading && <p role="status" className="absolute left-4 top-4 rounded-lg bg-d-panel p-3">Loading zones…</p>}
+    <AirspaceView
+      mode={mode}
+      onMode={change}
+      ready={ready}
+      legend={legend}
+      onLegend={() => setLegend(!legend)}
+      yellow={yellow}
+      onYellow={() => setYellow(!yellow)}
+      map={
+        <>
+          <div ref={box} style={{ position: 'absolute', inset: 0 }} />
+          {zones.isLoading && (
+            <p role="status" className="absolute" style={{ left: 24, top: 96, padding: '10px 14px', borderRadius: 10, background: '#111C2E' }}>
+              Loading zones…
+            </p>
+          )}
           {zones.isError && (
-            <p role="alert" className="absolute left-4 top-4 rounded-lg bg-d-holdBg p-3 text-d-hold">
-              Could not load zones. <button className="underline" onClick={() => zones.refetch()}>Try again</button>
+            <p role="alert" className="bad absolute" style={{ left: 24, top: 96, padding: '10px 14px', borderRadius: 10, background: '#111C2E' }}>
+              The zones could not be loaded. Do not plan from this map.{' '}
+              <button className="lk" onClick={() => void zones.refetch()}>
+                Try again
+              </button>
             </p>
           )}
-          <p className="absolute bottom-4 left-4 flex flex-wrap gap-3 rounded-[10px] border border-d-line bg-d-panel px-3 py-2 text-xs">
-            <span><span className="text-d-hold">■</span> Red: no flying</span>
-            <span><span className="text-d-packing">■</span> Yellow: permission needed</span>
-            <span><span className="text-d-marigold">▨</span> Temporary</span>
-            <span>Built-in zones are read-only</span>
-          </p>
-        </div>
-        <aside className="w-full space-y-[14px] overflow-auto p-[14px] lg:w-[388px]">
-          {form && (
-            <motion.form
-              className={panel + ' space-y-2.5'}
-              initial={reduce ? false : { x: 24, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ duration: 0.25 }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                save.mutate(form);
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <h2 className="font-head text-base font-bold">{form.id ? 'Edit temporary zone' : 'New temporary zone'}</h2>
-                {!form.id && (
-                  <span className="rounded-full bg-d-packingBg px-2.5 py-1 text-xs font-bold text-d-packing">
-                    {form.ring ? 'Shape ready' : 'Drawing'}
-                  </span>
-                )}
-              </div>
-              {!form.ring && !form.id && <p className="text-xs text-d-muted">Click the map to add corners; click the first corner to close.</p>}
-              <label className="block"><span className={label}>Name</span>
-                <input required maxLength={80} className={field} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <label><span className={label}>Starts</span>
-                  <input type="datetime-local" className={field} value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} />
-                </label>
-                <label><span className={label}>Ends</span>
-                  <input type="datetime-local" className={field} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} />
-                </label>
-              </div>
-              <label className="block"><span className={label}>Note</span>
-                <input maxLength={300} className={field} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-              </label>
-              {save.error && <p role="alert" className="text-d-hold">{save.error.message}</p>}
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" className={ghost} onClick={close}>Cancel</button>
-                <button className={primary} disabled={save.isPending || (!form.id && !form.ring)}>
-                  {save.isPending ? 'Saving…' : 'Save zone'}
+        </>
+      }
+      strip={
+        <DayLine
+          date={now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
+          now={{ at: now.getHours() + now.getMinutes() / 60, label: clock(now) + ' now' }}
+          zones={temporary
+            .map((z) => ({ name: z.properties.name, from: hour(z.properties.active_from, 0), to: hour(z.properties.active_to, 24), chosen: z.id === form?.id }))
+            .filter((z) => z.to > z.from)}
+        />
+      }
+      side={
+        form ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              save.mutate(form);
+            }}
+          >
+            <AirTitle title={form.id ? form.name || 'Temporary zone' : 'New temporary zone'}>
+              <p role="status">
+                {form.id ? 'Drones plan around this zone while it is active.' : form.ring ? 'The shape is ready. Give it a name and a time.' : 'Click the map to add corners. Click the first corner to close the shape.'}
+              </p>
+            </AirTitle>
+            <div className="grid gap-3" style={{ marginTop: 22 }}>
+              <AirField label="Name">
+                <input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </AirField>
+              <AirField label="Starts">
+                <input type="datetime-local" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} />
+              </AirField>
+              <AirField label="Ends">
+                <input type="datetime-local" value={form.to} min={form.from || undefined} onChange={(e) => setForm({ ...form, to: e.target.value })} />
+              </AirField>
+              <AirField label="Note">
+                <input maxLength={300} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+              </AirField>
+            </div>
+            {(save.error ?? remove.error) && (
+              <p role="alert" className="bad" style={{ marginTop: 12 }}>
+                {(save.error ?? remove.error)?.message}
+              </p>
+            )}
+            <button className="mb w-full" style={{ marginTop: 18 }} disabled={save.isPending || (!form.id && !form.ring)}>
+              {save.isPending ? 'Saving…' : 'Save zone'}
+            </button>
+            <div className="flex justify-between" style={{ marginTop: 14 }}>
+              <button type="button" className="lk" style={{ height: 32 }} onClick={() => change('look')}>
+                Cancel
+              </button>
+              {form.id && (
+                <button type="button" className="s" style={{ height: 32, color: '#FF8F92' }} disabled={remove.isPending} onClick={() => (confirm ? remove.mutate(form.id!) : setConfirm(true))}>
+                  {remove.isPending ? 'Removing…' : confirm ? 'Remove it now' : 'Remove zone'}
                 </button>
-              </div>
-            </motion.form>
-          )}
-
-          {affected && (
-            <motion.div
-              role="status"
-              className="rounded-[10px] bg-d-placedBg px-3 py-2.5 text-[13px]"
-              initial={reduce ? false : { x: 24, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ duration: 0.25 }}
-            >
-              <b>{affected.length} flight{affected.length === 1 ? '' : 's'} affected{affected.length ? ':' : '.'}</b>
-              {affected.map((a) => (
-                <span key={a.flight_id} className="block">
-                  {a.drone_name}{' '}
-                  {a.action === 'rerouted' && `re-routed, +${a.added_km} km, +${a.added_min} min`}
-                  {a.action === 'returning' && 'has no safe way through and is returning to the hub'}
-                  {a.action === 'returning_home' && 'is already flying home'}
-                  {a.action === 'recheck_at_takeoff' && 'will be re-planned at take-off'}
-                </span>
-              ))}
-            </motion.div>
-          )}
-
-          <section className={panel}>
-            <h2 className="mb-1 font-head text-base font-bold">Route check</h2>
-            <p className="text-xs text-d-muted">
-              {ends.length === 1 ? 'Now click the destination' : 'Click two points on the map'}
-            </p>
-            {route.isPending && <p role="status" className="mt-2">Planning…</p>}
-            {route.error && <p role="alert" className="mt-2 text-d-hold">{route.error.message}</p>}
-            {plan && !plan.feasible && (
-              <p role="alert" className="mt-2 text-d-hold">No route: {(plan.reason ?? '').replaceAll('_', ' ').toLowerCase()}</p>
+              )}
+            </div>
+            {lists}
+          </form>
+        ) : mode === 'check' ? (
+          <div aria-live="polite">
+            <AirTitle title={plan?.distance_km != null ? 'A drone can fly this' : plan && !plan.feasible ? 'No safe route here' : 'Check a route'}>
+              {route.isPending
+                ? 'Planning…'
+                : plan && !plan.feasible
+                  ? `${(plan.reason ?? 'no route found').replaceAll('_', ' ').toLowerCase()}. Click two other points.`
+                  : plan?.distance_km != null
+                    ? plan.zones_avoided.length
+                      ? `It flies around ${plan.zones_avoided.map((id) => names.get(id) ?? id).join(', ')}.`
+                      : 'The straight line needs no detour. Yellow zones still need permission.'
+                    : ends.length === 1
+                      ? 'Now click where it lands.'
+                      : 'Click where the drone starts, then where it lands.'}
+            </AirTitle>
+            {route.error && (
+              <p role="alert" className="bad" style={{ marginTop: 12 }}>
+                {route.error.message}
+              </p>
             )}
             {plan?.distance_km != null && (
-              <>
-                <dl className="mt-2 grid grid-cols-2 gap-2">
-                  {stats.map(([name, value, format], i) => (
-                    <motion.div
-                      key={name + plan.distance_km}
-                      className="rounded-lg bg-d-raised px-2.5 py-2"
-                      initial={reduce ? false : { opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: reduce ? 0 : i * 0.06 }}
-                    >
-                      <dt className="text-[11px] text-d-muted">{name}</dt>
-                      <dd className="text-base font-bold tabular-nums">
-                        <CountUp to={value ?? 0} startAt={0} duration={400} format={format} />
-                      </dd>
-                    </motion.div>
-                  ))}
-                </dl>
-                <p className="mt-2 text-xs text-d-muted">
-                  {plan.zones_avoided.length ? 'Avoids: ' + plan.zones_avoided.map((id) => names.get(id) ?? id).join(', ') + '. ' : ''}
-                  Energy {plan.energy_wh} Wh
-                </p>
-              </>
+              <Compare
+                rows={[
+                  { label: 'Distance', now: count(plan.distance_km, (n) => n.toFixed(1) + ' km') },
+                  { label: 'Straight line', now: count(plan.straight_km, (n) => n.toFixed(1) + ' km') },
+                  { label: 'Longer than straight', now: count(plan.detour_pct, (n) => n.toFixed(1) + '%') },
+                  { label: 'Flight time', now: count(plan.est_flight_min, (n) => n.toFixed(1) + ' min') },
+                  { label: 'Energy', now: count(plan.energy_wh, (n) => Math.round(n) + ' Wh') },
+                ]}
+              />
             )}
-          </section>
-
-          <section className={panel}>
-            <h2 className="font-head text-base font-bold">Temporary zones</h2>
-            {zones.data && !temporary.length && <Empty compact scene="drone-top" title="No temporary zones" body="Draw one when an area closes." />}
-            {remove.error && <p role="alert" className="text-d-hold">{remove.error.message}</p>}
-            <ul className="divide-y divide-d-line">
-              {temporary.map((z) => (
-                <li key={z.id} className="flex flex-wrap items-center gap-2 py-1.5 text-[13px]">
-                  <span className="flex-1">{z.properties.name}</span>
-                  <span className="text-d-muted">{when(z)}</span>
-                  <button
-                    className="min-h-12 px-2 text-d-link"
-                    onClick={() => setForm({ id: z.id, name: z.properties.name, from: local(z.properties.active_from), to: local(z.properties.active_to), note: z.properties.note ?? '', ring: null })}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="min-h-12 px-2 text-d-hold"
-                    disabled={remove.isPending}
-                    onClick={() => (confirm === z.id ? remove.mutate(z.id) : setConfirm(z.id))}
-                  >
-                    {confirm === z.id ? 'Confirm delete' : 'Delete'}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </aside>
-      </div>
-    </div>
+            {lists}
+          </div>
+        ) : (
+          <div>
+            <div role="status">
+              {saved ? (
+                <AirTitle title={saved.name}>
+                  Saved at {saved.at}. {saved.affected.length ? saved.affected.map(outcome).join(' ') : 'No flight had to change.'}
+                </AirTitle>
+              ) : (
+                <AirTitle title={zones.isError ? 'Zones not loaded' : !zones.data ? 'Loading zones…' : temporary.length ? `${temporary.length} temporary ${temporary.length === 1 ? 'zone' : 'zones'}` : 'No temporary zones'}>
+                  Choose a zone to change its time, or draw a new one.
+                </AirTitle>
+              )}
+            </div>
+            {lists}
+          </div>
+        )
+      }
+    />
   );
 }
