@@ -24,6 +24,8 @@ import { Assumed, VersusView } from './S8x01';
 import { HEAT, PlannerView, Steps } from './S8x02';
 import { PhotoChecksView } from '../../pages/s8/PhotoChecks';
 import { samplePhotos } from '../../pages/s8/Gallery';
+import { DamageView, Decided, RentalView, type RentalBar } from './S9x12';
+import { scenes as rent } from './scenes-s9x12';
 import { SosView } from './S9x11';
 import { scenes as sos } from './scenes-s9x11';
 import { scenes as planner } from './scenes-s8x02';
@@ -107,6 +109,12 @@ const menu = (label: string) => (
     <Icon size={16} d="M5 9l7 7 7-7" />
   </button>
 );
+
+const feb8 = (n: number) => new Date(Date.UTC(2027, 1, 8 + n)).toISOString().slice(0, 10);
+const rental = (look: RentalBar['look'], at: number, days: number, text: string, cleaning: number): RentalBar[] => [
+  { look, from: feb8(at), to: feb8(at + days - 1), text },
+  ...(cleaning ? [{ look: 'cleaning' as const, from: feb8(at + days), to: feb8(at + days + cleaning - 1) }] : []),
+];
 
 const PAGES: Record<string, () => JSX.Element> = {
   'RO-01': () => (
@@ -769,6 +777,82 @@ const PAGES: Record<string, () => JSX.Element> = {
             <p>Average trip: drone 3.7 km, bike 5.9 km. Drone time adds 2 min for takeoff and landing and 0.5 min to lower the box.</p>
             <p style={{ marginTop: 8 }}>Bike route from OpenRouteService, times the traffic factor (1.6 at 19:00), plus 3 min to park. All costs are team estimates.</p>
           </Assumed>
+        }
+      />
+    </Shell>
+  ),
+  'S9x-12': () => (
+    <Shell path="/rentals">
+      <RentalView
+        headline="HT-01 is 2 days late and booked again tomorrow"
+        from="2027-02-08"
+        days={35}
+        today="2027-02-20"
+        groups={[
+          {
+            title: 'Health at home',
+            units: [
+              { tag: 'BP-01', item: 'bp', late: false, bars: [...rental('finished', 3, 3, 'RN-0106', 1), ...rental('customer', 11, 7, 'RN-0119', 1)] },
+              { tag: 'BP-02', item: 'bp', late: false, bars: [...rental('finished', 2, 7, 'RN-0109', 1), ...rental('booked', 16, 7, 'RN-0122', 1)] },
+              { tag: 'CR-05', item: 'crutches', late: false, bars: [...rental('customer', 8, 7, 'RN-0115', 1)] },
+              { tag: 'CR-07', item: 'crutches', late: false, bars: [...rental('finished', 1, 11, 'RN-0112', 1), ...rental('booked', 18, 14, 'RN-0123', 1)] },
+            ],
+          },
+          {
+            title: 'Study and tech',
+            units: [
+              { tag: 'CA-01', item: 'calculator', late: false, bars: [...rental('customer', 7, 7, 'RN-0113', 1), ...rental('booked', 21, 7, 'RN-0125', 1)] },
+              { tag: 'CA-02', item: 'calculator', late: false, bars: [...rental('finished', 2, 3, 'RN-0110', 1), ...rental('customer', 10, 7, 'RN-0120', 1)] },
+              { tag: 'PJ-01', item: 'projector', late: false, bars: [...rental('customer', 11, 2, '', 1), ...rental('booked', 25, 2, '', 1)] },
+              { tag: 'PJ-02', item: 'projector', late: false, bars: [...rental('finished', 9, 2, '', 0), ...rental('repair', 11, 7, 'Repair, new lens', 0)] },
+            ],
+          },
+          {
+            title: 'Tools and trips',
+            units: [
+              { tag: 'HT-01', item: 'toolkit', late: true, bars: [...rental('customer', 3, 7, 'RN-0111', 0), ...rental('late', 10, 3, '2 days late', 0), ...rental('booked', 13, 7, 'RN-0121', 1)] },
+              { tag: 'HT-02', item: 'toolkit', late: false, bars: [...rental('finished', 0, 4, 'RN-0107', 1), ...rental('free', 13, 7, 'Free here', 0), ...rental('booked', 24, 7, 'RN-0127', 1)] },
+              { tag: 'TN-01', item: 'tent2', late: false, bars: [...rental('finished', 4, 4, 'RN-0114', 2), ...rental('held', 18, 7, 'RN-0128', 2), ...rental('booked', 30, 3, 'RN-0129', 2)] },
+              { tag: 'TN-02', item: 'tent2', late: false, bars: [...rental('customer', 11, 3, 'RN-0117', 2), ...rental('booked', 29, 5, 'RN-0124', 1)] },
+            ],
+          },
+        ]}
+        footer={
+          <>
+            <div className="min-w-0 flex-1">
+              <p style={{ fontSize: 16, lineHeight: '24px', fontWeight: 600 }}>RN-0121 needs a hand-tool kit from Sun 21 to Sun 28 Feb.</p>
+              <p className="dm" style={{ marginTop: 2, fontSize: 14, lineHeight: '20px' }}>HT-02 is free then, with a cleaning day on each side. The dates stay the same.</p>
+            </div>
+            <button type="button" className="ob" style={{ width: 124, height: 48, fontSize: 14 }}>Call customer</button>
+            <button type="button" className="mb" style={{ width: 250, height: 48, fontSize: 15 }}>Move RN-0121 to HT-02</button>
+          </>
+        }
+        side={
+          <DamageView
+            title="PJ-02 came back with a cracked lens"
+            line="Mini projector, booking RN-0108, 2 days"
+            photos={[
+              { caption: 'Before, 17 Feb', note: 'Placeholder pictures', picture: <Svg xml={rent.before} /> },
+              { caption: 'Now, 20 Feb', picture: <Svg xml={rent.after} /> },
+            ]}
+            keepLabel="We keep for the repair"
+            keep="₹2,500"
+            split={[65800, 250000, 150000]}
+            rows={[
+              { label: 'Customer paid', value: '₹4,658' },
+              { label: 'Rental cost, 2 days', value: '₹658', look: 'dim' },
+              { label: 'Repair, never above the ₹4,000 deposit', value: '₹2,500' },
+              { label: 'Goes back to the customer', value: '₹1,500', look: 'good' },
+            ]}
+          >
+            <Decided who="Priya" text="Supervisor, today 10:30. Asha checked the projector in and did not decide the charge." until="Mon 22 Feb, 10:30" note="48 hours. We keep nothing before then.">
+              <div className="grid grid-cols-2" style={{ gap: 12, marginTop: 22 }}>
+                <button type="button" className="ob" style={{ height: 44, fontSize: 14 }}>Change amount</button>
+                <button type="button" className="ob" style={{ height: 44, fontSize: 14 }}>Message them</button>
+              </div>
+            </Decided>
+            <p className="dm" style={{ marginTop: 14, fontSize: 13, lineHeight: '19px' }}>Normal wear is always free.</p>
+          </DamageView>
         }
       />
     </Shell>

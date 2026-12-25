@@ -86,6 +86,29 @@ const safety = {
   thresholds: { wind_mps: 10, gust_mps: 13, rain_mm_h: 2, temp_c: 45, visibility_km: 1 },
   weather: { wind_mps: 6.4, gust_mps: 9.2, rain_mm_h: 0.4, temp_c: 31, visibility_km: 6 },
 };
+const rentals = () => {
+  const on = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
+  const stay = (id: string, from: number, days: number, status: string) => ({ kind: 'booking', booking_id: id, from: on(from), to: on(from + days), ends_cleaning: on(from + days + 1), status });
+  const unit = (tag: string, item_id: string, item: string, blocks: object[], late = false) => ({ tag, item_id, item, status: 'ready', late, blocks });
+  const item = (item_id: string, name: string, n: number, days: number, profit_paise: number, on_time_pct: number) => ({ item_id, item: name, rentals: n, days_rented: days, profit_paise, on_time_pct });
+  return {
+    today: on(0),
+    units: [
+      unit('TK-01', 'toolkit', 'Hand-tool kit', [stay('RN-0111', -9, 7, 'late'), stay('RN-0121', 1, 6, 'paid')], true),
+      unit('TK-02', 'toolkit', 'Hand-tool kit', [stay('RN-0107', -12, 3, 'closed'), stay('RN-0127', 12, 6, 'paid')]),
+      unit('BP-01', 'bp', 'BP monitor', [stay('RN-0106', -9, 2, 'closed'), stay('RN-0119', -1, 6, 'checked_out')]),
+      unit('CR-01', 'crutches', 'Crutches', [stay('RN-0115', -4, 6, 'checked_out')]),
+      unit('CA-01', 'calculator', 'Scientific calculator', [stay('RN-0125', 9, 6, 'reserved')]),
+      unit('PJ-02', 'projector', 'Mini projector', [stay('RN-0108', -3, 2, 'damage_review'), { kind: 'repair', booking_id: null, from: on(1), to: on(5), ends_cleaning: on(5), status: null }]),
+      unit('TN-01', 'tent2', 'Two-person tent', [stay('RN-0114', -8, 3, 'closed'), stay('RN-0128', 6, 6, 'paid')]),
+    ],
+    damage: [{
+      id: 'RN-0108', item: { name: 'Mini projector' }, tag: 'PJ-02', status: 'damage_review', from: on(-3), to: on(-1),
+      money: { paid: 465800, rent: 60000, delivery: 2900, pickup: 2900, deposit: 400000, late_fee: 0 }, damage: null, suggestion: { amount: 250000, note: 'Cracked lens' }, photos: [],
+    }],
+    stats: [item('bp', 'BP monitor', 8, 52, 96000, 100), item('projector', 'Mini projector', 4, 9, 210000, 75)],
+  };
+};
 const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
 const sos = (id: string, item: string, first_name: string, label: string, status: string, sent: number, progress: number, owner: string, hub: string, events: [number, string][]) => ({
   id, kind: 'public', status, reason: null, demo: true, item: { name: item }, sent_at: ago(sent), progress_at: ago(progress), hub_name: hub, first_name,
@@ -312,6 +335,8 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
         generated_at: time(-600),
         model: 'sample',
       };
+    case 'ops/rentals':
+      return rentals();
     case 'ops/sos':
       return { items: sosRows };
     case 'ops/sos/reserve':

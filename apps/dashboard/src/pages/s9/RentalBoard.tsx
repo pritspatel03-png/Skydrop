@@ -1,8 +1,9 @@
 // S9-FE-11 · S9x-12: every unit on one timeline, and damage decided by a second person.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/auth';
-import { pill, Status } from '../s8/ui';
+import { addDays, between, DamageView, Decided, RentalView, type RentalBar } from '../../components/design/S9x12';
+import { Status } from '../s8/ui';
 
 export interface Unit { tag: string; item_id: string; item: string; status: string; late: boolean; blocks: { kind: string; booking_id: string | null; from: string; to: string; ends_cleaning: string; status: string | null }[] }
 interface Damage {
@@ -17,76 +18,101 @@ export interface Board {
 }
 
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
-const addDays = (d: string, n: number) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400_000).toISOString().slice(0, 10);
-const between = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400_000);
-const day = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const day = (d: string, o: Intl.DateTimeFormatOptions = {}) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...o, timeZone: 'UTC' }).replace(',', '');
 const BEFORE = 12, DAYS = 35;
 const fileUrl = (url: string) => (url.startsWith('/api/') ? `${import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'}${url}` : url);
+const GROUPS: Record<string, string> = { bp: 'Health at home', crutches: 'Health at home', calculator: 'Study and tech', projector: 'Study and tech', toolkit: 'Tools and trips', tent2: 'Tools and trips' };
 
-const LOOK: Record<string, string> = {
-  customer: 'bg-d-muted text-d-bg', finished: 'bg-d-line text-d-text', booked: 'border border-d-text', held: 'border border-dashed border-d-link',
-  repair: 'border border-d-packing text-d-packing',
-};
-const look = (b: Unit['blocks'][number]) => b.kind === 'repair' ? 'repair'
-  : b.status === 'reserved' ? 'held' : b.status === 'paid' ? 'booked'
-  : ['closed', 'settled'].includes(b.status ?? '') ? 'finished' : 'customer';
+type Block = Unit['blocks'][number];
+const look = (b: Block) => b.kind === 'repair' ? 'repair' as const
+  : b.status === 'reserved' ? 'held' as const : b.status === 'paid' ? 'booked' as const
+  : ['closed', 'settled', 'damage_review', 'lost_review'].includes(b.status ?? '') ? 'finished' as const : 'customer' as const;
+const movable = (b: Block) => Boolean(b.booking_id) && ['reserved', 'paid'].includes(b.status ?? '');
 
-function DamageCase({ d, done }: { d: Damage; done: () => void }) {
+/** Units of the same item with no block between the first day and the end of cleaning. */
+export const freeFor = (units: Unit[], unit: Unit, b: Block) =>
+  units.filter((u) => u.item_id === unit.item_id && u.tag !== unit.tag && !u.late && !['retired', 'repair'].includes(u.status) && u.blocks.every((x) => x.ends_cleaning < b.from || x.from > b.ends_cleaning));
+
+/** A late unit that is booked again before it can come back and be cleaned. */
+export function clash(units: Unit[], today: string) {
+  for (const unit of units.filter((u) => u.late)) {
+    const next = unit.blocks.filter((b) => movable(b) && b.from >= today).sort((a, b) => a.from.localeCompare(b.from))[0];
+    if (next && between(today, next.from) <= 1) return { unit, block: next };
+  }
+}
+
+export function headline(units: Unit[], today: string) {
+  const late = units.filter((u) => u.late);
+  if (!late.length) return 'Nothing is late';
+  const c = clash(units, today);
+  const unit = c?.unit ?? late[0];
+  const due = unit.blocks.filter((b) => look(b) === 'customer' && b.to < today).sort((a, b) => b.to.localeCompare(a.to))[0];
+  const days = due ? between(due.to, today) : 0;
+  const one = `${unit.tag} is ${days ? `${days} ${days === 1 ? 'day' : 'days'} ` : ''}late`;
+  return (late.length > 1 ? `${late.length} units are late. ` : '') + one + (c ? ` and booked again ${c.block.from === today ? 'today' : 'tomorrow'}` : '');
+}
+
+function DamageCase({ d, done, children }: { d: Damage; done: () => void; children?: ReactNode }) {
   const [amount, setAmount] = useState(String((d.damage?.amount ?? d.suggestion?.amount ?? 0) / 100 || ''));
   const [reason, setReason] = useState(d.damage?.reason ?? d.suggestion?.note ?? '');
   const decide = useMutation({
     mutationFn: (body: object) => api.request(`/api/v1/ops/rentals/${d.id}/damage-decision`, { method: 'POST', body }),
     onSuccess: done,
   });
+  const lost = d.status === 'lost_review';
   const keep = Math.min(d.money.deposit, d.damage?.amount ?? (Math.round(Number(amount) * 100) || 0));
   const rental = d.money.rent + d.money.delivery + d.money.pickup;
+  const back = Math.max(0, d.money.deposit - d.money.late_fee - keep);
+  const n = between(d.from, d.to);
   return (
-    <article className="border-t border-d-line pt-4">
-      <h2 className="font-head text-[22px] font-semibold">{d.tag} came back {d.status === 'lost_review' ? 'missing' : 'damaged'}</h2>
-      <p className="text-sm text-d-muted">{d.item.name}, booking {d.id}</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {(['out', 'in'] as const).map((stage) => {
-          const photo = d.photos.filter((p) => p.stage === stage).at(-1);
-          return (
-            <figure key={stage} className="text-sm">
-              {photo ? <img src={fileUrl(photo.url)} alt={`${d.tag} ${stage === 'out' ? 'before' : 'after'} the rental`} className="aspect-square w-full rounded-lg object-cover" />
-                : <div className="flex aspect-square items-center justify-center rounded-lg bg-d-raised text-d-muted">No photo</div>}
-              <figcaption>{stage === 'out' ? 'Before' : 'After'}{photo ? `, ${day(photo.at.slice(0, 10))}` : ''}</figcaption>
-            </figure>
-          );
-        })}
-      </div>
-      <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1.5 text-sm">
-        <dt>Customer paid</dt><dd>{rupees(d.money.paid)}</dd>
-        <dt className="text-d-muted">Rental cost</dt><dd className="text-d-muted">{rupees(rental)}</dd>
-        <dt>Repair, never above the {rupees(d.money.deposit)} deposit</dt><dd>{rupees(keep)}</dd>
-        <dt className="text-d-ready">Goes back to the customer</dt><dd className="text-d-ready">{rupees(Math.max(0, d.money.deposit - d.money.late_fee - keep))}</dd>
-      </dl>
-      {d.damage?.decision ? (
-        <div className="mt-3 text-sm">
-          <p className="font-semibold">{d.damage.decided_by} decided this: {d.damage.reason}</p>
-          {d.damage.reply_by && <p>Customer can reply until {new Date(d.damage.reply_by).toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}. We keep nothing before then.</p>}
-          {d.damage.reply?.agree === false && <p className="text-d-packing">They disagree: {d.damage.reply.message}</p>}
-        </div>
-      ) : null}
+    <DamageView
+      title={`${d.tag} came back ${lost ? 'missing' : 'damaged'}`}
+      line={`${d.item.name}, booking ${d.id}, ${n} ${n === 1 ? 'day' : 'days'}`}
+      photos={(['out', 'in'] as const).map((stage) => {
+        const photo = d.photos.filter((p) => p.stage === stage).at(-1);
+        return {
+          caption: `${stage === 'out' ? 'Before' : 'Now'}${photo ? `, ${day(photo.at.slice(0, 10))}` : ''}`,
+          picture: photo ? <img src={fileUrl(photo.url)} alt={`${d.tag} ${stage === 'out' ? 'before' : 'after'} the rental`} className="h-full w-full object-cover" /> : 'No photo',
+        };
+      })}
+      keepLabel={lost ? 'We keep for a new one' : 'We keep for the repair'}
+      keep={rupees(keep)}
+      split={[rental + d.money.late_fee, keep, back]}
+      rows={[
+        { label: 'Customer paid', value: rupees(d.money.paid) },
+        { label: 'Rental cost', value: rupees(rental), look: 'dim' },
+        ...(d.money.late_fee ? [{ label: 'Late fee', value: rupees(d.money.late_fee), look: 'dim' as const }] : []),
+        { label: `${lost ? 'New one' : 'Repair'}, never above the ${rupees(d.money.deposit)} deposit`, value: rupees(keep) },
+        { label: 'Goes back to the customer', value: rupees(back), look: 'good' },
+      ]}
+    >
+      {d.damage?.decision && (
+        <Decided
+          who={d.damage.decided_by ?? 'A supervisor'}
+          text={d.damage.reason ?? ''}
+          until={d.damage.reply_by && new Date(d.damage.reply_by).toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', '')}
+          note={d.damage.reply_by ? 'We keep nothing before then.' : undefined}
+        >
+          {d.damage.reply?.agree === false && <p style={{ marginTop: 12, color: '#FFC24D' }}>They disagree: {d.damage.reply.message}</p>}
+        </Decided>
+      )}
       {(!d.damage?.decision || d.damage.reply?.agree === false) && (
-        <div className="mt-3 space-y-2">
-          <label className="block text-sm">Amount to keep (₹)
-            <input inputMode="numeric" className="mt-1 h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <div className="rent-form">
+          <label>Amount to keep (₹)
+            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </label>
-          <label className="block text-sm">Reason
-            <input className="mt-1 h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <label>Reason
+            <input value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
-          <div className="flex gap-2">
-            <button type="button" className="min-h-12 rounded-full bg-accent px-5 font-semibold text-ink" disabled={decide.isPending || !(Number(amount) > 0) || !reason.trim()}
-              onClick={() => decide.mutate({ decision: d.status === 'lost_review' ? 'replace' : 'repair', amount: Math.round(Number(amount) * 100), reason: reason.trim() })}>Approve charge</button>
-            <button type="button" className={`${pill} min-h-12`} disabled={decide.isPending} onClick={() => decide.mutate({ decision: 'normal_wear' })}>Normal wear, keep nothing</button>
-          </div>
+          <button type="button" className="mb w-full" style={{ height: 48, fontSize: 15 }} disabled={decide.isPending || !(Number(amount) > 0) || !reason.trim()}
+            onClick={() => decide.mutate({ decision: lost ? 'replace' : 'repair', amount: Math.round(Number(amount) * 100), reason: reason.trim() })}>Approve charge</button>
+          <button type="button" className="ob w-full" style={{ height: 44 }} disabled={decide.isPending} onClick={() => decide.mutate({ decision: 'normal_wear' })}>Normal wear, keep nothing</button>
         </div>
       )}
-      {decide.error && <p role="alert" className="mt-2 text-sm text-d-errorText">{(decide.error as Error).message}</p>}
-      <p className="mt-2 text-xs text-d-muted">Normal wear is always free.</p>
-    </article>
+      {decide.error && <p role="alert" className="bad" style={{ marginTop: 8 }}>{(decide.error as Error).message}</p>}
+      <p className="dm" style={{ marginTop: 14, fontSize: 13, lineHeight: '19px' }}>Normal wear is always free.</p>
+      {children}
+    </DamageView>
   );
 }
 
@@ -95,82 +121,118 @@ export function RentalBoard() {
   // The server says what "today" is; the first call only needs a wide enough window.
   const [from] = useState(() => addDays(new Date().toISOString().slice(0, 10), -BEFORE));
   const q = useQuery({ queryKey: ['rentals', from], queryFn: () => api.get<Board>(`/api/v1/ops/rentals?from=${from}&to=${addDays(from, DAYS - 1)}`), refetchInterval: 30000 });
-  const [picked, setPicked] = useState<{ booking: string; unit: Unit } | null>(null);
+  const [picked, setPicked] = useState<{ unit: Unit; block: Block } | null>(null);
   const [target, setTarget] = useState('');
+  const [caseAt, setCaseAt] = useState(0);
   const move = useMutation({
-    mutationFn: () => api.request(`/api/v1/ops/rentals/${picked!.booking}/move`, { method: 'POST', body: { tag: target } }),
+    mutationFn: (v: { booking: string; tag: string }) => api.request(`/api/v1/ops/rentals/${v.booking}/move`, { method: 'POST', body: { tag: v.tag } }),
     onSuccess: () => { setPicked(null); setTarget(''); void qc.invalidateQueries({ queryKey: ['rentals'] }); },
   });
   const units = q.data?.units ?? [];
-  const late = units.filter((u) => u.late);
-  const dates = Array.from({ length: DAYS }, (_, i) => addDays(from, i));
-  const col = (d: string) => Math.min(DAYS, Math.max(0, between(from, d)));
+  const today = q.data?.today ?? new Date().toISOString().slice(0, 10);
+  const now = picked ?? clash(units, today);
+  const free = now ? freeFor(units, now.unit, now.block) : [];
+  const to = free.find((u) => u.tag === target) ?? free[0];
+  const damage = q.data?.damage ?? [];
+  const shown = damage[Math.min(caseAt, damage.length - 1)];
+
+  const bars = (u: Unit): RentalBar[] => [
+    ...u.blocks.flatMap((b): RentalBar[] => {
+      const kind = look(b);
+      const wide = between(b.from, b.to) >= 2;
+      const late = u.late && kind === 'customer' && b.to < today;
+      return [
+        {
+          look: kind, from: b.from, to: b.to, text: kind === 'repair' ? 'Repair' : wide ? b.booking_id ?? undefined : undefined,
+          label: `${u.tag}, ${b.booking_id ?? b.kind}, ${day(b.from)} to ${day(b.to)}, ${kind === 'held' ? 'held, not paid' : kind === 'customer' ? 'with a customer' : kind}`,
+          onPick: movable(b) ? () => { move.reset(); setTarget(''); setPicked({ unit: u, block: b }); } : undefined,
+        },
+        ...(late ? [{ look: 'late' as const, from: addDays(b.to, 1), to: today, text: between(b.to, today) > 2 ? `${between(b.to, today)} days late` : between(b.to, today) > 1 ? 'Late' : undefined, label: `${u.tag} is late` }] : []),
+        ...(!late && kind !== 'repair' && b.ends_cleaning > b.to ? [{ look: 'cleaning' as const, from: addDays(b.to, 1), to: b.ends_cleaning, label: 'Cleaning' }] : []),
+      ];
+    }),
+    ...(now && to?.tag === u.tag ? [{ look: 'free' as const, from: now.block.from, to: now.block.to, text: 'Free here' }] : []),
+  ];
+  const groups = new Map<string, Unit[]>();
+  for (const u of [...units].sort((a, b) => a.tag.localeCompare(b.tag))) {
+    const g = GROUPS[u.item_id] ?? 'Other';
+    groups.set(g, [...(groups.get(g) ?? []), u]);
+  }
 
   return (
-    <div className="grid min-h-full gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-      <section className="min-w-0">
-        <h1 className="font-head text-xl font-bold">Rentals <span className="text-xs font-normal text-d-muted">Simulated data</span></h1>
-        {q.data && <p className="font-head text-[28px] font-semibold">{late.length ? `${late.length === 1 ? late[0].tag + ' is' : late.length + ' units are'} late` : 'Nothing is late'}</p>}
-        <p className="text-sm text-d-muted">Filled: with a customer. Dark: finished. Outline: booked. Dashed: held, not paid. Amber: repair.</p>
-        <Status loading={q.isLoading} error={q.error} retry={() => void q.refetch()} />
-        {q.data && !units.length && <p className="py-6 text-d-muted">No rental units yet.</p>}
-        <div className="mt-3 overflow-x-auto">
-          <div className="min-w-[900px]">
-            <div className="flex pl-20 text-xs text-d-muted" aria-hidden="true">
-              {dates.map((d) => <span key={d} className={`flex-1 text-center ${d === q.data?.today ? 'font-bold text-d-link' : ''}`}>{d.endsWith('-01') || d === dates[0] ? day(d) : Number(d.slice(8))}</span>)}
+    <RentalView
+      headline={q.data ? headline(units, today) : q.isLoading ? 'Loading rentals…' : 'Rentals'}
+      from={from}
+      days={DAYS}
+      today={today}
+      status={
+        <>
+          {!!q.error && <Status error={q.error} retry={() => void q.refetch()} />}
+          {q.data && !units.length && <p className="dm" style={{ marginTop: 24 }}>No rental units yet.</p>}
+        </>
+      }
+      groups={[...groups].map(([title, list]) => ({ title, units: list.map((u) => ({ tag: u.tag, item: u.item_id, late: u.late, bars: bars(u) })) }))}
+      below={
+        !!q.data?.stats.length && (
+          <section style={{ padding: '24px 41px 24px 24px' }}>
+            <h2 className="j" style={{ marginBottom: 8, fontSize: 17, lineHeight: '26px', fontWeight: 600 }}>By item</h2>
+            <table className="rent-table n">
+              <thead><tr><th>Item</th><th>Rentals</th><th>Days rented</th><th>Profit after both trips</th><th>On time</th></tr></thead>
+              <tbody>
+                {q.data.stats.map((s) => (
+                  <tr key={s.item_id}>
+                    <th scope="row">{s.item}</th><td>{s.rentals}</td><td>{s.days_rented}</td><td>{rupees(s.profit_paise)}</td><td>{s.on_time_pct == null ? 'No rentals yet' : `${s.on_time_pct}%`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )
+      }
+      footer={
+        now && (
+          <>
+            <div className="min-w-0 flex-1">
+              <p style={{ fontSize: 16, lineHeight: '24px', fontWeight: 600 }}>
+                {now.block.booking_id} needs a {now.unit.item.toLowerCase()} from {day(now.block.from, { weekday: 'short', month: undefined })} to {day(now.block.to, { weekday: 'short' })}.
+              </p>
+              <p className="dm" style={{ marginTop: 2, fontSize: 14, lineHeight: '20px' }}>
+                {to ? `${to.tag} is free then, with time to clean it. The dates stay the same.` : 'No other unit is free then.'}
+              </p>
+              {move.error && <p role="alert" className="bad">{(move.error as Error).message}</p>}
             </div>
-            {units.map((u) => (
-              <div key={u.tag} className="flex items-center border-t border-d-rowLine">
-                <span className={`w-20 shrink-0 text-sm font-semibold ${u.late ? 'text-d-errorText' : ''}`}>{u.tag}</span>
-                <div className="relative h-10 flex-1">
-                  {u.blocks.map((b, i) => {
-                    const left = col(b.from), width = col(addDays(b.to, 1)) - left;
-                    if (width <= 0) return null;
-                    return (
-                      <button key={i} type="button" disabled={!b.booking_id || !['reserved', 'paid'].includes(b.status ?? '')}
-                        onClick={() => { move.reset(); setPicked({ booking: b.booking_id!, unit: u }); setTarget(''); }}
-                        aria-label={`${u.tag}, ${b.booking_id ?? b.kind}, ${day(b.from)} to ${day(b.to)}, ${b.status ?? b.kind}`}
-                        className={`absolute top-1.5 h-7 overflow-hidden whitespace-nowrap rounded-md px-1.5 text-left text-xs ${LOOK[look(b)]}`}
-                        style={{ left: `${(left / DAYS) * 100}%`, width: `${(width / DAYS) * 100}%` }}>
-                        {b.booking_id ?? 'Repair'}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        {picked && (
-          <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-d-line bg-d-panel p-4">
-            <label className="text-sm">Move {picked.booking} from {picked.unit.tag} to
-              <select className="mt-1 block h-12 rounded-lg border border-d-line bg-d-raised px-2.5" value={target} onChange={(e) => setTarget(e.target.value)}>
-                <option value="">Choose a unit</option>
-                {units.filter((u) => u.item_id === picked.unit.item_id && u.tag !== picked.unit.tag).map((u) => <option key={u.tag} value={u.tag}>{u.tag} ({u.status})</option>)}
+            {free.length > 1 && (
+              <select aria-label="Move to" className="pick" value={to?.tag} onChange={(e) => setTarget(e.target.value)}>
+                {free.map((u) => <option key={u.tag} value={u.tag}>{u.tag}</option>)}
               </select>
-            </label>
-            <button type="button" className="min-h-12 rounded-full bg-accent px-5 font-semibold text-ink" disabled={!target || move.isPending} onClick={() => move.mutate()}>Move {picked.booking}</button>
-            <button type="button" className={`${pill} min-h-12`} onClick={() => setPicked(null)}>Keep as it is</button>
-            {move.error && <p role="alert" className="w-full text-sm text-d-errorText">{(move.error as Error).message}</p>}
-          </div>
-        )}
-        <h2 className="mt-6 font-head text-lg font-semibold">By item</h2>
-        <table className="w-full text-left text-sm">
-          <thead className="text-d-muted"><tr><th>Item</th><th>Rentals</th><th>Days rented</th><th>Profit after both trips</th><th>On time</th></tr></thead>
-          <tbody>
-            {q.data?.stats.map((s) => (
-              <tr key={s.item_id} className="border-t border-d-rowLine">
-                <th scope="row" className="py-2">{s.item}</th><td>{s.rentals}</td><td>{s.days_rented}</td><td>{rupees(s.profit_paise)}</td><td>{s.on_time_pct == null ? '' : `${s.on_time_pct}%`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <aside aria-label="Damage to decide">
-        <h2 className="text-sm font-semibold text-d-muted">Damage to decide: {q.data?.damage.length ?? 0}</h2>
-        {q.data && !q.data.damage.length && <p className="text-sm text-d-muted">Nothing is waiting.</p>}
-        {q.data?.damage.map((d) => <DamageCase key={d.id} d={d} done={() => void qc.invalidateQueries({ queryKey: ['rentals'] })} />)}
-      </aside>
-    </div>
+            )}
+            {picked && <button type="button" className="ob" style={{ width: 124, height: 48, fontSize: 14 }} onClick={() => setPicked(null)}>Keep as it is</button>}
+            {to && (
+              <button type="button" className="mb" style={{ width: 250, height: 48, fontSize: 15 }} disabled={move.isPending} onClick={() => move.mutate({ booking: now.block.booking_id!, tag: to.tag })}>
+                Move {now.block.booking_id} to {to.tag}
+              </button>
+            )}
+          </>
+        )
+      }
+      side={
+        shown ? (
+          <DamageCase key={shown.id + (shown.damage?.decision ?? '')} d={shown} done={() => void qc.invalidateQueries({ queryKey: ['rentals'] })}>
+            {damage.length > 1 && (
+              <button type="button" className="lk" style={{ height: 36 }} onClick={() => setCaseAt((caseAt + 1) % damage.length)}>
+                Next of {damage.length} to decide
+              </button>
+            )}
+          </DamageCase>
+        ) : (
+          q.data && (
+            <>
+              <h2 className="j" style={{ fontSize: 22, lineHeight: '29px', fontWeight: 600 }}>No damage to decide</h2>
+              <p className="dm" style={{ marginTop: 6 }}>A unit that comes back damaged or missing shows here.</p>
+            </>
+          )
+        )
+      }
+    />
   );
 }
