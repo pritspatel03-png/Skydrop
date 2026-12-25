@@ -22,6 +22,10 @@ import { Answered, Asked, AskView, Refused, TodayView } from './S7x04';
 import { KiteView } from './S7x06';
 import { Assumed, VersusView } from './S8x01';
 import { HEAT, PlannerView, Steps } from './S8x02';
+import { PhotoChecksView } from '../../pages/s8/PhotoChecks';
+import { samplePhotos } from '../../pages/s8/Gallery';
+import { SosView } from './S9x11';
+import { scenes as sos } from './scenes-s9x11';
 import { scenes as planner } from './scenes-s8x02';
 import { scenes as versus } from './scenes-s8x01';
 import { scenes as air } from './scenes-s7x03';
@@ -767,6 +771,67 @@ const PAGES: Record<string, () => JSX.Element> = {
           </Assumed>
         }
       />
+    </Shell>
+  ),
+  'S9x-11': () => (
+    <Shell path="/sos">
+      <SosView
+        demo
+        title="2 SOS requests open"
+        requests={[
+          { id: 'SOS-0031', title: 'AED, asked by Meena', line: 'SOS-0031, Law Garden, 11:42:08', owner: 'Asha, Navrangpura', time: '8 s', late: false },
+          {
+            id: 'SOS-0030', title: 'First-aid kit, asked by Jignesh', line: 'SOS-0030, Kankaria Gate, 11:35:40', owner: 'Ravi, Maninagar', time: '1 min 36 s', late: true,
+            note: 'Rider Sunil arrived. Nobody has confirmed that the kit is in hand.', call: { label: 'Call Ravi', onCall: none },
+          },
+        ]}
+        selected="SOS-0031"
+        onSelect={none}
+        closed={[
+          { id: 'SOS-0029', title: 'Foil blanket, Paldi', result: 'In hand, rider first' },
+          { id: 'SOS-0028', title: 'AED, Navrangpura', result: 'Cancelled by the caller' },
+          { id: 'SOS-0027', title: 'Face shield, Maninagar', result: 'In hand, rider first' },
+          { id: 'SOS-0026', title: 'First-aid kit, Gota', result: 'In hand, drone first' },
+          { id: 'SOS-0025', title: 'AED, Vastrapur', result: 'Could not bring, no rider free' },
+        ]}
+        map={<Placed xml={sos.map} left={0} top={0} />}
+        kits={['AED', 'First aid', 'Blanket', 'Shield']}
+        reserve={[
+          { id: 'a', hub: 'Navrangpura', warning: 'SOS reduced, no AED', drone: 'Garud-5', rider: 'Farid', kits: [0, 2, 3, 3] },
+          { id: 'b', hub: 'Satellite', drone: 'Garud-7', rider: 'Neel', kits: [2, 2, 2, 3] },
+          { id: 'c', hub: 'Maninagar', drone: 'Garud-8', rider: 'Hiral', kits: [1, 1, 2, 2] },
+        ]}
+        side={{
+          title: 'Asha owns this',
+          hub: 'Navrangpura hub',
+          callOwner: <button type="button" className="lk" style={{ fontSize: 14, lineHeight: '20px' }}>Call Asha</button>,
+          since: '1 min 12 s',
+          sinceText: 'since the request. Someone there is calling 112.',
+          steps: [
+            { what: 'Meena sent the request', time: '11:42:08' },
+            { what: 'Asha confirmed', detail: '13 s after the request', time: '11:42:21' },
+            { what: 'Imran left the hub', time: '11:42:49' },
+            { what: 'Garud-3 took off', detail: 'by its own route', time: '11:42:55' },
+            { what: 'Garud-3 at cruise height', detail: 'last progress, 8 s ago', time: '11:43:12' },
+          ],
+          next: 'Next: someone says it is in hand',
+          actions: (
+            <>
+              <button type="button" className="ob">Call Meena</button>
+              <button type="button" className="ob">Add a rider</button>
+            </>
+          ),
+          drone: {
+            name: 'Garud-3', text: 'A supervisor may only do these three things. It keeps 25% battery to come home.',
+            note: 'Each one asks you to confirm. Imran keeps riding whatever you choose.', onCommand: none,
+          },
+        }}
+      />
+    </Shell>
+  ),
+  'S8x-04': () => (
+    <Shell path="/orders">
+      <PhotoChecksView {...samplePhotos} />
     </Shell>
   ),
   'S8x-02': () => (

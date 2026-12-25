@@ -1269,3 +1269,214 @@
     overflow: visible;
   }
 }
+
+/* S8x-04 photo checks */
+.photos {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 300px;
+  height: 100%;
+  overflow: hidden;
+  background: #0a1320;
+}
+.op .photo-large {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 5px 10px;
+  align-content: start;
+  width: 100%;
+  height: 148px;
+  padding: 8px 24px;
+  color: #c7d3e6;
+  font-size: 13px;
+  text-align: left;
+}
+.op .photo-large[aria-pressed='true'] {
+  background: #24344d;
+  color: #fff;
+}
+.op .photo-large b {
+  color: #e8eef7;
+}
+.photo-large .picture,
+.photo-small .picture {
+  position: relative;
+  display: block;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #18263b;
+}
+.photo-small .picture {
+  height: 60px;
+  border-radius: 6px;
+}
+.photos .picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.op .photo-small {
+  text-align: left;
+}
+.photo-small[aria-pressed='false'] .picture img {
+  opacity: 0.55;
+}
+.photos [aria-pressed='true'] .picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid #e8eef7;
+  border-radius: inherit;
+}
+.photo-stage {
+  position: relative;
+  display: flex;
+  aspect-ratio: 760 / 548;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #18263b;
+}
+.photo-stage:focus-within {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+}
+.photo-stage .tag {
+  position: absolute;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(10, 19, 32, 0.82);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+@media (max-width: 1100px) {
+  .photos {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+}
+
+/* S9x-11 SOS board */
+.sos {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 336px minmax(0, 1fr) 360px;
+  min-height: 0;
+}
+.sos-table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  font-size: 14px;
+}
+.sos-table thead {
+  height: 41px;
+  font-size: 13px;
+}
+.sos-table thead th {
+  font-weight: 400;
+}
+.op .sos-table tbody th {
+  color: #e8eef7;
+  font-size: 14px;
+}
+.sos-table th:first-child {
+  width: 26.2%;
+  padding-left: 24px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.sos-table tbody tr {
+  height: 48px;
+  border-top: 1px solid #24344d;
+}
+.sos-table :is(th, td):nth-child(2) {
+  width: 12.8%;
+}
+.sos-table :is(th, td):nth-child(3) {
+  width: 12.2%;
+}
+.sos-table :is(th, td):nth-child(4) {
+  width: 11.3%;
+}
+.sos-table :is(th, td):nth-child(5) {
+  width: 11.9%;
+}
+.sos-table :is(th, td):nth-child(6) {
+  width: 13.1%;
+}
+.sos-steps {
+  margin-top: 28px;
+}
+.sos-steps li {
+  position: relative;
+  min-height: 56px;
+  padding-left: 32px;
+}
+.sos-steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  bottom: -10px;
+  width: 4px;
+  background: #e8eef7;
+}
+.sos-steps li::after {
+  content: '';
+  position: absolute;
+  left: 0.5px;
+  top: 2.5px;
+  width: 15px;
+  height: 15px;
+  border: 3px solid #111c2e;
+  border-radius: 50%;
+  background: #e8eef7;
+}
+.sos-steps li:last-child {
+  background: radial-gradient(circle at 8px 1.5px, #9fb0c7 1.5px, transparent 2px) 0 22.5px / 16px 8px repeat-y;
+}
+.sos-steps li:last-child::after {
+  left: -1.5px;
+  top: 0.5px;
+  width: 19px;
+  height: 19px;
+  background: #3dd68c;
+}
+.sos-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+.op .sos-actions .ob {
+  height: 44px;
+  font-size: 14px;
+}
+.sos-actions > :nth-child(3) {
+  grid-column: 1 / -1;
+}
+.sos-dialog {
+  position: sticky;
+  bottom: -16px;
+  margin: 16px -24px -16px;
+  padding: 16px 24px;
+  border-top: 1px solid #3a4e6c;
+  background: #18263b;
+}
+.op .sos-dialog input {
+  width: 100%;
+  height: 48px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 1px solid #5c7294;
+  border-radius: 8px;
+  background: #0a1320;
+}
+@media (max-width: 1200px) {
+  .sos {
+    display: block;
+  }
+}

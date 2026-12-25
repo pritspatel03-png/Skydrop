@@ -1,5 +1,6 @@
 import { ApiClient, ApiError } from '@skydrop/shared';
 import { gridDisk, latLngToCell } from 'h3-js';
+import { samplePhotos } from '../pages/s8/Gallery';
 export const sandbox =
   location.pathname === '/sandbox' || location.pathname.startsWith('/sandbox/');
 
@@ -85,6 +86,27 @@ const safety = {
   thresholds: { wind_mps: 10, gust_mps: 13, rain_mm_h: 2, temp_c: 45, visibility_km: 1 },
   weather: { wind_mps: 6.4, gust_mps: 9.2, rain_mm_h: 0.4, temp_c: 31, visibility_km: 6 },
 };
+const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+const sos = (id: string, item: string, first_name: string, label: string, status: string, sent: number, progress: number, owner: string, hub: string, events: [number, string][]) => ({
+  id, kind: 'public', status, reason: null, demo: true, item: { name: item }, sent_at: ago(sent), progress_at: ago(progress), hub_name: hub, first_name,
+  call_choice: 'someone_calling', owner: { name: owner, hub }, place: { lat: 23.0256, lng: 72.5603, label, accuracy_m: 12 }, vehicles: [] as object[], drone: null as object | null,
+  events: events.map(([s, what]) => ({ at: ago(s), what, actor: 'system' })),
+});
+const sosRows = [
+  {
+    ...sos('SOS-0031', 'AED', 'Meena', 'Law Garden', 'on_the_way', 72, 8, 'Asha', 'Navrangpura', [[72, 'received'], [59, 'acknowledged'], [40, 'packed'], [31, 'assigned'], [8, 'moving']]),
+    drone: { id: 'd3', name: 'Garud-3', battery_pct: 71 },
+    vehicles: [
+      { kind: 'drone', name: 'Garud-3', status: 'moving', goes_to: 'drop', stale: false, position: { lat: 23.0325, lng: 72.5622 }, destination: { lat: 23.0257, lng: 72.562 }, updated_at: null },
+      { kind: 'rider', name: 'Imran', status: 'moving', goes_to: 'caller', stale: false, position: { lat: 23.0345, lng: 72.5605 }, destination: { lat: 23.0256, lng: 72.5603 }, updated_at: null },
+    ],
+  },
+  sos('SOS-0030', 'First-aid kit', 'Jignesh', 'Kankaria Gate', 'arrived', 460, 96, 'Ravi', 'Maninagar', [[460, 'received'], [440, 'acknowledged'], [96, 'rider_arrived']]),
+  sos('SOS-0029', 'Foil blanket', 'Hetal', 'Paldi', 'closed', 9000, 8000, 'Ravi', 'Paldi', []),
+  sos('SOS-0025', 'AED', 'Nirav', 'Vastrapur', 'cannot_deliver', 20000, 19000, 'Asha', 'Vastrapur', []),
+];
+const photo = (id: string) => ({ ...samplePhotos.detail, ...photoRows.find((r) => r.id === id) });
+const photoRows = samplePhotos.rows.map((r) => ({ ...r }));
 const costs = {
   version: 4, drone_cost_per_km_inr: 3.5, drone_fixed_cost_per_flight_inr: 15, operator_cost_per_hour_inr: 250, drones_per_operator: 5,
   bike_cost_per_delivery_inr: 40, bike_cost_per_km_inr: 2.5, bike_co2_g_per_km: 35, drone_co2_g_per_km: 3, traffic_factor_by_hour: { '19': 1.6 },
@@ -215,6 +237,11 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
     }
     if (p === 'ops/settings/cost-assumptions') return Object.assign(costs, body, { version: costs.version + 1 });
     if (p === 'compare/drone-vs-bike') return trip;
+    if (/^ops\/sos\/[^/]+\/call$/.test(p)) return { phone: '+91 90000 00000', owner_phone: '+91 90000 00001' };
+    if (/^ops\/delivery-photos\/[^/]+\/decision$/.test(p)) {
+      photoRows.find((r) => r.id === p.split('/')[2])!.decision = String(body.decision);
+      return {};
+    }
     if (p === 'insights/hub-plan') {
       const k = Number(body.k);
       const spot = (name: string, lat: number, lng: number, old: string | null, i: number) => ({ rank: i + 1, center: { lat, lng }, existing_hub_id: old, area_name: name });
@@ -248,6 +275,7 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
     if (p === 'ml/runs') return { accepted: true };
     throw Error('This action is unavailable in test mode');
   }
+  if (p.startsWith('ops/delivery-photos/')) return photo(p.split('/')[2]);
   switch (p) {
     case 'health':
       return { status: 'ok', version: 'test' };
@@ -284,6 +312,19 @@ function sample(path: string, method: string, body: Record<string, unknown>) {
         generated_at: time(-600),
         model: 'sample',
       };
+    case 'ops/sos':
+      return { items: sosRows };
+    case 'ops/sos/reserve':
+      return {
+        hubs: [['h1', 'Navrangpura', [0, 2, 3, 3]], ['h2', 'Satellite', [2, 2, 2, 3]], ['h3', 'Maninagar', [1, 1, 2, 2]]].map(([hub_id, name, n]) => ({
+          hub_id, name, drone_ready: true, rider_ready: hub_id !== 'h3', on_duty: true, status: hub_id === 'h1' ? 'reduced' : 'ready',
+          kits: ['aed', 'first_aid_kit', 'foil_blanket', 'face_shield'].map((item_id, i) => ({ item_id, ready: (n as number[])[i] })),
+        })),
+      };
+    case 'ops/orgs':
+      return { items: [{ id: 'org1', name: 'Sample City Hospital', status: 'pending', members: 4, sites: ['Main building', 'Blood bank'] }, { id: 'org2', name: 'Sample Clinic', status: 'verified', members: 2, sites: ['Front desk'] }] };
+    case 'ops/delivery-photos':
+      return { items: photoRows, waiting_review: photoRows.filter((r) => r.result === 'REVIEW' && !r.decision).length };
     case 'insights/comparison-summary':
       return {
         orders: 3120, assumptions_version: costs.version, share_faster_pct: 94.2,

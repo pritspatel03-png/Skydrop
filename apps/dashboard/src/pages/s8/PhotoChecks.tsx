@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { api } from '../../lib/auth';
 import { useReducedMotion } from '../../motion';
+import { Icon } from '../../components/design/Svg';
 import { Status } from './ui';
 import { Empty } from '../../components/Scene';
 
@@ -78,26 +79,17 @@ function checkRows(photo: PhotoDetail) {
 
 function Thumb({ row, selected, onPick, large }: { row: PhotoRow; selected: boolean; onPick: () => void; large?: boolean }) {
   const img = row.thumbnail_url ? fileUrl(row.thumbnail_url) : undefined;
+  const reason = row.reasons.length ? REASONS[row.reasons[0]] ?? row.reasons[0] : 'Fine';
   return (
-    <button type="button" aria-pressed={selected} aria-label={`${row.order_id}, ${row.reasons.length ? REASONS[row.reasons[0]] ?? row.reasons[0] : 'fine'}`} onClick={onPick}
-      className={`block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-d-link ${large ? 'px-6 pb-6 pt-[9px] aria-pressed:bg-d-line' : 'rounded-md'}`}>
+    <button type="button" aria-pressed={selected} aria-label={`${row.order_id}, ${row.reasons.length ? reason : 'fine'}`} onClick={onPick} className={large ? 'photo-large' : 'photo-small'}>
+      <span className="picture">{img && <img alt="" src={img} />}</span>
       {large ? (
         <>
-          <span className="flex items-start gap-3">
-            <span className={`block h-[87px] w-[124px] shrink-0 overflow-hidden rounded-lg bg-d-raised ${selected ? 'ring-2 ring-d-text' : ''}`}>
-              {img && <img alt="" src={img} className="h-full w-full object-cover" />}
-            </span>
-            <span className="text-[13px] font-bold">{short(row.order_id)}</span>
-          </span>
-          <span className="mt-3 block text-[13px]">{row.reasons.length ? REASONS[row.reasons[0]] ?? row.reasons[0] : 'Fine'}</span>
+          <b className="n">{short(row.order_id)}</b>
+          <span style={{ gridColumn: '1 / -1' }}>{reason}</span>
         </>
       ) : (
-        <>
-          <span className={`block h-[60px] overflow-hidden rounded-md bg-d-raised ${selected ? 'ring-2 ring-d-text' : ''}`}>
-            {img && <img alt="" src={img} className="h-full w-full object-cover opacity-80" />}
-          </span>
-          <span className="mt-1 block truncate text-xs text-d-muted">{short(row.order_id)}</span>
-        </>
+        <span className="dm n block truncate" style={{ fontSize: 12, lineHeight: '20px' }}>{short(row.order_id)}</span>
       )}
     </button>
   );
@@ -110,22 +102,20 @@ function Compare({ photo, viaKey, placeholder, now }: { photo: PhotoDetail; viaK
   const pair = photo.earlier;
   const earlierLabel = pair ? `Earlier, ${pair.order_id}, ${dayName(pair.created_at)}` : '';
   const thisLabel = `This delivery, ${dayName(photo.created_at) === dayName(now ?? new Date().toISOString()) ? 'today' : dayName(photo.created_at)} ${clock(photo.created_at)}`;
-  const label = 'absolute rounded-md bg-d-bg/80 px-2.5 py-1 text-[13px] font-semibold';
   return (
     // Next photo: no delay by keyboard, a 120 ms fade by mouse (S8-M4).
-    <motion.section key={photo.id} className="min-w-0" initial={viaKey ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12 }}>
-      <header className="flex items-center gap-3">
-        <h2 className="min-w-0 flex-1 truncate font-head text-xl font-bold">{photo.order_id}</h2>
+    <motion.section key={photo.id} aria-label="Compare" className="min-w-0" initial={viaKey ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.12 }}>
+      <header className="flex items-center justify-between" style={{ height: 36 }}>
+        <h2 className="j n min-w-0 truncate" style={{ fontSize: 20, fontWeight: 700 }}>{photo.order_id}</h2>
         {pair && (
-          <div role="group" aria-label="Compare by" className="flex rounded-[10px] bg-d-panel p-[3px]">
+          <div role="radiogroup" aria-label="Compare by" className="seg" style={{ gridAutoColumns: 'auto', minWidth: 0 }}>
             {MODES.map((m) => (
-              <button key={m} type="button" aria-pressed={m === mode} onClick={() => setMode(m)}
-                className="h-[30px] rounded-lg px-3.5 text-[13px] font-semibold aria-pressed:bg-d-text aria-pressed:text-ink">{m}</button>
+              <button key={m} type="button" role="radio" aria-checked={m === mode} style={{ padding: '0 14px' }} onClick={() => setMode(m)}>{m}</button>
             ))}
           </div>
         )}
       </header>
-      <div className="relative mt-3 flex aspect-[760/548] overflow-hidden rounded-xl bg-d-raised focus-within:ring-2 focus-within:ring-d-link">
+      <div className="photo-stage">
         <img alt="This delivery" src={fileUrl(photo.url)} className="h-full min-w-0 flex-1 object-cover" />
         {pair && mode === 'Side by side' && <img alt="Earlier delivery" src={fileUrl(pair.url)} className="order-first h-full min-w-0 flex-1 object-cover" />}
         {pair && mode === 'Slide' && (
@@ -139,71 +129,83 @@ function Compare({ photo, viaKey, placeholder, now }: { photo: PhotoDetail; viaK
         )}
         {pair && mode === 'Slide' && (
           <div aria-hidden className="pointer-events-none absolute inset-y-0 w-[3px] -translate-x-1/2 bg-white" style={{ left: `${position}%` }}>
-            <span className="absolute left-1/2 top-1/2 grid size-[52px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold text-ink">‹›</span>
+            <span className="absolute left-1/2 top-1/2 grid size-[52px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-ink"><Icon d="M8 7l-5 5 5 5M16 7l5 5-5 5" size={26} width={2.6} /></span>
           </div>
         )}
         {pair && mode !== 'Side by side' && mode !== 'Overlay' && (
           <input type="range" min={0} max={100} aria-label="Drag to compare" value={position} onChange={(e) => setPosition(Number(e.target.value))}
             className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0" />
         )}
-        {pair && <span className={`${label} left-4 top-4`}>{earlierLabel}</span>}
-        <span className={`${label} right-4 top-4`}>{thisLabel}</span>
-        {placeholder && <span className={`${label} bottom-4 left-4`}>Placeholder pictures</span>}
+        {pair && <span className="tag left-4 top-4">{earlierLabel}</span>}
+        <span className="tag right-4 top-4">{thisLabel}</span>
+        {placeholder && <span className="tag bottom-4 left-4" style={{ fontWeight: 400 }}>Placeholder pictures</span>}
       </div>
-      {pair && <p className="mt-3 text-[15px]">{photo.checks.some((c) => c.code === 'REUSED_PHOTO' && c.passed === false) ? 'Same door, same bag, same angle. Drag the handle to check it yourself.' : 'The photo from the last delivery here, for comparison.'}</p>}
+      {pair && (
+        <p style={{ marginTop: 16, fontSize: 15, lineHeight: '22px' }}>
+          {photo.checks.some((c) => c.code === 'REUSED_PHOTO' && c.passed === false)
+            ? `Same door, same bag, same angle?${mode === 'Slide' ? ' Drag the handle to check it yourself.' : ''}`
+            : 'The photo from the last delivery here, for comparison.'}
+        </p>
+      )}
       {pair && mode !== 'Side by side' && (
-        <div className="mt-4 grid grid-cols-2 gap-5 text-[13px] text-d-muted">
-          {[[pair.url, `Earlier. ${firstName(pair.courier)}, ${pair.place}`], [photo.url, `This delivery. ${firstName(photo.courier)}, ${photo.place}`]].map(([src, cap]) => (
-            <figure key={cap}><img alt="" src={fileUrl(src)} className="aspect-[5/2] w-full rounded-lg object-cover object-[50%_78%]" /><figcaption className="mt-2">{cap}</figcaption></figure>
+        <div className="dm n grid grid-cols-2" style={{ marginTop: 22, gap: 16, fontSize: 13 }}>
+          {[[pair.url, `Earlier. Rider ${firstName(pair.courier)}, ${pair.place}`], [photo.url, `This delivery. Rider ${firstName(photo.courier)}, ${photo.place}`]].map(([src, cap]) => (
+            <figure key={cap}>
+              <img alt="" src={fileUrl(src)} className="w-full object-cover" style={{ height: 148, borderRadius: 8, objectPosition: '50% 79%' }} />
+              <figcaption style={{ marginTop: 8 }}>{cap}</figcaption>
+            </figure>
           ))}
         </div>
       )}
-      <p className="mt-4 text-xs text-d-muted">Faces are blurred before a photo is stored.</p>
+      <p className="dm" style={{ marginTop: 16, fontSize: 12 }}>Faces are blurred before a photo is stored.</p>
     </motion.section>
   );
 }
+
+const LINE = '1px solid #24344D';
 
 function Findings({ photo, deciding, onDecide }: { photo: PhotoDetail; deciding?: boolean; onDecide: (d: Decision) => void }) {
   const rows = checkRows(photo);
   const [open, setOpen] = useState(false);
   return (
-    <aside aria-label="What we found" className="flex w-full flex-col border-d-line bg-d-panel lg:w-[300px] lg:shrink-0 lg:border-l">
-      <div className="flex-1 overflow-auto p-6">
-        <h2 className="mt-10 pr-5 font-head text-[30px] font-semibold leading-[1.1] tracking-[-0.02em]">{headline(photo)}</h2>
-        <ul className="mt-[77px] border-t border-d-line">
+    <aside aria-label="What we found" className="flex min-h-0 flex-col" style={{ background: '#111C2E' }}>
+      <div className="min-h-0 flex-1 overflow-auto" style={{ padding: '64px 24px 16px' }}>
+        <h2 className="j" style={{ minHeight: 148, marginRight: -4, fontSize: 30, lineHeight: '37px', fontWeight: 600 }}>{headline(photo)}</h2>
+        <ul style={{ marginTop: 28 }}>
           {rows.map((r) => (
-            <li key={r.code} className="flex h-[52px] items-center gap-3 border-b border-d-line text-[14px]">
-              <span aria-label={r.passed === null ? 'Not run' : r.passed ? 'Passed' : 'Failed'} className={`w-4 text-center text-base font-bold ${r.passed === null ? 'text-d-muted' : r.passed ? 'text-d-delivered' : 'text-d-hold'}`}>
-                {r.passed === null ? '–' : r.passed ? '✓' : '✕'}
+            <li key={r.code} className="flex items-center" style={{ gap: 12, height: 52, borderTop: LINE, fontSize: 14 }}>
+              <span role="img" aria-label={r.passed === null ? 'Not run' : r.passed ? 'Passed' : 'Failed'}>
+                <Icon d={r.passed === null ? 'M6 12h12' : r.passed ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'} width={2.6} color={r.passed === null ? '#9FB0C7' : r.passed ? '#3DD68C' : '#FF6B6E'} />
               </span>
-              <span className={`flex-1 ${r.passed === false ? 'font-bold' : ''}`}>{r.label}</span>
-              <span className={r.passed === false ? 'font-semibold' : 'text-d-muted'}>{r.value}</span>
+              <span className="flex-1" style={{ fontWeight: r.passed === false ? 700 : 400 }}>{r.label}</span>
+              <span className={r.passed === false ? 's n' : 'dm n'}>{r.value}</span>
             </li>
           ))}
         </ul>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-5 flex items-center gap-2 text-[13px] text-d-muted">
-          <span aria-hidden>{open ? '⌄' : '›'}</span> Details of each check
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="dm flex items-center" style={{ height: 36, margin: '14px 0 0 -6px', gap: 6 }}>
+          <Icon d={open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6'} size={16} />
+          Details of each check
         </button>
         {open && (
-          <ul className="mt-2 space-y-1 text-xs text-d-muted">
+          <ul className="dm" style={{ marginTop: 4, fontSize: 12, lineHeight: '20px' }}>
             {rows.map((r) => <li key={r.code}>{r.label}: {r.score}</li>)}
           </ul>
         )}
       </div>
-      <div className="border-t border-d-line p-6">
-        <p className="text-[15px] leading-[1.4]">A person decides. Ask the rider first, there may be a simple reason.</p>
-        <button type="button" disabled={deciding} aria-pressed={photo.decision === 'ask_rider'} onClick={() => onDecide('ask_rider')}
-          className="mt-6 h-[52px] w-full rounded-xl bg-d-marigold text-base font-bold text-ink aria-pressed:ring-2 aria-pressed:ring-d-text disabled:opacity-60">
+      <div className="flex-none" style={{ padding: '20px 24px 12px', borderTop: LINE }}>
+        <p style={{ minHeight: 64, fontSize: 15, lineHeight: '22px' }}>A person decides. Ask the rider first, there may be a simple reason.</p>
+        <button type="button" disabled={deciding} aria-pressed={photo.decision === 'ask_rider'} onClick={() => onDecide('ask_rider')} className="mb w-full" style={{ marginTop: 20, height: 52, borderRadius: 12, fontSize: 16 }}>
           Ask {firstName(photo.courier)}
         </button>
-        <button type="button" disabled={deciding} aria-pressed={photo.decision === 'looks_fine'} onClick={() => onDecide('looks_fine')}
-          className="mt-3 h-12 w-full rounded-xl border border-d-muted/40 text-[15px] font-semibold aria-pressed:border-d-delivered disabled:opacity-60">Looks fine</button>
+        <button type="button" disabled={deciding} aria-pressed={photo.decision === 'looks_fine'} onClick={() => onDecide('looks_fine')} className="ob w-full" style={{ marginTop: 12, height: 48, borderRadius: 12, fontSize: 15 }}>
+          Looks fine
+        </button>
         {photo.decision && (
-          <p role="status" className="mt-3 text-center text-xs text-d-muted">
+          <p role="status" style={{ marginTop: 10, fontSize: 13 }}>
             Recorded: {photo.decision === 'looks_fine' ? 'looks fine' : 'asked the rider'}. Saved in the audit log.
           </p>
         )}
-        <p className="mt-4 text-xs text-d-muted">Keys: 1 looks fine, 2 ask, arrows for next</p>
+        <p className="dm" style={{ marginTop: 12, fontSize: 12 }}>Keys: 1 looks fine, 2 ask, arrows for next</p>
       </div>
     </aside>
   );
@@ -257,33 +259,35 @@ export function PhotoChecksView(p: PhotoChecksViewProps) {
 
   const shownFine = showAll ? fine : fine.slice(0, 6);
   return (
-    <div className="flex h-full min-h-0 flex-col lg:flex-row">
-      <nav aria-label="Photos" className="flex min-w-0 flex-col overflow-auto bg-d-bg py-4 lg:w-[260px] lg:shrink-0">
-        <h1 className="px-6 font-head text-xl font-bold">{toCheck.length === 0 && p.rows ? 'Nothing to check' : `${toCheck.length} photo${toCheck.length === 1 ? '' : 's'} to check`}</h1>
+    <div className="op photos">
+      <nav aria-label="Photos" className="flex min-h-0 flex-col overflow-auto" style={{ background: '#0E192A', padding: '18px 0' }}>
+        <h1 className="j" style={{ padding: '0 24px', fontSize: 20, lineHeight: '28px', fontWeight: 700 }}>
+          {!p.rows ? 'Photo checks' : toCheck.length === 0 ? 'Nothing to check' : `${toCheck.length} photo${toCheck.length === 1 ? '' : 's'} to check`}
+        </h1>
         <Status loading={p.loading} error={p.error} retry={p.retry} />
         {p.rows && p.rows.length === 0 && <Empty compact scene="carry-bag" title="No delivery photos yet" body="They appear after a rider or hub staff takes a handover photo." />}
-        <div className="mt-3 space-y-4">
+        <div className="grid" style={{ marginTop: 18, gap: 8 }}>
           {toCheck.map((r) => <Thumb key={r.id} large row={r} selected={p.selected === r.id} onPick={() => pick(r.id)} />)}
         </div>
         {fine.length > 0 && (
           <>
-            <h2 className="mt-[5px] px-6 text-sm font-semibold">Fine, nothing to do</h2>
-            <div className="mt-[31px] grid grid-cols-3 gap-x-[3.5px] gap-y-3 px-6">
+            <h2 style={{ margin: '24px 24px 16px', fontSize: 14, lineHeight: '20px', fontWeight: 600 }}>Fine, nothing to do</h2>
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(3, 68px)', gap: '12px 4px', padding: '0 24px' }}>
               {shownFine.map((r) => <Thumb key={r.id} row={r} selected={p.selected === r.id} onPick={() => pick(r.id)} />)}
             </div>
             {fine.length > 6 && (
-              <button type="button" onClick={() => setShowAll(!showAll)} className="mt-5 self-start px-6 text-[13px] font-semibold text-d-link">
+              <button type="button" onClick={() => setShowAll(!showAll)} className="lk self-start" style={{ height: 32, margin: '32px 24px 0' }}>
                 {showAll ? 'Show fewer' : `All ${(p.rows ?? []).length} today`}
               </button>
             )}
           </>
         )}
-        <p className="mt-auto px-6 pt-6 text-xs text-d-muted">Simulated data</p>
+        <p className="mt-auto" style={{ padding: '18px 24px 0' }}><span className="sim">Simulated data</span></p>
       </nav>
-      <main className="min-w-0 flex-1 overflow-auto p-5 lg:px-6">
+      <div className="min-h-0 min-w-0 overflow-auto" style={{ padding: '18px 24px 12px' }}>
         {p.selected && <Status loading={!p.detail && !p.detailError} error={p.detailError} />}
         {p.detail && <Compare key={p.detail.id} photo={p.detail} viaKey={viaKey.current} placeholder={p.placeholder} now={p.now} />}
-      </main>
+      </div>
       {p.detail && <Findings photo={p.detail} deciding={p.deciding} onDecide={p.onDecide} />}
     </div>
   );

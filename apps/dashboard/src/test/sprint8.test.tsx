@@ -2,17 +2,13 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { cellToLatLng, gridDisk, latLngToCell } from 'h3-js';
 import { MemoryRouter } from 'react-router-dom';
-import { S8_GALLERIES } from '../pages/s8/Gallery';
 import { CompareView, type Assumptions } from '../pages/s8/Compare';
 import DesignPage from '../components/design/fixtures';
 import { HubPlannerView, reached, type Plan } from '../pages/s8/HubPlanner';
 import { PhotoChecksView } from '../pages/s8/PhotoChecks';
 import { setMotionPref } from '../motion';
 
-const show = (id: string) => {
-  const Screen = S8_GALLERIES[id];
-  return render(<MemoryRouter><Screen /></MemoryRouter>);
-};
+const show = (id: string) => render(<MemoryRouter><DesignPage id={id} /></MemoryRouter>);
 const assumptions = {
   version: 2, drone_cost_per_km_inr: 3.5, drone_fixed_cost_per_flight_inr: 15, operator_cost_per_hour_inr: 250,
   drones_per_operator: 5, bike_cost_per_delivery_inr: 40, bike_cost_per_km_inr: 2.5, bike_co2_g_per_km: 35,
@@ -151,9 +147,9 @@ describe('S8-FE-04 photo checks', () => {
 
   it('switches between slide, side by side and overlay', () => {
     show('S8x-04');
-    fireEvent.click(screen.getByRole('button', { name: 'Side by side' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Side by side' }));
     expect(screen.queryByLabelText('Drag to compare')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Slide' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Slide' }));
     fireEvent.change(screen.getByLabelText('Drag to compare'), { target: { value: '20' } });
     expect((screen.getByLabelText('Drag to compare') as HTMLInputElement).value).toBe('20');
   });
@@ -162,7 +158,7 @@ describe('S8-FE-04 photo checks', () => {
     setMotionPref('reduced');
     show('S8x-04');
     expect(document.querySelector('.bg-d-link.h-0\\.5')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Overlay' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Overlay' }));
     expect(screen.getByAltText('Earlier delivery')).toBeInTheDocument();
     expect(screen.getByLabelText('Failed')).toBeInTheDocument();
   });

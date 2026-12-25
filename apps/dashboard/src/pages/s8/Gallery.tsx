@@ -1,17 +1,8 @@
-// S8-UI-00: gallery states with fixed simulated numbers that match the reference pictures.
-import { Sidebar } from '../../components/Sidebar';
-import { PhotoChecksView, type PhotoDetail, type PhotoRow } from './PhotoChecks';
+// S8-UI-00: sample photo checks with fixed simulated numbers that match the reference pictures.
+import { type PhotoDetail, type PhotoRow } from './PhotoChecks';
 import { PICTURES } from './placeholders';
 
 const nothing = () => {};
-function Frame({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="night flex h-screen bg-d-bg text-d-text">
-      <Sidebar />
-      <main className="min-w-0 flex-1 overflow-hidden">{children}</main>
-    </div>
-  );
-}
 
 // Same data as the reference picture: Sat 20 Feb 2027, 71 photos today, 3 to check.
 const NOW = '2027-02-20T12:00:00Z';
@@ -36,10 +27,4 @@ const detail: PhotoDetail = {
   ],
 };
 
-export const S8_GALLERIES: Record<string, () => JSX.Element> = {
-  'S8x-04': () => (
-    <Frame>
-      <PhotoChecksView rows={rows} waiting={3} selected={rows[0].id} onSelect={nothing} detail={detail} onDecide={nothing} placeholder now={NOW} />
-    </Frame>
-  ),
-};
+export const samplePhotos = { rows, waiting: 3, selected: rows[0].id, onSelect: nothing, detail, onDecide: nothing, placeholder: true, now: NOW };

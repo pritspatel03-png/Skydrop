@@ -3,7 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/auth';
 import { useWs } from '../../lib/useWs';
-import { pill, projector, Status } from '../s8/ui';
+import { Icon } from '../../components/design/Svg';
+import { SosView } from '../../components/design/S9x11';
+import { SosMap } from '../../components/SosMap';
+import { Status } from '../s8/ui';
 
 type Point = { lat: number; lng: number };
 export interface SosRow {
@@ -57,41 +60,9 @@ function beep() {
   } catch { /* no audio device */ }
 }
 
-function Map_({ r }: { r: SosRow }) {
-  const at = (p: Point): [number, number] => [p.lng, p.lat];
-  const points = [at(r.place), ...r.vehicles.flatMap((v) => [at(v.destination), ...(v.position ? [at(v.position)] : [])])];
-  const { xy } = projector(points, 600, 420, 70);
-  return (
-    <svg viewBox="0 0 600 420" className="w-full" role="img" aria-label="Approximate map of the request and its vehicles">
-      <text x="16" y="24" className="fill-d-muted text-[13px]">Approximate map</text>
-      {r.vehicles.map((v) => {
-        const [dx, dy] = xy(at(v.destination));
-        const from = v.position ? xy(at(v.position)) : null;
-        const colour = v.kind === 'drone' ? 'stroke-d-flight fill-d-flight' : 'stroke-d-packing fill-d-packing';
-        return (
-          <g key={v.kind + v.name} className={colour}>
-            {from && <line x1={from[0]} y1={from[1]} x2={dx} y2={dy} strokeWidth="3" strokeDasharray={v.status === 'moving' ? undefined : '2 8'} />}
-            <rect x={dx - 6} y={dy - 6} width="12" height="12" rx="2" />
-            {from && (v.kind === 'drone'
-              ? <path d={`M${from[0]} ${from[1] - 11}l11 11-11 11-11-11z`} />
-              : <circle cx={from[0]} cy={from[1]} r="9" />)}
-            {from && <text x={from[0] + 14} y={from[1] + 4} stroke="none" className="fill-d-text text-[14px] font-semibold">{v.name}{v.stale ? ', position not updating' : ''}</text>}
-          </g>
-        );
-      })}
-      <g>
-        <circle cx={xy(at(r.place))[0]} cy={xy(at(r.place))[1]} r="8" className="fill-d-link stroke-d-text" strokeWidth="3" />
-        <text x={xy(at(r.place))[0] + 14} y={xy(at(r.place))[1] + 18} className="fill-d-text text-[14px] font-semibold">
-          {r.first_name ?? r.to_site?.name ?? 'Requester'}{r.place.accuracy_m ? ` (within ${r.place.accuracy_m} m)` : ''}
-        </text>
-      </g>
-    </svg>
-  );
-}
-
 type Action = { id: string; label: string; path: string; body: object; note: string };
 
-function Orgs() {
+function Orgs({ onBack }: { onBack: () => void }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['orgs'], queryFn: () => api.get<{ items: Org[] }>('/api/v1/ops/orgs') });
   const [sure, setSure] = useState('');
@@ -102,21 +73,29 @@ function Orgs() {
   });
   const CHECKS = { registration: 'Registration seen', callback: 'Called back', agreement: 'Agreement signed', clinician: 'Clinician named' };
   return (
-    <div className="p-5">
+    <div className="op h-full overflow-auto" style={{ padding: '18px 24px', background: '#0A1320' }}>
+      <button type="button" className="lk flex items-center" style={{ height: 32, gap: 6 }} onClick={onBack}>
+        <Icon d="M15 6l-6 6 6 6" /> SOS requests
+      </button>
+      <h1 className="j" style={{ fontSize: 26, lineHeight: '40px', fontWeight: 600 }}>Organisation checks</h1>
       <Status loading={q.isLoading} error={q.error ?? set.error} retry={() => void q.refetch()} />
-      {q.data && !q.data.items.length && <p className="text-d-muted">No organisations have asked yet.</p>}
-      <ul className="grid gap-3 md:grid-cols-2">
+      {q.data && !q.data.items.length && <p className="dm">No organisations have asked yet.</p>}
+      <ul style={{ maxWidth: 760 }}>
         {q.data?.items.map((o) => (
-          <li key={o.id} className="rounded-xl border border-d-line bg-d-panel p-4">
-            <h2 className="font-head text-lg font-semibold">{o.name}</h2>
-            <p className="text-sm text-d-muted">{o.status}. {o.members} members. {o.sites.join('; ')}</p>
-            {o.status !== 'verified' && Object.entries(CHECKS).map(([key, label]) => (
-              <label key={key} className="flex min-h-12 items-center gap-3 text-sm">
-                <input type="checkbox" checked={checks[o.id]?.[key] ?? false} onChange={(e) => setChecks((c) => ({ ...c, [o.id]: { ...c[o.id], [key]: e.target.checked } }))} />
-                {label}
-              </label>
-            ))}
-            <button type="button" className={`${pill} mt-2 min-h-12`} disabled={set.isPending}
+          <li key={o.id} style={{ padding: '16px 0', borderTop: '1px solid #24344D' }}>
+            <h2 className="j" style={{ fontSize: 17, lineHeight: '26px', fontWeight: 600 }}>{o.name}</h2>
+            <p className="dm" style={{ fontSize: 14 }}>{o.status}. {o.members} members. {o.sites.join('; ')}</p>
+            {o.status !== 'verified' && (
+              <div className="flex flex-wrap" style={{ gap: '0 24px' }}>
+                {Object.entries(CHECKS).map(([key, label]) => (
+                  <label key={key} className="flex items-center" style={{ minHeight: 48, gap: 10, fontSize: 14 }}>
+                    <input type="checkbox" className="tick" checked={checks[o.id]?.[key] ?? false} onChange={(e) => setChecks((c) => ({ ...c, [o.id]: { ...c[o.id], [key]: e.target.checked } }))} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            )}
+            <button type="button" className="ob" style={{ height: 44, marginTop: 8 }} disabled={set.isPending}
               onClick={() => {
                 if (o.status === 'verified' && sure !== o.id) return setSure(o.id);
                 setSure('');
@@ -169,130 +148,126 @@ export function SosBoard() {
   // The box belongs to one request: selecting it pins it, so re-sorting cannot move the action to another.
   const ask = (label: string, path: string, body: object, note = '') => { run.reset(); setReason(''); setSelected(r!.id); setAction({ id: r!.id, label, path, body, note }); };
 
+  if (view === 'orgs') return <Orgs onBack={() => setView('requests')} />;
+  const who = (x: SosRow) => (x.kind === 'hospital' ? `, ${x.from_site?.name ?? 'hospital'}` : x.first_name ? `, asked by ${x.first_name}` : '');
+  const caller = r?.first_name ?? r?.to_site?.name ?? 'requester';
+  const rider = r?.vehicles.find((v) => v.kind === 'rider');
+  const link = { fontSize: 14, lineHeight: '20px' };
   return (
-    <div className="flex min-h-full flex-col">
-      {rows.some((x) => x.demo) && <p className="bg-d-text py-1.5 text-center text-[15px] font-semibold text-d-bg">Demonstration. No help will be sent.</p>}
-      <div className="flex gap-2 px-5 pt-3">
-        {(['requests', 'orgs'] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} className={`${pill} min-h-12 ${view === v ? 'ring-1 ring-d-link' : ''}`} onClick={() => setView(v)}>
-            {v === 'requests' ? 'Requests' : 'Organisation checks'}
-          </button>
-        ))}
-      </div>
-      {view === 'orgs' ? <Orgs /> : (
-        <div className="grid flex-1 gap-4 p-5 lg:grid-cols-[260px_minmax(0,1fr)_280px]">
-          <section aria-label="Open requests">
-            <h1 className="font-head text-2xl font-semibold">{q.data ? `${waiting.length} SOS ${waiting.length === 1 ? 'request' : 'requests'} open` : 'SOS requests'}</h1>
-            <p className="text-xs text-d-muted">Simulated data</p>
-            <Status loading={q.isLoading} error={q.error} retry={() => void q.refetch()} />
-            <ul className="mt-3">
-              {waiting.map((x) => {
-                const idle = now - Date.parse(x.progress_at);
-                return (
-                  <li key={x.id}>
-                    <button type="button" aria-pressed={r?.id === x.id} onClick={() => setSelected(x.id)}
-                      className={`w-full border-l-4 p-3 text-left ${r?.id === x.id ? 'border-d-text bg-d-raised' : 'border-transparent'}`}>
-                      <b className="block">{x.item.name}{x.kind === 'hospital' ? `, ${x.from_site?.name ?? 'hospital'}` : x.first_name ? `, asked by ${x.first_name}` : ''}</b>
-                      <span className="block text-[13px] text-d-muted">{x.id}, {x.place.label ?? 'no place yet'}, {clock(x.sent_at)}</span>
-                      {attention(x) && <span className="block text-sm font-semibold text-d-packing">{attention(x)}</span>}
-                      <span className="flex items-end justify-between text-sm">
-                        {x.owner ? `${x.owner.name}, ${x.owner.hub ?? ''}` : 'Nobody has confirmed'}
-                        <b className={`font-head text-2xl ${idle >= STALL_MS ? 'text-d-packing' : ''}`}>{span(idle)}</b>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="text-[13px] text-d-muted">The times are since the last progress. After 1 min 30 s a supervisor must act.</p>
-            <h2 className="mt-5 text-[15px] font-semibold">Closed today</h2>
-            {!closed.length && <p className="text-sm text-d-muted">Nothing closed yet.</p>}
-            <ul className="divide-y divide-d-line">
-              {closed.slice(0, 8).map((x) => (
-                <li key={x.id} className="py-2 text-sm">
-                  <span className="flex justify-between"><b>{x.item.name}, {x.hub_name ?? 'no hub'}</b><span className="text-d-muted">{x.id}</span></span>
-                  <span className="text-d-muted">{x.status === 'cannot_deliver' ? 'Could not bring' : x.status === 'cancelled' ? 'Cancelled' : 'In hand'}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-[13px] text-d-muted">Places and phone numbers are deleted after 30 days.</p>
-          </section>
-
-          <section aria-label="Map and reserve" className="min-w-0">
-            {r ? <Map_ r={r} /> : q.data && <p className="py-16 text-center text-d-muted">No open requests.</p>}
-            <h2 className="mt-4 font-head text-lg font-semibold">What each hub has left for SOS</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="text-d-muted">
-                  <tr><th>Hub</th><th>Drone</th><th>Rider</th>{reserve.data?.hubs[0]?.kits.map((k) => <th key={k.item_id}>{ITEM_HEAD[k.item_id] ?? k.item_id}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {reserve.data?.hubs.map((h) => (
-                    <tr key={h.hub_id} className="border-t border-d-line">
-                      <th scope="row" className="py-2">{h.name}{h.status === 'reduced' && <span className="block text-xs text-d-packing">SOS reduced{h.on_duty ? '' : ', nobody on duty'}</span>}</th>
-                      <td>{h.drone_ready ? 'Ready' : 'None'}</td><td>{h.rider_ready ? 'Ready' : 'None'}</td>
-                      {h.kits.map((k) => <td key={k.item_id} className={k.ready ? '' : 'text-d-packing'}>{k.ready}</td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {r && (
-            <aside aria-label="Selected request">
-              <h2 className="font-head text-[22px] font-semibold">{r.owner ? `${r.owner.name} owns this` : 'Nobody owns this yet'}</h2>
-              <p className="text-sm text-d-muted">{r.hub_name ?? 'No hub'}</p>
-              {r.owner && (phones[r.id]
-                ? <p className="text-sm">{r.owner.name}: {phones[r.id].owner_phone ?? 'no number'}</p>
-                : <button type="button" className="min-h-12 text-sm font-semibold text-d-link" onClick={() => call.mutate(r.id)}>Call {r.owner.name}</button>)}
-              <p className="font-head text-5xl font-semibold">{span(now - Date.parse(r.sent_at))}</p>
-              <p className="text-sm text-d-muted">since the request.{r.call_choice === 'someone_calling' ? ' Someone there is calling 112.' : r.call_choice === 'cannot_call' ? ' They cannot call 112.' : ''}</p>
-              <ol className="my-4 space-y-2">
-                {r.events.map((e, i) => (
-                  <li key={i} className="flex justify-between gap-3 text-sm"><span>{eventText(e.what)}</span><span className="text-d-muted">{clock(e.at)}</span></li>
-                ))}
-              </ol>
-              <div className="flex flex-wrap gap-2">
-                {phones[r.id]
-                  ? <p className="self-center text-sm">{r.first_name ?? 'Requester'}: {phones[r.id].phone ?? 'no number'}</p>
-                  : <button type="button" className={`${pill} min-h-12`} onClick={() => call.mutate(r.id)}>Call {r.first_name ?? 'requester'}</button>}
-                <button type="button" className={`${pill} min-h-12`} onClick={() => ask('Add a rider', `/api/v1/ops/sos/${r.id}/send-rider`, {})}>Add a rider</button>
-                <button type="button" className={`${pill} min-h-12`} onClick={() => ask('Say we cannot bring it', `/api/v1/ops/sos/${r.id}/cannot-deliver`, {}, 'reason')}>Cannot bring</button>
+    <SosView
+      demo={rows.some((x) => x.demo)}
+      title={q.data ? `${waiting.length || 'No'} SOS ${waiting.length === 1 ? 'request' : 'requests'} open` : 'SOS requests'}
+      extra={<button type="button" className="lk" style={{ fontSize: 13 }} onClick={() => setView('orgs')}>Organisation checks</button>}
+      status={<Status loading={q.isLoading} error={q.error ?? reserve.error ?? call.error} retry={() => { call.reset(); void q.refetch(); void reserve.refetch(); }} />}
+      requests={waiting.map((x) => {
+        const idle = now - Date.parse(x.progress_at);
+        const late = idle >= STALL_MS;
+        return {
+          id: x.id,
+          title: x.item.name + who(x),
+          line: `${x.id}, ${x.place.label ?? 'no place yet'}, ${clock(x.sent_at)}`,
+          owner: x.owner ? `${x.owner.name}, ${x.owner.hub ?? ''}` : 'Nobody has confirmed',
+          time: span(idle),
+          late,
+          note: attention(x) || (late && x.events.length ? `${eventText(x.events[x.events.length - 1].what)}. Nothing since.` : undefined),
+          call:
+            late && x.owner
+              ? { label: phones[x.id] ? `${x.owner.name}: ${phones[x.id].owner_phone ?? 'no number'}` : `Call ${x.owner.name}`, onCall: () => { setSelected(x.id); if (!phones[x.id]) call.mutate(x.id); } }
+              : undefined,
+        };
+      })}
+      selected={r?.id}
+      onSelect={setSelected}
+      closed={closed.slice(0, 8).map((x) => ({
+        id: x.id,
+        title: `${x.item.name}, ${x.hub_name ?? 'no hub'}`,
+        result: x.status === 'cannot_deliver' ? 'Could not bring' : x.status === 'cancelled' ? 'Cancelled' : 'In hand',
+      }))}
+      map={
+        r ? (
+          <SosMap
+            key={r.id}
+            place={{ lat: r.place.lat, lng: r.place.lng }}
+            name={caller === 'requester' ? 'Requester' : caller}
+            note={r.place.accuracy_m ? `within ${r.place.accuracy_m} m` : undefined}
+            vehicles={r.vehicles.map((v) => ({
+              kind: v.kind, name: v.name, position: v.position, destination: v.destination,
+              note: v.stale ? 'position not updating' : v.kind === 'drone' && r.drone?.battery_pct != null ? `${r.drone.battery_pct}% charged` : undefined,
+            }))}
+          />
+        ) : (
+          q.data && <p className="dm absolute inset-0 grid place-items-center" style={{ fontSize: 15 }}>No open requests.</p>
+        )
+      }
+      kits={(reserve.data?.hubs[0]?.kits ?? []).map((k) => ITEM_HEAD[k.item_id] ?? k.item_id)}
+      reserve={(reserve.data?.hubs ?? []).map((h) => ({
+        id: h.hub_id,
+        hub: h.name,
+        warning: h.status === 'reduced' ? `SOS reduced${h.on_duty ? '' : ', nobody on duty'}` : undefined,
+        drone: h.drone_ready ? 'Ready' : 'None',
+        rider: h.rider_ready ? 'Ready' : 'None',
+        kits: h.kits.map((k) => k.ready),
+      }))}
+      side={
+        r && {
+          title: r.owner ? `${r.owner.name} owns this` : 'Nobody owns this yet',
+          hub: r.hub_name ? `${r.hub_name} hub` : 'No hub',
+          callOwner:
+            r.owner &&
+            (phones[r.id] ? (
+              <span className="n">{phones[r.id].owner_phone ?? 'no number'}</span>
+            ) : (
+              <button type="button" className="lk" style={link} disabled={call.isPending} onClick={() => call.mutate(r.id)}>Call {r.owner.name}</button>
+            )),
+          since: span(now - Date.parse(r.sent_at)),
+          sinceText: `since the request.${r.call_choice === 'someone_calling' ? ' Someone there is calling 112.' : r.call_choice === 'cannot_call' ? ' They cannot call 112.' : ''}`,
+          steps: r.events.map((e, i) => ({
+            what: e.what === 'received' && r.first_name ? `${r.first_name} sent the request` : eventText(e.what),
+            detail:
+              i === r.events.length - 1
+                ? `last progress, ${span(now - Date.parse(r.progress_at))} ago`
+                : e.what === 'acknowledged' ? `${span(Date.parse(e.at) - Date.parse(r.sent_at))} after the request` : undefined,
+            time: clock(e.at),
+          })),
+          next: 'Next: someone says it is in hand',
+          actions: (
+            <>
+              {phones[r.id] ? (
+                <p className="n self-center" style={{ fontSize: 14 }}>{caller}: {phones[r.id].phone ?? 'no number'}</p>
+              ) : (
+                <button type="button" className="ob" disabled={call.isPending} onClick={() => call.mutate(r.id)}>Call {caller}</button>
+              )}
+              <button type="button" className="ob" onClick={() => ask('Add a rider', `/api/v1/ops/sos/${r.id}/send-rider`, {})}>Add a rider</button>
+              <button type="button" className="ob" onClick={() => ask('Say we cannot bring it', `/api/v1/ops/sos/${r.id}/cannot-deliver`, {}, 'reason')}>We cannot bring it</button>
+            </>
+          ),
+          drone: r.drone
+            ? {
+                name: r.drone.name,
+                text: `A supervisor may only do these three things.${r.drone.battery_pct != null ? ` It has ${r.drone.battery_pct}% battery.` : ''}`,
+                note: `Each one asks you to confirm.${rider ? ` ${rider.name} keeps riding whatever you choose.` : ''}`,
+                onCommand: (command) =>
+                  ask(`${{ pause: 'Pause', return_to_hub: 'Return', emergency_land: 'Land' }[command]} ${r.drone!.name}`, `/api/v1/ops/drones/${r.drone!.id}/command`, { action: command }, 'reason'),
+              }
+            : undefined,
+          dialog: action && action.id === r.id && (
+            <div role="alertdialog" aria-label={action.label} className="sos-dialog" onKeyDown={(e) => e.key === 'Escape' && setAction(null)}>
+              <p className="j" style={{ fontSize: 17, lineHeight: '26px', fontWeight: 600 }}>{action.label}?</p>
+              {action.note === 'reason' && (
+                <label className="block" style={{ marginTop: 8, fontSize: 14 }}>Reason
+                  <input autoFocus maxLength={60} value={reason} onChange={(e) => setReason(e.target.value)} />
+                </label>
+              )}
+              {run.error && <p role="alert" className="bad" style={{ marginTop: 8 }}>{(run.error as Error).message}</p>}
+              <div className="grid grid-cols-2" style={{ gap: 12, marginTop: 14 }}>
+                <button type="button" className="ob" style={{ height: 48 }} autoFocus={action.note !== 'reason'} onClick={() => setAction(null)}>Keep as it is</button>
+                <button type="button" className="mb" style={{ height: 48 }} disabled={run.isPending || (action.note === 'reason' && !reason.trim())}
+                  onClick={() => run.mutate(action.note === 'reason' ? { ...action, body: { ...action.body, reason: reason.trim() } } : action)}>Confirm</button>
               </div>
-              {r.drone && (
-                <div className="mt-5 border-t border-d-line pt-3">
-                  <h3 className="font-head text-lg font-semibold">{r.drone.name} flies itself</h3>
-                  <p className="text-sm text-d-muted">A supervisor may only do these three things.{r.drone.battery_pct != null && ` ${r.drone.battery_pct}% charged.`}</p>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {([['Pause', 'pause'], ['Return', 'return_to_hub'], ['Land', 'emergency_land']] as const).map(([label, command]) => (
-                      <button key={command} type="button" className="min-h-16 rounded-xl border border-d-line font-semibold"
-                        onClick={() => ask(`${label} ${r.drone!.name}`, `/api/v1/ops/drones/${r.drone!.id}/command`, { action: command }, 'reason')}>{label}</button>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-sm text-d-muted">Each one asks you to confirm.</p>
-                </div>
-              )}
-              {action && action.id === r.id && (
-                <div role="alertdialog" aria-label={action.label} onKeyDown={(e) => e.key === 'Escape' && setAction(null)} className="mt-4 rounded-xl border border-d-link bg-d-panel p-4">
-                  <p className="font-semibold">{action.label}?</p>
-                  {action.note === 'reason' && (
-                    <label className="mt-2 block text-sm">Reason
-                      <input autoFocus className="mt-1 h-12 w-full rounded-lg border border-d-line bg-d-raised px-2.5" maxLength={60} value={reason} onChange={(e) => setReason(e.target.value)} />
-                    </label>
-                  )}
-                  {run.error && <p role="alert" className="mt-2 text-sm text-d-errorText">{(run.error as Error).message}</p>}
-                  <div className="mt-3 flex gap-2">
-                    <button type="button" className="min-h-12 rounded-full bg-accent px-5 font-semibold text-ink" disabled={run.isPending || (action.note === 'reason' && !reason.trim())}
-                      onClick={() => run.mutate(action.note === 'reason' ? { ...action, body: { ...action.body, reason: reason.trim() } } : action)}>Confirm</button>
-                    <button type="button" className={`${pill} min-h-12`} onClick={() => setAction(null)}>Keep as it is</button>
-                  </div>
-                </div>
-              )}
-            </aside>
-          )}
-        </div>
-      )}
-    </div>
+            </div>
+          ),
+        }
+      }
+    />
   );
 }

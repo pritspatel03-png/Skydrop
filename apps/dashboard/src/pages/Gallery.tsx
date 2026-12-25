@@ -1,4 +1,3 @@
-import { S8_GALLERIES } from './s8/Gallery';
 // S3-UI-01 dev component gallery. Harness opens /dev/gallery/:id; unknown ids
 // render a not-built marker the visual runner detects. Screen ids (O02, S3x-*)
 // are added by the screen tickets.
@@ -130,7 +129,6 @@ const DesignPage = lazy(() => import('../components/design/fixtures'));
 
 const GALLERIES: Record<string, () => JSX.Element> = {
   'dashboard-components-s3': DashboardComponentsS3,
-  ...S8_GALLERIES,
 };
 
 export function Gallery() {
