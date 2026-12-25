@@ -19,6 +19,7 @@ import { StockSide, StockView } from './RO08';
 import { ConfirmPanel, DroneSide, FleetView, type DroneRow } from './RO09';
 import { AirField, AirList, AirspaceView, AirTitle, Compare, DayLine, LOCK } from './S7x03';
 import { Answered, Asked, AskView, Refused, TodayView } from './S7x04';
+import { KiteView } from './S7x06';
 import { scenes as air } from './scenes-s7x03';
 import { scenes as today } from './scenes-s7x04';
 import { scenes as stock } from './scenes-ro08';
@@ -680,6 +681,49 @@ const PAGES: Record<string, () => JSX.Element> = {
             </AirList>
           </>
         }
+      />
+    </Shell>
+  ),
+  'S7x-06': () => (
+    <Shell path="/fleet">
+      <KiteView
+        dates="10 to 17 January 2027"
+        on
+        onSwitch={none}
+        onHours={none}
+        days={['Sun 10', 'Mon 11', 'Tue 12', 'Wed 13', 'Thu 14', 'Fri 15', 'Sat 16', 'Sun 17'].map((label, i) => ({ label, when: i < 4 ? 'past' : i === 4 ? 'today' : 'next', tag: i === 4 ? 'Uttarayan' : undefined }))}
+        hours={[{ from: 7, to: 19.5 }]}
+        now={{ at: 17.267, label: '17:16 now' }}
+        pads={{
+          title: 'Two pads may still get drones',
+          text: 'Short routes only. Line length is the route from the hub.',
+          rows: [
+            { id: 'a', name: 'Sterling Hospital pad', km: 0.9, on: true },
+            { id: 'b', name: 'VS Hospital pad', km: 1.2, on: true },
+            { id: 'c', name: 'Iskcon Cross Road locker', km: 2.4, on: false },
+            { id: 'd', name: 'Prahlad Nagar garden', km: 3.1, on: false },
+          ],
+          onPick: none,
+        }}
+        saved="Saved version 2, 13 Jan by Priya"
+        actions={
+          <>
+            <button className="ob" style={{ width: 120, height: 40 }}>Discard</button>
+            <button className="mb" style={{ width: 148 }}>Save changes</button>
+          </>
+        }
+        status={{
+          label: 'Until drones can fly again',
+          figure: '2 h 14 min',
+          text: 'Until 19:30 only the 2 hospital pads get drones.',
+          rows: [
+            ['Orders moved to bikes today', '23'],
+            ['Kite reports from riders', '4, near Maninagar'],
+            ['Started today at', '07:00'],
+          ],
+        }}
+        message="Kite season: drone deliveries only before 07:00 and after 19:30 until 17 Jan. Bikes deliver all day."
+        phone={{ title: 'Drones rest until 19:30', bike: '28–36 min', drone: ['Tonight', '19:34–19:42'] }}
       />
     </Shell>
   ),

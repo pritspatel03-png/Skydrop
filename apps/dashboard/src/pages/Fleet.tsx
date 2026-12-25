@@ -1,6 +1,6 @@
 import { HubFilter } from '../components/Layout';
 import { motion } from 'motion/react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useReducedMotion } from '../motion';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -99,14 +99,7 @@ export function Fleet() {
   const [message, setMessage] = useState('');
 
   if (params.get('view') === 'kite')
-    return (
-      <div className="space-y-4 p-5 text-sm">
-        <button className="text-d-link font-semibold" onClick={() => setParams({})}>
-          Back to fleet
-        </button>
-        <KiteMode />
-      </div>
-    );
+    return <KiteMode onBack={() => setParams({})} />;
 
   const drones = fleet.data?.items ?? [];
   const chosen = drones.find((d) => d.id === picked) ?? drones.find((d) => d.current_flight_id) ?? drones[0];
@@ -466,7 +459,9 @@ export function Supervisor({ id }: { id: string }) {
         ))}
       </div>
       <div role="status">{message}</div>
-      <KiteMode />
+      <Link to="/fleet?view=kite" className="block font-semibold text-d-link">
+        Kite season settings
+      </Link>
       {target && (
         <CommandDialog
           target={target}

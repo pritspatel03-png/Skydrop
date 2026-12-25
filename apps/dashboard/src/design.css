@@ -957,3 +957,154 @@
     overflow: visible;
   }
 }
+
+/* S7x-06 kite season */
+.kite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  height: 100%;
+  overflow: hidden;
+  background: #0a1320;
+}
+.kite > * {
+  min-height: 0;
+  overflow: auto;
+}
+.op .switch,
+.op .tick {
+  appearance: none;
+  flex: none;
+  position: relative;
+  cursor: pointer;
+}
+.op .switch {
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: #4a5f7f;
+}
+.op .switch::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #0e1b2c;
+}
+.op .switch:checked {
+  background: #e8eef7;
+}
+.op .switch:checked::after {
+  left: auto;
+  right: 3px;
+}
+.op .tick {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #7e92ad;
+  border-radius: 5px;
+}
+.op .tick:checked {
+  border: 0;
+  background: #e8eef7
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230E1B2C' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+.op :is(.switch, .tick):disabled {
+  cursor: default;
+}
+.kite-pad {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) auto 20px;
+  align-items: center;
+  column-gap: 10px;
+  height: 46px;
+  border-top: 1px solid #24344d;
+  font-size: 14px;
+  cursor: pointer;
+}
+.kite-pad > span:nth-child(2) {
+  margin-left: -10px;
+}
+.kite-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 78px;
+  padding: 17px 24px;
+  border-top: 1px solid #24344d;
+  background: #0a1320;
+}
+.kite-side {
+  padding: 18px 24px 0;
+  background: #111c2e;
+}
+.kite-typed {
+  position: absolute;
+  right: 24px;
+  top: 102px;
+  z-index: 5;
+  display: grid;
+  gap: 12px;
+  width: 340px;
+  padding: 16px;
+  border: 1px solid #3a4e6c;
+  border-radius: 14px;
+  background: #111c2e;
+}
+.op .kite-message {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #18263b;
+  font-size: 14px;
+  line-height: 21px;
+  resize: none;
+}
+.kite-phone {
+  width: 324px;
+  height: 430px;
+  margin: 32px 0 0 22px;
+  padding: 8px 8px 0;
+  border: 2px solid #3a4e6c;
+  border-bottom: 0;
+  border-radius: 40px 40px 0 0;
+  background: #05090f;
+}
+.kite-phone > div {
+  height: 100%;
+  overflow: hidden;
+  padding: 26px 20px 0;
+  border-radius: 31px 31px 0 0;
+  background: #faf8f4;
+  color: #0e1b2c;
+}
+.kite-phone .way {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.kite-phone .way b:nth-of-type(1) {
+  flex: 1;
+}
+.kite-phone .way b:nth-of-type(2) {
+  white-space: nowrap;
+  font-size: 18px;
+}
+@media (max-width: 1100px) {
+  .kite {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+}
