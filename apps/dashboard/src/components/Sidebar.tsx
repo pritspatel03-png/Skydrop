@@ -24,8 +24,8 @@ const icons: Record<string, string> = {
   '/riders': 'M8.5 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21.5 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M8.5 17h7L14 9h-3M14 9l1-3h3M4 11h5l2 3',
   '/photo-checks': 'M4 7h4l2-3h4l2 3h4v12H4zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',
   '/reasons': 'M3 20h18M6 15V9m6 6V4m6 11v-4',
-  '/metrics': 'M3 3h18v14H3zM12 17v4M8 21h8M6 13l4-5 4 3 4-5',
-  '/demo': 'M6 3l14 9-14 9z',
+  '/metrics': 'M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 16v4M8 20h8M10.5 7.5l4 2.5-4 2.5z',
+  '/demo': 'M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 16v4M8 20h8M10.5 7.5l4 2.5-4 2.5z',
 };
 
 export function Sidebar({ current }: { current?: string }) {
@@ -59,7 +59,7 @@ export function Sidebar({ current }: { current?: string }) {
         </Link>
         <ul id="ops-nav">
           {shown.map((item, i) => (
-            <li key={item.path} className={i && shown[i - 1].group !== item.group ? 'rail-gap' : undefined}>
+            <li key={item.path} className={i && shown[i - 1].group !== item.group ? 'rail-gap ' + item.group : undefined}>
               <Link to={item.path} aria-current={item.path === pathname ? 'page' : undefined} aria-label={item.label} onClick={() => setOpen(false)}>
                 <Icon d={icons[item.path]} size={22} width={1.9} />
                 <span className="rail-label">{item.label}</span>

@@ -11,6 +11,10 @@ import { scenes as order } from './scenes-ro04';
 import { scenes as risk } from './scenes-s7x05';
 import { DemandView } from './RO05';
 import { PeakFailedView, PeakView, type Block, type HourRange } from './RO06';
+import { AccuracyView, DayBars, StepBars } from './RO10';
+import { ReasonsView } from './RO11';
+import { DemoView, PitchView } from './RO12';
+import { METRICS, REASONS, SCENES } from './examples';
 import { StockSide, StockView } from './RO08';
 import { ConfirmPanel, DroneSide, FleetView, type DroneRow } from './RO09';
 import { scenes as stock } from './scenes-ro08';
@@ -83,6 +87,13 @@ const drones = [
   drone(6, 'Maninagar, held', 'held', 88, 30, 6, { hold: [17.667, 19] }),
   drone(8, 'Maninagar, held', 'held', 91, 18, 7, { hold: [17.667, 19] }),
 ];
+
+const menu = (label: string) => (
+  <button key={label} className="flex items-center gap-1.5 whitespace-nowrap" style={{ height: 36 }}>
+    {label}
+    <Icon size={16} d="M5 9l7 7 7-7" />
+  </button>
+);
 
 const PAGES: Record<string, () => JSX.Element> = {
   'RO-01': () => (
@@ -247,6 +258,97 @@ const PAGES: Record<string, () => JSX.Element> = {
           { title: 'Leaves', sub: 'Garud-2, by itself', time: '18:12' },
           { title: 'Arrives', sub: 'until 18:29', time: '18:21' },
         ]}
+      />
+    </Shell>
+  ),
+  'RO-10': () => (
+    <Shell path="/eta">
+      <AccuracyView
+        tools={['6 to 19 Feb', 'Drone, bike and foot', 'All hubs'].map(menu)}
+        headline="81 of 100 orders arrive inside the time we promised"
+        text="1,940 orders. One dot is 10 orders, placed by when it came. The times count from the edge of the range."
+        field={{
+          label: 'SkyDrop: 11 early, 81 inside, 8 late of 100. Simple average: 21 early, 52 inside, 27 late.',
+          range: 'The range we promised, 8 minutes wide',
+          ours: { 4: 3, 5: 6, 6: 13, 7: 34, 8: 47, 9: 45, 10: 31, 11: 8, 12: 4, 13: 2, 14: 1 },
+          simple: { 1: 1, 2: 3, 3: 4, 4: 7, 5: 10, 6: 16, 7: 20, 8: 28, 9: 29, 10: 24, 11: 17, 12: 12, 13: 9, 14: 6, 15: 4, 16: 3, 17: 1 },
+          simpleText: '21 early, 52 inside, 27 late',
+          early: '11 in 100 early',
+          late: '8 in 100 late',
+          lateText: 'We broke the promise',
+          ticks: true,
+        }}
+        day={{
+          title: 'Friday’s rain did not make more orders late than usual',
+          text: 'Late and early orders of each 100, by day in February. Nine of Friday’s 10 late orders came from the rain hold.',
+          chart: (
+            <DayBars
+              labels={['late', 'early']}
+              days={[[7, 12], [8, 10], [9, 11], [7, 13], [7, 11], [8, 10], [7, 12], [10, 11], [7, 10], [8, 12], [7, 11], [9, 10], [9, 12], [7, 11]].map(([up, down], i) => ({ label: String(i + 6), up, down, loud: up > 8, now: i === 13 }))}
+            />
+          ),
+          note: 'Friday 19: 10 of 142 orders were late, and 82 of 100 were inside the range.',
+        }}
+        step={{
+          title: 'Waiting for a vehicle is what we misjudge most',
+          text: 'How far off each step is, on usual orders. Eight of 10 orders fall between these ends.',
+          chart: <StepBars rows={[{ label: 'Pack', early: 1.5, late: 2 }, { label: 'Wait for a drone or rider', early: 1.8, late: 3.6 }, { label: 'Travel', early: 2.6, late: 2.9 }, { label: 'Hand over', early: 0.5, late: 1.1 }]} />,
+          note: 'The simple average uses the usual time for that hub and hour. Big changes after the promise: 0.12 for each order. Model eta_legs_v1.',
+        }}
+      />
+    </Shell>
+  ),
+  'RO-11': () => (
+    <Shell path="/peak-time">
+      <ReasonsView {...REASONS} tools={['11 to 17 January', 'All hubs', 'Orders'].map(menu)} />
+    </Shell>
+  ),
+  'RO-12': () => (
+    <Shell path="/metrics">
+      <PitchView
+        note="Data version 2027.02.1, worked out today at 17:40"
+        headline="Seven numbers for the pitch. None of them is from a real flight."
+        rows={METRICS}
+        chosen={0}
+        onPick={none}
+        foot="The system works out every number. Nobody types them, and nobody can remove the notes."
+        say="Also needs saying aloud: costs are our own estimates, and no drone partner has checked them."
+        onCopy={none}
+      />
+    </Shell>
+  ),
+  'RO-13': () => (
+    <Shell path="/demo">
+      <DemoView
+        note="Admins only"
+        band="Demo mode, 5 times speed. All data is simulated."
+        headline="Wind hold is playing. 1 min 10 s left."
+        scenes={SCENES.map((s, i) => ({ ...s, play: `Play, ${[2, 2, 2, 2, 3, 1, 2][i]} min` }))}
+        playing="wind"
+        onPlay={none}
+        onStop={none}
+        beats={[
+          { x: 36, title: 'Priya starts it', text: 'gusts rise' },
+          { x: 198.6, title: 'No new take-offs', text: 'gusts 14.2 m/s' },
+          { x: 361.1, title: 'Garud-1 finishes', text: 'box at Raipur Gate' },
+          { x: 593.3, title: 'Garud-4 is home', text: 'by itself' },
+          { x: 802.3, title: 'Wind drops', above: true },
+          { x: 872, title: 'Drones fly again', text: 'hold lifts by itself' },
+        ]}
+        at={546.9}
+        hint="Drones stay autonomous. The demo only changes the weather they read."
+        log={[
+          { time: '18:05:50', text: 'Garud-1 delivered SD-2409, no new trip' },
+          { time: '18:05:15', text: 'Take-offs stopped, gusts 14.2 m/s' },
+          { time: '18:04:40', text: 'Wind hold started by Priya, at 5 times speed' },
+          { time: '18:02:41', text: 'Reset done, 41 s, seed 42' },
+        ]}
+        speed={5}
+        onSpeed={none}
+        speedText="A 9 minute flight takes 1 min 48 s."
+        resetText="Last reset 18:02, took 41 s. It puts back:"
+        resets={['Orders and stock as at the start', 'Live positions cleared', 'Forecasts loaded', '8 drones home, all full', '3 demo customers ready']}
+        onReset={none}
       />
     </Shell>
   ),
